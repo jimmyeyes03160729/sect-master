@@ -6,13 +6,14 @@
 
 每個事件：
   id, title, body, weight（越大越常出現）, cooldown（天）, once（只出一次）
-  need：level_min / level_max {地點: 等級}、construction（施工中才會出）、stock_min、min_day
+  need：level_min / level_max {地點: 等級}、construction（施工中才會出）、stock_min、min_day、room（弟子房還有空位）
   target：主角條件 trait / job / min_align / max_align / enforcer / enforcer_style
   needs_other：要有第二位弟子在宗門
   options：text、result、effects；可加 cost（花靈石，不夠就不能選）、need_stock、
            chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
            以及失敗時的 fail_result / fail_effects
-效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer，
+  candidate：這張卡附一位候選人（fair / walkin / orphan / bought，見 economy.json 的 recruit.profiles），文字用 {cand}
+效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠），
           以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
           後面加 _other 是配角、加 _all 是全宗。
 文字參數：{name} 主角、{other} 配角、{elder} 執法長老、{overlord} 上級宗門、{loc} 工地。
@@ -241,6 +242,28 @@ ev("elder_red_envelopes", "長老的紅包", "有弟子偷偷告狀：執法長�
 ], target={"enforcer_style": "greedy"}, weight=12)
 
 
+# ───────────── 招收弟子 ─────────────
+ev("walk_in", "上門拜師", "一個叫{cand}的年輕人在山門口跪了一整夜，說非本宗不拜。", [
+    opt("收下", "{cand}磕了三個響頭，額頭都紅了。從今天起就是本宗弟子。", effects={"recruit": True}),
+    opt("讓他再跪三天，看看誠意", "{cand}跪滿三天，站起來時腳麻到跌倒，但眼神很堅定。", chance=0.6,
+        effects={"recruit": True, "recruit_loyalty": 15},
+        fail_result="{cand}跪到第二天，被隔壁宗門路過的人撿走了。", fail_effects={}),
+    opt("婉拒", "{cand}嘆了口氣下山去了，臨走前還把山門口的雜草拔乾淨。", effects={}),
+], candidate="walkin", need={"room": True, "min_day": 10}, weight=12, cooldown=60)
+
+ev("orphan", "撿到孤兒", "{name}下山回來，身後跟著一個髒兮兮的小孩。小孩說他叫{cand}，已經沒有家了。", [
+    opt("收養，當本宗弟子", "{cand}洗乾淨之後，眼睛亮晶晶的。整個宗門好像都變溫柔了一點。", effects={"recruit": True, "mood_all": 3}),
+    opt("送去山下的善堂", "{name}送{cand}下山，回來的路上一句話也沒說。", effects={"mood": -3, "align_all": 1}),
+], candidate="orphan", need={"room": True, "min_day": 20}, weight=8, cooldown=90)
+
+ev("slave_trader", "人牙子上門", "一個人牙子帶著{cand}上山，開價 40 靈石：「資質包您滿意，不滿意……也不退。」", [
+    opt("買下", "人牙子收了錢就跑。{cand}站在原地，不太確定自己是不是該高興。", cost=40, effects={"recruit": True, "align_all": -2}),
+    opt("殺價到 20 靈石", "人牙子嘟囔了半天，還是收了錢。", chance=0.4, effects={"recruit": True, "stones": -20, "align_all": -2},
+        fail_result="人牙子翻了個白眼，帶著{cand}走了。", fail_effects={}),
+    opt("把人牙子趕走", "人牙子罵罵咧咧地下山了，{cand}回頭看了宗門好幾眼。", effects={"align_all": 2}),
+], candidate="bought", need={"room": True, "min_day": 30}, weight=7, cooldown=90)
+
+
 # ───────────────────────── 產生檔案 ─────────────────────────
 
 def main():
@@ -260,7 +283,7 @@ def main():
         k = "EV_" + e["id"].upper()
         out = {"weight": e["weight"], "title": k + "_T", "body": k + "_B", "options": []}
         strings += [(k + "_T", e["title"]), (k + "_B", e["body"])]
-        for key in ("cooldown", "once", "need", "target", "needs_other"):
+        for key in ("cooldown", "once", "need", "target", "needs_other", "candidate"):
             if key in e:
                 out[key] = e[key]
         for i, o in enumerate(e["options"], start=1):

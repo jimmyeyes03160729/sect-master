@@ -148,6 +148,33 @@ func _init() -> void:
 	if unpaid_months > RUNS * 2:
 		failures.append("新開局太常發不出薪水（%d 個月）" % unpaid_months)
 
+	# 招收弟子：收徒大會＋事件，蓋好弟子房後人數要能長上去、不能超過容量
+	var grown: Array[int] = []
+	for run in RUNS:
+		var sim := SectSim.new(12000 + run)
+		_prebuild(sim, 1)
+		sim.levels["dorm"] = 3
+		sim.stones = 500
+		for i in DAYS:
+			if sim.fair_block_reason() == "":
+				sim.hold_fair()
+				while not sim.fair_candidates.is_empty() and sim.has_room():
+					sim.fair_pick(0)
+				sim.fair_close()
+			_tick(sim)
+			if sim.disciples.size() > sim.capacity():
+				failures.append("run %d: 弟子人數超過弟子房容量" % run)
+				break
+		grown.append(sim.disciples.size())
+		var ids := {}
+		for d in sim.disciples:
+			if ids.has(d.id):
+				failures.append("run %d: 弟子 id 重複" % run)
+			ids[d.id] = true
+	print("── 招收：弟子房 3 級、每次收徒大會都收，一年後人數 ", grown)
+	if grown.min() < 10:
+		failures.append("招收一年後人數太少")
+
 	# 存檔：跑半年存起來、讀回另一個 sim，兩邊再各跑半年，結果要一模一樣（含亂數）
 	var sa := SectSim.new(777)
 	sa.start_build("field")

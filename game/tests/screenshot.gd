@@ -50,6 +50,20 @@ func _process(_delta: float) -> bool:
 	if _frames == 320:
 		_save("12_event_result.png")
 		_main._close_event_card()
+	if _frames == 322:
+		_main.sim.pending_card = {"id": "walk_in", "target": 1, "other": 2, "cand": _main.sim.make_candidate("walkin")}
+		_main._show_event_card()
+	if _frames == 328:
+		_save("14_walk_in.png")
+		_main._on_card_option(0)
+		_main._close_event_card()
+		_main.sim.stones = 300
+		_main.sim.last_fair_day = -999
+		_main._on_hold_fair()
+	if _frames == 334:
+		_save("15_fair.png")
+		_main._on_fair_pick(0)
+		_main._on_fair_done()
 	if _frames == 340:
 		_main._select_building("hall")
 	if _frames == 350:

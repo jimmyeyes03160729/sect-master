@@ -9,6 +9,7 @@ extends RefCounted
 ##   {"type": "fx", "fx": "caught", "target": 弟子 id, "catcher": 弟子 id（-1 = 掌門本人）}
 ##   {"type": "building", "loc": 地點 id, "level": int}   （建築等級或施工狀態有變）
 ##   {"type": "card"}   （跳出事件卡：內容看 pending_card，玩家選完呼叫 resolve_card）
+##   {"type": "recruit", "id": 弟子 id}   （新弟子入門）
 
 const MAX_LOG := 300
 const SAVE_VERSION := 1
@@ -16,7 +17,7 @@ const SAVE_VERSION := 1
 const SAVE_FIELDS := [
 	"day", "month", "year", "total_days", "stones", "stock", "overlord_name", "unpaid",
 	"history", "enforcer_id", "punishment", "levels", "construction", "_recent_lines",
-	"pending_card", "last_card_day", "card_seen",
+	"pending_card", "last_card_day", "card_seen", "fair_candidates", "last_fair_day",
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -41,6 +42,8 @@ var _build_units: float = 0.0       ## 今天雜役上工累積的施工量
 var pending_card: Dictionary = {}   ## 等玩家選擇的事件卡：{"id", "target", "other"}；空 = 沒有
 var last_card_day: int = -999       ## 上一張事件卡是第幾天
 var card_seen: Dictionary = {}      ## 事件 id → 上次出現是第幾天（冷卻、只出現一次用）
+var fair_candidates: Array = []     ## 收徒大會正在挑的候選人（弟子存檔字典）；空 = 沒在辦
+var last_fair_day: int = -9999
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -293,6 +296,9 @@ func _maybe_draw_card(events: Array[Dictionary]) -> void:
 			pick = pool[i]
 			break
 	pending_card = {"id": pick[0], "target": pick[1].target, "other": pick[1].other}
+	var ev_data: Dictionary = data.stories.events[pick[0]]
+	if ev_data.has("candidate"):
+		pending_card["cand"] = make_candidate(ev_data.candidate)
 	card_seen[pick[0]] = total_days
 	last_card_day = total_days
 	events.append({"type": "card"})
@@ -313,6 +319,8 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 		if float(stock.get(p, 0.0)) < float(need.stock_min[p]):
 			return {}
 	if need.has("min_day") and total_days < int(need.min_day):
+		return {}
+	if need.get("room", false) and not has_room():
 		return {}
 	var tf: Dictionary = ev.get("target", {})
 	var cands: Array[Disciple] = []
@@ -351,6 +359,7 @@ func card_params() -> Dictionary:
 		"other": o.name if o != null else "",
 		"elder": e.name if e != null else "",
 		"overlord": overlord_name,
+		"cand": String(pending_card.get("cand", {}).get("name", "")),
 	}
 
 
@@ -368,6 +377,8 @@ func card_option_ok(i: int) -> bool:
 	for p in opt.get("need_stock", {}):
 		if float(stock.get(p, 0.0)) < float(opt.need_stock[p]):
 			return false
+	if opt.get("effects", {}).get("recruit", false) and not has_room():
+		return false
 	return true
 
 
@@ -404,6 +415,8 @@ func _apply_card_effects(fx: Dictionary) -> void:
 		construction.done = clampf(float(construction.done) + float(fx.build), 0.0, float(construction.need) - 0.01)
 	if fx.get("dismiss_enforcer", false) and enforcer_id >= 0:
 		appoint_enforcer(enforcer_id)
+	if fx.get("recruit", false) and pending_card.has("cand"):
+		recruit(pending_card.cand, float(fx.get("recruit_loyalty", 0)))
 	var t := get_disciple(int(pending_card.get("target", -1)))
 	var o := get_disciple(int(pending_card.get("other", -1)))
 	for suffix in ["", "_other", "_all"]:
@@ -426,6 +439,105 @@ func _apply_card_effects(fx: Dictionary) -> void:
 			if int(fx.get("away" + suffix, 0)) > 0 and not d.is_away():
 				_set_activity(d, "wander")
 				d.away_days = int(fx.get("away" + suffix, 0))
+
+
+# ───────────────────────── 招收弟子 ─────────────────────────
+
+## 弟子房等級決定最多住幾人。
+func capacity() -> int:
+	var caps: Array = data.buildings.dorm_capacity
+	return int(caps[clampi(building_level("dorm"), 0, caps.size() - 1)])
+
+
+func has_room() -> bool:
+	return disciples.size() < capacity()
+
+
+func _next_id() -> int:
+	var m := -1
+	for d in disciples:
+		m = maxi(m, d.id)
+	return m + 1
+
+
+## 依來源產生一位候選人（還沒入門，回傳弟子存檔字典）。
+func make_candidate(profile_id: String) -> Dictionary:
+	var pf: Dictionary = data.economy.recruit.profiles[profile_id]
+	var d := _make_disciple(_next_id())
+	var bonus := int(pf.get("root_per_hall", 0)) * maxi(building_level("hall") - 1, 0)
+	d.root = clampi(rng.randi_range(int(pf.root[0]), int(pf.root[1])) + bonus, 1, 100)
+	d.comprehension = rng.randi_range(int(pf.comprehension[0]), int(pf.comprehension[1]))
+	d.loyalty = rng.randf_range(float(pf.loyalty[0]), float(pf.loyalty[1]))
+	d.mood = rng.randf_range(float(pf.mood[0]), float(pf.mood[1]))
+	d.alignment = int(round((d.alignment + sect_alignment()) / 2.0))
+	d.look = rng.randi_range(0, 999)
+	var out := d.to_save()
+	out["source"] = profile_id
+	return out
+
+
+## 收下候選人。滿了回傳 null。
+func recruit(cand: Dictionary, extra_loyalty: float = 0.0) -> Disciple:
+	if not has_room():
+		return null
+	var d := Disciple.new()
+	d.load_save(cand)
+	d.id = _next_id()
+	while _name_taken(d.name):
+		d.name = _pick(data.names.surnames) + _pick(data.names.given)
+	d.loyalty = clampf(d.loyalty + extra_loyalty, 0.0, 100.0)
+	d.job = String(data.economy.recruit.new_job)
+	d.location = "gate"
+	d.activity = "rest"
+	disciples.append(d)
+	var src: String = data.economy.recruit.profiles[String(cand.get("source", "walkin"))].source_key
+	_add_log("LOG_RECRUIT", {"name": d.name}, {"src": src})
+	return d
+
+
+## 收徒大會：能不能辦（回傳原因 key 或 ""）。
+func fair_block_reason() -> String:
+	var cfg: Dictionary = data.economy.recruit
+	if not fair_candidates.is_empty():
+		return "UI_FAIR_RUNNING"
+	if total_days - last_fair_day < int(cfg.fair_cooldown):
+		return "UI_FAIR_COOLDOWN"
+	if not has_room():
+		return "UI_DORM_FULL"
+	if stones < int(cfg.fair_cost):
+		return "UI_NEED_STONES"
+	return ""
+
+
+func fair_days_left() -> int:
+	return maxi(int(data.economy.recruit.fair_cooldown) - (total_days - last_fair_day), 0)
+
+
+func hold_fair() -> bool:
+	if fair_block_reason() != "":
+		return false
+	var cfg: Dictionary = data.economy.recruit
+	stones -= int(cfg.fair_cost)
+	last_fair_day = total_days
+	fair_candidates.clear()
+	for i in int(cfg.fair_count):
+		fair_candidates.append(make_candidate("fair"))
+	_add_log("LOG_FAIR", {"n": fair_candidates.size()})
+	return true
+
+
+## 收徒大會收下第 i 位；收完的人從名單拿掉。
+func fair_pick(i: int) -> Disciple:
+	if i < 0 or i >= fair_candidates.size():
+		return null
+	var d := recruit(fair_candidates[i])
+	if d != null:
+		fair_candidates.remove_at(i)
+	return d
+
+
+func fair_close() -> void:
+	fair_candidates.clear()
 
 
 func enforcer() -> Disciple:

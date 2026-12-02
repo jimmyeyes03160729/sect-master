@@ -21,10 +21,16 @@ var injured_days: int = 0     ## 養傷還剩幾天
 var deter_days: int = 0       ## 剛被罰過，還有幾天不太敢偷懶
 var punish_days: int = 0      ## 受罰（罰抄、掃茅廁）還剩幾天
 var punish_loc: String = ""   ## 受罰地點（對應 map.json）
+var look: int = -1            ## 外觀編號（-1 = 用 id 決定；招收的新弟子會隨機給，候選人預覽才會跟收下後一樣）
 
 ## 本月統計（月結後歸零）
 var month_work_days: int = 0
 var month_slack_days: int = 0
+
+
+## 決定外觀用的編號。
+func look_index() -> int:
+	return look if look >= 0 else id
 
 
 func has_trait(trait_id: String) -> bool:

@@ -125,5 +125,91 @@
     },
     "default_punishment": "lecture",
     "elder_self_discipline": 25
+  },
+  "recruit": {
+    "_說明": "招收弟子。profiles：各來源候選人的靈根／悟性／忠誠／心情範圍；root_per_hall：收徒大會每多一級議事大廳，靈根範圍往上加多少。正魔會往宗門平均值靠一半。",
+    "profiles": {
+      "fair": {
+        "source_key": "SRC_FAIR",
+        "root": [
+          15,
+          70
+        ],
+        "comprehension": [
+          15,
+          80
+        ],
+        "loyalty": [
+          45,
+          70
+        ],
+        "mood": [
+          60,
+          80
+        ],
+        "root_per_hall": 6
+      },
+      "walkin": {
+        "source_key": "SRC_WALKIN",
+        "root": [
+          10,
+          95
+        ],
+        "comprehension": [
+          10,
+          95
+        ],
+        "loyalty": [
+          40,
+          70
+        ],
+        "mood": [
+          60,
+          85
+        ]
+      },
+      "orphan": {
+        "source_key": "SRC_ORPHAN",
+        "root": [
+          5,
+          65
+        ],
+        "comprehension": [
+          15,
+          85
+        ],
+        "loyalty": [
+          80,
+          95
+        ],
+        "mood": [
+          70,
+          90
+        ]
+      },
+      "bought": {
+        "source_key": "SRC_BOUGHT",
+        "root": [
+          40,
+          90
+        ],
+        "comprehension": [
+          30,
+          85
+        ],
+        "loyalty": [
+          20,
+          40
+        ],
+        "mood": [
+          30,
+          50
+        ]
+      }
+    },
+    "fair_cost": 30,
+    "fair_cooldown": 120,
+    "fair_count": 3,
+    "new_job": "chores"
   }
 }

@@ -1046,6 +1046,112 @@
       "target": {
         "enforcer_style": "greedy"
       }
+    },
+    "walk_in": {
+      "weight": 12,
+      "title": "EV_WALK_IN_T",
+      "body": "EV_WALK_IN_B",
+      "options": [
+        {
+          "text": "EV_WALK_IN_O1",
+          "result": "EV_WALK_IN_R1",
+          "effects": {
+            "recruit": true
+          }
+        },
+        {
+          "text": "EV_WALK_IN_O2",
+          "result": "EV_WALK_IN_R2",
+          "effects": {
+            "recruit": true,
+            "recruit_loyalty": 15
+          },
+          "chance": 0.6,
+          "fail_effects": {},
+          "fail_result": "EV_WALK_IN_F2"
+        },
+        {
+          "text": "EV_WALK_IN_O3",
+          "result": "EV_WALK_IN_R3",
+          "effects": {}
+        }
+      ],
+      "cooldown": 60,
+      "need": {
+        "room": true,
+        "min_day": 10
+      },
+      "candidate": "walkin"
+    },
+    "orphan": {
+      "weight": 8,
+      "title": "EV_ORPHAN_T",
+      "body": "EV_ORPHAN_B",
+      "options": [
+        {
+          "text": "EV_ORPHAN_O1",
+          "result": "EV_ORPHAN_R1",
+          "effects": {
+            "recruit": true,
+            "mood_all": 3
+          }
+        },
+        {
+          "text": "EV_ORPHAN_O2",
+          "result": "EV_ORPHAN_R2",
+          "effects": {
+            "mood": -3,
+            "align_all": 1
+          }
+        }
+      ],
+      "cooldown": 90,
+      "need": {
+        "room": true,
+        "min_day": 20
+      },
+      "candidate": "orphan"
+    },
+    "slave_trader": {
+      "weight": 7,
+      "title": "EV_SLAVE_TRADER_T",
+      "body": "EV_SLAVE_TRADER_B",
+      "options": [
+        {
+          "text": "EV_SLAVE_TRADER_O1",
+          "result": "EV_SLAVE_TRADER_R1",
+          "effects": {
+            "recruit": true,
+            "align_all": -2
+          },
+          "cost": 40
+        },
+        {
+          "text": "EV_SLAVE_TRADER_O2",
+          "result": "EV_SLAVE_TRADER_R2",
+          "effects": {
+            "recruit": true,
+            "stones": -20,
+            "align_all": -2
+          },
+          "chance": 0.4,
+          "fail_effects": {},
+          "fail_result": "EV_SLAVE_TRADER_F2"
+        },
+        {
+          "text": "EV_SLAVE_TRADER_O3",
+          "result": "EV_SLAVE_TRADER_R3",
+          "effects": {
+            "align_all": 2
+          }
+        }
+      ],
+      "cooldown": 90,
+      "need": {
+        "room": true,
+        "min_day": 30
+      },
+      "candidate": "bought"
     }
   }
 }

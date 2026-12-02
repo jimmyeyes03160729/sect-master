@@ -66,8 +66,17 @@ FIELD_LEVELS = ("tiles/spirit_field_levels.jpeg", (48, 32))
 PLOT_SET = ("buildings/levels/plot_construction.jpeg", [("plot", 82), ("construction", 82)])
 # 演出小圖示：懸浮用，要去掉底下的影子
 FX_SET = ("icons/fx_caught.jpeg", [("fx_alert", 12), ("fx_stamp", 26), ("fx_sweat", 8)])
+# 事件卡橫幅插圖：裁成 2:1、縮到 600×300（卡片寬約 290，手機高解析剛好）
+EVENT_ART = ["evt_artifact_peddler", "evt_challenger", "evt_furnace_boom", "evt_leaky_hall",
+             "evt_midnight_oath", "evt_old_beggar", "evt_sect_envoy", "evt_talking_fish"]
 CHARS = {
     "elder_enforcer": "chars/elder_enforcer.jpeg",
+    "disciple_amber_m": "chars/disciple_amber_m.jpeg",
+    "disciple_apricot_f": "chars/disciple_apricot_f.jpeg",
+    "disciple_celadon_m": "chars/disciple_celadon_m.jpeg",
+    "disciple_indigo_m": "chars/disciple_indigo_m.jpeg",
+    "disciple_lavender_f": "chars/disciple_lavender_f.jpeg",
+    "disciple_rose_f": "chars/disciple_rose_f.jpeg",
     "disciple_bun": "chars/disciple_bun.jpeg",
     "disciple_twinbun": "chars/disciple_twinbun.jpeg",
     "disciple_ponytail": "chars/disciple_ponytail.jpeg",
@@ -404,6 +413,19 @@ def do_levels(out_list):
         save(fit_width(_main_only(part), units), f"icons/{name}.png", out_list)
 
 
+def do_events(out_list):
+    for name in EVENT_ART:
+        im = Image.open(SRC / "events" / f"{name}.jpeg").convert("RGB")
+        w, h = im.size
+        ch = w // 2
+        top = max(0, (h - ch) // 2)
+        im = im.crop((0, top, w, top + ch)).resize((600, 300), Image.LANCZOS)
+        dst = OUT / "events" / f"{name}.jpg"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        im.save(dst, quality=86)
+        print(f"  events/{name}.jpg  600×300")
+
+
 def do_ui(out_list):
     """UI 套件：卷軸框、玉飾頭像框、資源條、三色按鈕。保留較高解析度，遊戲裡用九宮格縮放。"""
     rgba = remove_bg(load(SRC / "ui/ui_kit.webp"))
@@ -449,10 +471,10 @@ def preview(items):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", choices=["buildings", "levels", "props", "tiles", "paths", "chars", "ui"])
+    ap.add_argument("--only", choices=["events", "buildings", "levels", "props", "tiles", "paths", "chars", "ui"])
     a = ap.parse_args()
     items = []
-    steps = {"buildings": do_buildings, "levels": do_levels, "props": do_props, "tiles": do_tiles, "paths": do_paths, "chars": do_chars, "ui": do_ui}
+    steps = {"events": do_events, "buildings": do_buildings, "levels": do_levels, "props": do_props, "tiles": do_tiles, "paths": do_paths, "chars": do_chars, "ui": do_ui}
     for key, fn in steps.items():
         if a.only in (None, key):
             print(f"▶ {key}")

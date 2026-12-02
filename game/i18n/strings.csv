@@ -173,6 +173,12 @@ LOG_START_BUILD,宗門只剩一座漏風的議事大廳。點地圖上的空地�
 LOG_LOADED,掌門回來了。弟子們立刻假裝自己一直都很認真。,掌门回来了。弟子们立刻假装自己一直都很认真。,
 UI_RESTART,放棄宗門，重開一局,放弃宗门，重开一局,Abandon sect and restart
 UI_RESTART_CONFIRM,真的要放棄？再按一次就重來（存檔會刪掉）,真的要放弃？再按一次就重来（存档会删掉）,Really? Tap again to restart (save will be deleted)
+LOG_CARD,【{title}】{result},【{title}】{result},
+UI_CARD_OK,好,好,OK
+UI_COST,（{s} 靈石）,（{s} 灵石）, ({s} stones)
+UI_NEED_STOCK,（需要庫存）,（需要库存）, (needs stock)
+UI_TAB_SETTINGS,設定,设置,Settings
+UI_SHOW_NAMES,地圖上顯示弟子名字,地图上显示弟子名字,Show disciple names on map
 EV_PILL_THEFT_T,丹藥失竊,丹药失窃,
 EV_PILL_THEFT_B,煉丹房少了三顆丹藥。{name}的嘴角還沾著藥粉，打嗝都是丹香。,炼丹房少了三颗丹药。{name}的嘴角还沾著药粉，打嗝都是丹香。,
 EV_PILL_THEFT_O1,罰他掃一個月茅廁,罚他扫一个月茅厕,
@@ -412,9 +418,47 @@ EV_ELDER_RED_ENVELOPES_O2,睜一隻眼閉一隻眼,睁一只眼闭一只眼,
 EV_ELDER_RED_ENVELOPES_R2,弟子們發現紅包有用，摸魚摸得更理直氣壯了。,弟子们发现红包有用，摸鱼摸得更理直气壮了。,
 EV_ELDER_RED_ENVELOPES_O3,撤掉他的職位,撤掉他的职位,
 EV_ELDER_RED_ENVELOPES_R3,{elder}交出令牌，順便把袖子裡的東西也交了出來。,{elder}交出令牌，顺便把袖子里的东西也交了出来。,
-LOG_CARD,【{title}】{result},【{title}】{result},
-UI_CARD_OK,好,好,OK
-UI_COST,（{s} 靈石）,（{s} 灵石）, ({s} stones)
-UI_NEED_STOCK,（需要庫存）,（需要库存）, (needs stock)
-UI_TAB_SETTINGS,設定,设置,Settings
-UI_SHOW_NAMES,地圖上顯示弟子名字,地图上显示弟子名字,Show disciple names on map
+EV_WALK_IN_T,上門拜師,上门拜师,
+EV_WALK_IN_B,一個叫{cand}的年輕人在山門口跪了一整夜，說非本宗不拜。,一个叫{cand}的年轻人在山门口跪了一整夜，说非本宗不拜。,
+EV_WALK_IN_O1,收下,收下,
+EV_WALK_IN_R1,{cand}磕了三個響頭，額頭都紅了。從今天起就是本宗弟子。,{cand}磕了三个响头，额头都红了。从今天起就是本宗弟子。,
+EV_WALK_IN_O2,讓他再跪三天，看看誠意,让他再跪三天，看看诚意,
+EV_WALK_IN_R2,{cand}跪滿三天，站起來時腳麻到跌倒，但眼神很堅定。,{cand}跪满三天，站起来时脚麻到跌倒，但眼神很坚定。,
+EV_WALK_IN_F2,{cand}跪到第二天，被隔壁宗門路過的人撿走了。,{cand}跪到第二天，被隔壁宗门路过的人捡走了。,
+EV_WALK_IN_O3,婉拒,婉拒,
+EV_WALK_IN_R3,{cand}嘆了口氣下山去了，臨走前還把山門口的雜草拔乾淨。,{cand}叹了口气下山去了，临走前还把山门口的杂草拔干净。,
+EV_ORPHAN_T,撿到孤兒,捡到孤儿,
+EV_ORPHAN_B,{name}下山回來，身後跟著一個髒兮兮的小孩。小孩說他叫{cand}，已經沒有家了。,{name}下山回来，身后跟著一个脏兮兮的小孩。小孩说他叫{cand}，已经没有家了。,
+EV_ORPHAN_O1,收養，當本宗弟子,收养，当本宗弟子,
+EV_ORPHAN_R1,{cand}洗乾淨之後，眼睛亮晶晶的。整個宗門好像都變溫柔了一點。,{cand}洗干净之后，眼睛亮晶晶的。整个宗门好像都变温柔了一点。,
+EV_ORPHAN_O2,送去山下的善堂,送去山下的善堂,
+EV_ORPHAN_R2,{name}送{cand}下山，回來的路上一句話也沒說。,{name}送{cand}下山，回来的路上一句话也没说。,
+EV_SLAVE_TRADER_T,人牙子上門,人牙子上门,
+EV_SLAVE_TRADER_B,一個人牙子帶著{cand}上山，開價 40 靈石：「資質包您滿意，不滿意……也不退。」,一个人牙子带著{cand}上山，开价 40 灵石：「资质包您满意，不满意……也不退。」,
+EV_SLAVE_TRADER_O1,買下,买下,
+EV_SLAVE_TRADER_R1,人牙子收了錢就跑。{cand}站在原地，不太確定自己是不是該高興。,人牙子收了钱就跑。{cand}站在原地，不太确定自己是不是该高兴。,
+EV_SLAVE_TRADER_O2,殺價到 20 靈石,杀价到 20 灵石,
+EV_SLAVE_TRADER_R2,人牙子嘟囔了半天，還是收了錢。,人牙子嘟囔了半天，还是收了钱。,
+EV_SLAVE_TRADER_F2,人牙子翻了個白眼，帶著{cand}走了。,人牙子翻了个白眼，带著{cand}走了。,
+EV_SLAVE_TRADER_O3,把人牙子趕走,把人牙子赶走,
+EV_SLAVE_TRADER_R3,人牙子罵罵咧咧地下山了，{cand}回頭看了宗門好幾眼。,人牙子骂骂咧咧地下山了，{cand}回头看了宗门好几眼。,
+SRC_FAIR,收徒大會,收徒大会,
+SRC_WALKIN,上門拜師,上门拜师,
+SRC_ORPHAN,撿來的孤兒,捡来的孤儿,
+SRC_BOUGHT,向人牙子買來,向人牙子买来,
+LOG_RECRUIT,{name}入門了（{src}）。師兄師姐們開始思考要怎麼使喚他。,{name}入门了（{src}）。师兄师姐们开始思考要怎么使唤他。,
+LOG_FAIR,收徒大會開始了！山門口來了 {n} 個想拜師的人，還有一群來看熱鬧的。,收徒大会开始了！山门口来了 {n} 个想拜师的人，还有一群来看热闹的。,
+UI_FAIR,舉辦收徒大會（{s} 靈石）,举办收徒大会（{s} 灵石）,Hold a recruitment fair ({s} stones)
+UI_FAIR_TITLE,收徒大會,收徒大会,Recruitment fair
+UI_FAIR_HINT,挑你看得上的收下，弟子房還能住 {n} 人。,挑你看得上的收下，弟子房还能住 {n} 人。,
+UI_FAIR_PICK,收下,收下,Accept
+UI_FAIR_DONE,散會,散会,Close
+UI_FAIR_RUNNING,收徒大會正在進行。,收徒大会正在进行。,
+UI_FAIR_COOLDOWN,收徒大會剛辦過，{n} 天後才能再辦。,收徒大会刚办过，{n} 天后才能再办。,
+UI_DORM_FULL,弟子房住滿了，先升級弟子房。,弟子房住满了，先升级弟子房。,
+UI_HEADCOUNT,弟子 {n}／{cap} 人,弟子 {n}／{cap} 人,Disciples {n}/{cap}
+BLD_FX_DORM_CAP,弟子睡得越好，每天心情越好。最多住 {n} 人（下一級 {m} 人）。,弟子睡得越好，每天心情越好。最多住 {n} 人（下一级 {m} 人）。,
+UI_CAND_LINE,{traits}｜靈根 {root}（{grade}）・悟性 {comp}・{align},{traits}｜灵根 {root}（{grade}）・悟性 {comp}・{align},
+GRADE_HIGH,上等,上等,High
+GRADE_MID,中等,中等,Mid
+GRADE_LOW,下等,下等,Low

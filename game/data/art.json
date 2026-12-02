@@ -465,6 +465,120 @@
       "idle_row": 0,
       "sit_row": 4,
       "sleep_row": 5
+    },
+    "disciple_amber_m": {
+      "sheet": "res://assets/art/hand/chars/disciple_amber_m.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_apricot_f": {
+      "sheet": "res://assets/art/hand/chars/disciple_apricot_f.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_celadon_m": {
+      "sheet": "res://assets/art/hand/chars/disciple_celadon_m.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_indigo_m": {
+      "sheet": "res://assets/art/hand/chars/disciple_indigo_m.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_lavender_f": {
+      "sheet": "res://assets/art/hand/chars/disciple_lavender_f.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_rose_f": {
+      "sheet": "res://assets/art/hand/chars/disciple_rose_f.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
     }
   },
   "job_skins": {
@@ -480,8 +594,14 @@
   },
   "disciple_skins": [
     "disciple_bun",
+    "disciple_amber_m",
     "disciple_twinbun",
-    "disciple_ponytail"
+    "disciple_celadon_m",
+    "disciple_apricot_f",
+    "disciple_ponytail",
+    "disciple_indigo_m",
+    "disciple_rose_f",
+    "disciple_lavender_f"
   ],
   "master_skin": "sect_master",
   "fx": {
@@ -494,5 +614,38 @@
     "sweat": {
       "sheet": "res://assets/art/hand/icons/fx_sweat.png"
     }
-  }
+  },
+  "events": {
+    "scam_salesman": {
+      "sheet": "res://assets/art/hand/events/evt_artifact_peddler.jpg"
+    },
+    "challenger": {
+      "sheet": "res://assets/art/hand/events/evt_challenger.jpg"
+    },
+    "alchemy_explosion": {
+      "sheet": "res://assets/art/hand/events/evt_furnace_boom.jpg"
+    },
+    "leaky_roof": {
+      "sheet": "res://assets/art/hand/events/evt_leaky_hall.jpg"
+    },
+    "sworn_brothers": {
+      "sheet": "res://assets/art/hand/events/evt_midnight_oath.jpg"
+    },
+    "beggar_master": {
+      "sheet": "res://assets/art/hand/events/evt_old_beggar.jpg"
+    },
+    "overlord_inspection": {
+      "sheet": "res://assets/art/hand/events/evt_sect_envoy.jpg"
+    },
+    "overlord_birthday": {
+      "sheet": "res://assets/art/hand/events/evt_sect_envoy.jpg"
+    },
+    "overlord_poach": {
+      "sheet": "res://assets/art/hand/events/evt_sect_envoy.jpg"
+    },
+    "fish_spirit": {
+      "sheet": "res://assets/art/hand/events/evt_talking_fish.jpg"
+    }
+  },
+  "_events說明": "事件卡橫幅插圖：key = stories.json 的事件 id，沒登記的事件就不放圖。"
 }

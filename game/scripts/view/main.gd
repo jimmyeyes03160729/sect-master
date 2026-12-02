@@ -84,6 +84,8 @@ func _ready() -> void:
 	_refresh_all()
 	if not sim.pending_card.is_empty():
 		_show_event_card()  # 上次離開時卡片還沒選
+	elif not sim.fair_candidates.is_empty():
+		_show_fair()
 
 
 # ───────────────────────── 存檔 ─────────────────────────
@@ -123,7 +125,7 @@ func _process(delta: float) -> void:
 	var mult: int = SPEEDS[speed]
 	for s in _sprites.values():
 		s.time_scale = maxf(float(mult), 0.0)
-	if mult > 0 and sim.pending_card.is_empty():  # 事件卡跳出來時時間暫停
+	if mult > 0 and sim.pending_card.is_empty() and sim.fair_candidates.is_empty():  # 事件卡、收徒大會時時間暫停
 		_day_acc += delta * mult
 		while _day_acc >= DAY_SECONDS:
 			_day_acc -= DAY_SECONDS
@@ -163,21 +165,35 @@ func _spawn_sprites() -> void:
 	DiscipleSprite.name_font = _font
 	var names_on: bool = Settings.get_value("show_names")
 	for d in sim.disciples:
-		var s := DiscipleSprite.new()
-		s.disciple_id = d.id
-		s.display_name = d.name
-		s.show_name = names_on
-		s.robe = _robe_color(d)
-		s.skin = ArtLibrary.skin_for_job(d.job, d.id)
-		s.pose = _pose_for(d.activity)
-		var c := _map.pick_stand_cell(d.location, rng, taken)
-		taken[c] = true
-		s.cell = c
-		s.position = _map.cell_center(c)
-		s.sitting = SIT_ACTIVITIES.has(d.activity)
-		_map.add_child(s)
-		_sprites[d.id] = s
-		_last_location[d.id] = d.location
+		_spawn_one(d, taken, names_on)
+
+
+## 新弟子入門：補上地圖小人與名冊列。
+func _sync_disciples() -> void:
+	var taken := {}
+	var names_on: bool = Settings.get_value("show_names")
+	for d in sim.disciples:
+		if not _sprites.has(d.id):
+			_spawn_one(d, taken, names_on)
+			_list_box.add_child(_make_row(d))
+
+
+func _spawn_one(d: Disciple, taken: Dictionary, names_on: bool) -> void:
+	var s := DiscipleSprite.new()
+	s.disciple_id = d.id
+	s.display_name = d.name
+	s.show_name = names_on
+	s.robe = _robe_color(d)
+	s.skin = ArtLibrary.skin_for_job(d.job, d.look_index())
+	s.pose = _pose_for(d.activity)
+	var c := _map.pick_stand_cell(d.location, rng, taken)
+	taken[c] = true
+	s.cell = c
+	s.position = _map.cell_center(c)
+	s.sitting = SIT_ACTIVITIES.has(d.activity)
+	_map.add_child(s)
+	_sprites[d.id] = s
+	_last_location[d.id] = d.location
 
 
 func _move_sprites() -> void:
@@ -187,7 +203,7 @@ func _move_sprites() -> void:
 	for d in sim.disciples:
 		var s: DiscipleSprite = _sprites[d.id]
 		s.robe = _robe_color(d)
-		s.skin = ArtLibrary.skin_for_job(d.job, d.id)
+		s.skin = ArtLibrary.skin_for_job(d.job, d.look_index())
 		s.pose = _pose_for(d.activity)
 		var sit := SIT_ACTIVITIES.has(d.activity)
 		if _last_location.get(d.id, "") == d.location:
@@ -514,7 +530,7 @@ func _make_row(d: Disciple) -> Button:
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	var av := _avatar(ArtLibrary.skin_for_job(d.job, d.id), 46)
+	var av := _avatar(ArtLibrary.skin_for_job(d.job, d.look_index()), 46)
 	av.name = "Avatar"
 	av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(av)
@@ -589,7 +605,7 @@ func _refresh_all() -> void:
 	for b in _list_box.get_children():
 		var d := sim.get_disciple(b.get_meta("id"))
 		var row: HBoxContainer = b.get_child(0)
-		var skin := ArtLibrary.skin_for_job(d.job, d.id)
+		var skin := ArtLibrary.skin_for_job(d.job, d.look_index())
 		if b.get_meta("skin", "") != skin:
 			b.set_meta("skin", skin)
 			var old_av := row.get_node_or_null("Avatar")
@@ -701,7 +717,7 @@ func _refresh_card() -> void:
 	# 頭像＋名字＋境界
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
-	head.add_child(_avatar(ArtLibrary.skin_for_job(d.job, d.id), 68))
+	head.add_child(_avatar(ArtLibrary.skin_for_job(d.job, d.look_index()), 68))
 	var nb := VBoxContainer.new()
 	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nb.add_theme_constant_override("separation", 2)
@@ -875,8 +891,11 @@ func _show_event_card() -> void:
 	_set_tab(-1)
 	var card: Dictionary = sim.data.stories.events[sim.pending_card.id]
 	_clear_event_box()
+	_add_event_art(sim.pending_card.id)
 	_event_box.add_child(_label(tr(card.title), C_RED, 22))
 	_event_box.add_child(_wrap_label(_card_text(card.body), C_INK, 16))
+	if sim.pending_card.has("cand"):
+		_event_box.add_child(_candidate_box(sim.pending_card.cand))
 	for i in card.options.size():
 		var o: Dictionary = card.options[i]
 		var b := Button.new()
@@ -897,7 +916,21 @@ func _show_event_card() -> void:
 	_place_event_panel()
 
 
+## 事件卡最上面的橫幅插圖（art.json 的 events 群組有登記才放）。
+func _add_event_art(event_id: String) -> void:
+	var art: Variant = ArtLibrary.get_art("events", event_id)
+	if art == null:
+		return
+	var pic := TextureRect.new()
+	pic.texture = art.texture
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.custom_minimum_size = Vector2(290, 145)
+	_event_box.add_child(pic)
+
+
 func _on_card_option(i: int) -> void:
+	var card_id: String = sim.pending_card.id
 	var before := sim.history.size()
 	var res := sim.resolve_card(i)
 	for j in range(before, sim.history.size()):
@@ -906,6 +939,7 @@ func _on_card_option(i: int) -> void:
 	# 換成結果畫面（這時 pending_card 已清掉，參數用剛剛那張的）
 	var last: Dictionary = sim.history[-1]
 	_clear_event_box()
+	_add_event_art(card_id)
 	_event_box.add_child(_label(tr(last.tparams.title), C_RED, 22))
 	_event_box.add_child(_wrap_label(t(last.nested.result.key, last.nested.result.params.merged(_tr_dict(last.nested.result.get("tparams", {})))), C_INK, 16))
 	var ok := Button.new()
@@ -919,8 +953,90 @@ func _on_card_option(i: int) -> void:
 	ok.pressed.connect(_close_event_card)
 	_event_box.add_child(ok)
 	_place_event_panel()
+	_sync_disciples()
 	_move_sprites()
 	_refresh_all()
+
+
+## 候選人資料：外觀、名字、個性、靈根、悟性、正魔。
+func _candidate_box(c: Dictionary, text_w: float = 230.0) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var skin := ArtLibrary.skin_for_job(String(sim.data.economy.recruit.new_job), int(c.look) if int(c.get("look", -1)) >= 0 else int(c.id))
+	row.add_child(_avatar(skin, 46))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	col.add_child(_label(String(c.name), C_INK, 17))
+	var traits: Array = []
+	for tid in c.traits:
+		traits.append(tr(sim.data.traits[tid].name_key))
+	var root := int(c.root)
+	var grade := "GRADE_HIGH" if root >= 75 else ("GRADE_MID" if root >= 45 else "GRADE_LOW")
+	var probe := Disciple.new()
+	probe.alignment = int(c.alignment)
+	var line := _label(t("UI_CAND_LINE", {"traits": "、".join(traits), "root": root, "grade": tr(grade), "comp": int(c.comprehension), "align": tr(probe.alignment_key())}), C_MUTED, 13)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size.x = text_w
+	col.add_child(line)
+	row.add_child(col)
+	return row
+
+
+## 收徒大會：列出候選人，一個一個收；按散會結束。
+func _show_fair() -> void:
+	_select(-1)
+	_set_tab(-1)
+	_clear_event_box()
+	_event_box.add_child(_label(tr("UI_FAIR_TITLE"), C_RED, 22))
+	_event_box.add_child(_label(t("UI_FAIR_HINT", {"n": sim.capacity() - sim.disciples.size()}), C_MUTED, 14))
+	for i in sim.fair_candidates.size():
+		var c: Dictionary = sim.fair_candidates[i]
+		var row := HBoxContainer.new()
+		var box := _candidate_box(c, 170.0)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(box)
+		var b := Button.new()
+		b.text = tr("UI_FAIR_PICK")
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(60, 40)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_button(b, "btn_green", "btn_green")
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.5))
+		b.disabled = not sim.has_room()
+		b.pressed.connect(_on_fair_pick.bind(i))
+		row.add_child(b)
+		_event_box.add_child(row)
+	var done := Button.new()
+	done.text = tr("UI_FAIR_DONE")
+	done.focus_mode = Control.FOCUS_NONE
+	done.custom_minimum_size = Vector2(290, 42)
+	_style_button(done, "btn_yellow", "btn_yellow")
+	done.pressed.connect(_on_fair_done)
+	_event_box.add_child(done)
+	_place_event_panel()
+
+
+func _on_fair_pick(i: int) -> void:
+	_run_command(func() -> void: sim.fair_pick(i))
+	_sync_disciples()
+	_move_sprites()
+	if sim.fair_candidates.is_empty():
+		_on_fair_done()
+	else:
+		_show_fair()
+
+
+func _on_fair_done() -> void:
+	sim.fair_close()
+	_autosave()
+	_close_event_card()
+
+
+func _on_hold_fair() -> void:
+	_run_command(func() -> void: sim.hold_fair())
+	if not sim.fair_candidates.is_empty():
+		_show_fair()
 
 
 func _tr_dict(d: Dictionary) -> Dictionary:
@@ -985,10 +1101,29 @@ func _refresh_building_card() -> void:
 		fx_text = t(fx_key, {"m": _mult_text(now_m)})
 		if lv < int(b.max_level):
 			fx_text += "（→ ×%s）" % _mult_text(next_m)
+	if loc == "dorm":
+		var caps: Array = b.dorm_capacity
+		fx_text = t("BLD_FX_DORM_CAP", {"n": sim.capacity(), "m": caps[mini(lv + 1, caps.size() - 1)]})
 	var fx := _label(fx_text, C_MUTED, 14)
 	fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fx.custom_minimum_size.x = 290  # 自動換行的字要有寬度，不然卡片會被撐得超高
 	_card_box.add_child(fx)
+
+	# 議事大廳：人數與收徒大會
+	if loc == "hall":
+		_card_box.add_child(_label(t("UI_HEADCOUNT", {"n": sim.disciples.size(), "cap": sim.capacity()}), C_JADE, 15))
+		var fair := Button.new()
+		fair.text = t("UI_FAIR", {"s": int(sim.data.economy.recruit.fair_cost)})
+		fair.focus_mode = Control.FOCUS_NONE
+		fair.custom_minimum_size = Vector2(0, 44)
+		fair.add_theme_font_size_override("font_size", 16)
+		_style_button(fair, "btn_yellow", "btn_yellow")
+		var why := sim.fair_block_reason()
+		fair.disabled = why != ""
+		fair.pressed.connect(_on_hold_fair)
+		_card_box.add_child(fair)
+		if why != "":
+			_card_box.add_child(_label(t(why, {"n": sim.fair_days_left()}), C_MUTED, 13))
 
 	# 施工進度或開工按鈕
 	if building_here:
