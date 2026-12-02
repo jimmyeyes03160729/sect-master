@@ -7,6 +7,7 @@ extends RefCounted
 ##   {"type": "log", "key": "LOG_xxx", "params": {...原樣代入}, "tparams": {...先翻譯再代入}}
 ##   {"type": "month", "income": int, "cost": int, "stones": int, "unpaid": bool}
 ##   {"type": "fx", "fx": "caught", "target": 弟子 id, "catcher": 弟子 id（-1 = 掌門本人）}
+##   {"type": "building", "loc": 地點 id, "level": int}   （建築等級或施工狀態有變）
 
 const MAX_LOG := 300
 
@@ -26,6 +27,9 @@ var unpaid: bool = false            ## 上個月是否欠薪
 var history: Array[Dictionary] = []     ## 最近的日誌事件（含日期）
 var enforcer_id: int = -1           ## 執法長老是哪位弟子，-1 = 沒有
 var punishment: String = ""         ## 門規罰法（economy.json 的 enforcer.punishments）
+var levels: Dictionary = {}         ## 建築等級：地點 id → 0~4（0 = 空地基）
+var construction: Dictionary = {}   ## 施工中：{"loc", "target", "done", "need"}；空 = 沒在蓋
+var _build_units: float = 0.0       ## 今天雜役上工累積的施工量
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -40,6 +44,8 @@ func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
 	for product in eco.products:
 		stock[product] = 0.0
 	overlord_name = _pick(data.names.sect_names)
+	for loc in data.buildings.plots:
+		levels[loc] = int(data.buildings.plots[loc].start)
 	for i in disciple_count:
 		disciples.append(_make_disciple(i))
 	_give_starting_jobs()
@@ -47,6 +53,7 @@ func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
 		var first := choose_activity(d)
 		_set_activity(d, "work" if first == "wander" else first)
 	_add_log("LOG_START", {"overlord": overlord_name, "tribute": int(eco.tribute)})
+	_add_log("LOG_START_BUILD", {})
 
 
 # ───────────────────────── 玩家指令 ─────────────────────────
@@ -100,6 +107,96 @@ func set_punishment(p: String) -> void:
 	_add_log("LOG_RULES", {}, {"p": data.economy.enforcer.punishments[p].name_key})
 
 
+# ───────────────────────── 建築 ─────────────────────────
+
+func building_level(loc: String) -> int:
+	return int(levels.get(loc, -1))
+
+
+## 這塊地基蓋到下一級要多少：{"stones", "work"}；已滿級回傳空字典。
+func build_cost(loc: String) -> Dictionary:
+	var lv := building_level(loc)
+	var b: Dictionary = data.buildings
+	if lv < 0 or lv >= int(b.max_level):
+		return {}
+	var c: Dictionary = b.costs[lv]
+	var m := float(b.plots[loc].cost_mult)
+	return {"stones": int(round(float(c.stones) * m)), "work": float(c.work) * m}
+
+
+## 能不能開工：可以回傳 ""，不行回傳原因的翻譯 key（UI_MAX_LEVEL / UI_NEED_HALL / UI_NEED_STONES / UI_ONE_AT_A_TIME）。
+func build_block_reason(loc: String) -> String:
+	var lv := building_level(loc)
+	if lv < 0:
+		return "UI_MAX_LEVEL"
+	if lv >= int(data.buildings.max_level):
+		return "UI_MAX_LEVEL"
+	if not construction.is_empty():
+		return "UI_ONE_AT_A_TIME"
+	if loc != "hall" and lv + 1 > building_level("hall"):
+		return "UI_NEED_HALL"
+	if stones < int(build_cost(loc).stones):
+		return "UI_NEED_STONES"
+	return ""
+
+
+## 開工（蓋新的或升級）。先付靈石，雜役上工才會推進。
+func start_build(loc: String) -> bool:
+	if build_block_reason(loc) != "":
+		return false
+	var cost := build_cost(loc)
+	var lv := building_level(loc)
+	stones -= int(cost.stones)
+	construction = {"loc": loc, "target": lv + 1, "done": 0.0, "need": float(cost.work)}
+	var loc_key: String = data.map.locations[loc].name_key
+	if lv == 0:
+		_add_log("LOG_BUILD_START", {}, {"loc": loc_key})
+	else:
+		_add_log("LOG_UPGRADE_START", {}, {"loc": loc_key, "lv": data.buildings.level_keys[lv + 1]})
+	return true
+
+
+## 某地點的建築倍率（buildings.json 的 job_mult / meditation_mult …）。
+func building_mult(table: String, loc: String) -> float:
+	var arr: Array = data.buildings[table]
+	return float(arr[clampi(building_level(loc), 0, arr.size() - 1)])
+
+
+func _job_location_ready(job_id: String) -> bool:
+	var loc: String = data.jobs[job_id].location
+	return not levels.has(loc) or building_level(loc) > 0
+
+
+func _progress_construction(events: Array[Dictionary]) -> void:
+	if construction.is_empty():
+		return
+	var loc: String = construction.loc
+	var loc_key: String = data.map.locations[loc].name_key
+	if _build_units <= 0.0:
+		if rng.randf() < float(data.buildings.stall_log_chance):
+			events.append(_add_log(_pick_line(data.events.stall_lines), {}, {"loc": loc_key}))
+		return
+	construction.done = float(construction.done) + _build_units
+	if float(construction.done) >= float(construction.need):
+		levels[loc] = int(construction.target)
+		construction = {}
+		events.append(_add_log("LOG_BUILD_DONE", {}, {"loc": loc_key, "lv": data.buildings.level_keys[levels[loc]]}))
+		events.append({"type": "building", "loc": loc, "level": levels[loc]})
+
+
+## 破爛（1 級）的建築偶爾出事：漏雨、掉茅草、鬧老鼠……全宗心情小扣。
+func _building_mishaps(events: Array[Dictionary]) -> void:
+	var b: Dictionary = data.buildings
+	for loc in levels:
+		if int(levels[loc]) != 1 or rng.randf() >= float(b.mishap_chance):
+			continue
+		var victim: Disciple = disciples[rng.randi_range(0, disciples.size() - 1)]
+		for d in disciples:
+			d.mood = clampf(d.mood + float(b.mishap_mood), 0.0, 100.0)
+		events.append(_add_log(_pick_line(data.events.mishap_lines), {"name": victim.name}, {"loc": data.map.locations[loc].name_key}))
+		return
+
+
 func enforcer() -> Disciple:
 	return get_disciple(enforcer_id)
 
@@ -130,9 +227,12 @@ func get_disciple(disciple_id: int) -> Disciple:
 ## 推進一天，回傳這一天產生的事件。
 func tick_day() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	_build_units = 0.0
 	for d in disciples:
 		_update_disciple(d, events)
 	_enforcer_patrol(events)
+	_progress_construction(events)
+	_building_mishaps(events)
 	total_days += 1
 	if day >= int(data.economy.days_per_month):
 		events.append_array(_settle_month())  # 月結日誌蓋在當月最後一天
@@ -201,7 +301,7 @@ func choose_activity(d: Disciple) -> String:
 	var pivot := float(ai.mood_pivot)
 	for act_id in GameData.entries(acts):
 		var a: Dictionary = acts[act_id]
-		if act_id == "work" and d.job == "":
+		if act_id == "work" and (d.job == "" or not _job_location_ready(d.job)):
 			continue
 		if a.get("forced", false):
 			continue
@@ -250,12 +350,26 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 		var mult := 1.0
 		for t in d.traits:
 			mult *= float(data.traits[t].get("work_mult", 1.0))
+		var loc: String = job.location
+		var job_cult := float(job.get("cultivation", 0.0))
+		if loc == "meditation":
+			job_cult *= building_mult("meditation_mult", loc)
+		elif loc == "gate":
+			job_cult *= building_mult("gate_mult", loc)
+		elif levels.has(loc):
+			mult *= building_mult("job_mult", loc)
 		var product: String = job.get("product", "")
-		if product != "":
+		if d.job == "chores" and not construction.is_empty():
+			_build_units += mult  # 有工地時，雜役去蓋房子（不產出雜役收入）
+		elif product != "":
 			stock[product] = float(stock.get(product, 0.0)) + float(job.daily_output) * mult
 		stones += int(job.get("stones", 0))
 		mood_delta += float(job.get("mood", 0.0))
-		cult_gain += float(job.get("cultivation", 0.0))
+		cult_gain += job_cult
+	elif act_id == "self_cultivate":
+		cult_gain *= building_mult("meditation_mult", "meditation")
+
+	mood_delta += building_mult("dorm_mood", "dorm")
 
 	# 心情會慢慢回到平常值，不完全靠摸魚回血；所以有人管的時候，幹活比例才拉得上來
 	var ai: Dictionary = data.economy.ai
@@ -457,7 +571,7 @@ func _make_disciple(index: int) -> Disciple:
 
 ## 開局隨便分好工作，玩家可以再改。保證第一個是靈農、第二個是煉丹師，讓月結有收入。
 func _give_starting_jobs() -> void:
-	var order := ["farmer", "alchemist", "chores", "guard", "farmer"]
+	var order := ["chores", "farmer", "alchemist", "chores", "guard"]
 	for i in disciples.size():
 		disciples[i].job = order[i % order.size()]
 

@@ -48,7 +48,7 @@ ACT_WANDER,偷偷下山,偷偷下山,Sneaked down the mountain
 ACT_SHORT_WANDER,下山,下山,Away
 ACT_REST,養傷,养伤,Recovering
 ACT_SHORT_REST,養傷,养伤,Rest
-LOC_HALL,大殿,大殿,Main Hall
+LOC_HALL,議事大廳,议事大厅,Main Hall
 LOC_MEDITATION,靜室,静室,Meditation Room
 LOC_ALCHEMY,煉丹房,炼丹房,Alchemy Room
 LOC_DORM,弟子房,弟子房,Dormitory
@@ -138,3 +138,35 @@ LOG_ELDER_SLACK_3,說好的巡山，{elder}巡到一半就去{act}了。,说好�
 VERB_SLACK,池塘邊摸魚,池塘边摸鱼,slacking at the pond
 VERB_SLEEP,樹下偷睡覺,树下偷睡觉,napping
 VERB_GOSSIP,廣場上聊八卦,广场上聊八卦,gossiping
+LV_0,空地,空地,Empty plot
+LV_1,破爛,破烂,Shabby
+LV_2,簡陋,简陋,Simple
+LV_3,像樣,像样,Decent
+LV_4,豪華,豪华,Luxurious
+BLD_FX_HALL,宗門核心。等級＝其他建築的等級上限。,宗门核心。等级＝其他建筑的等级上限。,
+BLD_FX_DORM,弟子睡得越好，每天心情越好。,弟子睡得越好，每天心情越好。,
+BLD_FX_JOB,在這裡上班的弟子，產量 ×{m}。,在这里上班的弟子，产量 ×{m}。,
+BLD_FX_MEDITATION,在這裡修煉，修為 ×{m}。,在这里修炼，修为 ×{m}。,
+BLD_FX_GATE,護衛在這裡站崗，修為 ×{m}。,护卫在这里站岗，修为 ×{m}。,
+BLD_NOT_BUILT,還沒蓋，這裡的職司沒辦法上班。,还没盖，这里的职司没办法上班。,
+UI_BUILD,建造（{s} 靈石）,建造（{s} 灵石）,Build ({s} stones)
+UI_UPGRADE,升級到{lv}（{s} 靈石）,升级到{lv}（{s} 灵石）,Upgrade to {lv} ({s} stones)
+UI_BUILDING,施工中 {p}%,施工中 {p}%,Building {p}%
+UI_BUILD_HINT,雜役弟子上工時才會推進工程。,杂役弟子上工时才会推进工程。,
+UI_MAX_LEVEL,已經是最豪華的了。,已经是最豪华的了。,
+UI_NEED_HALL,要先把議事大廳升到{lv}。,要先把议事大厅升到{lv}。,
+UI_NEED_STONES,靈石不夠。,灵石不够。,
+UI_ONE_AT_A_TIME,雜役只有一組，一次只能蓋一棟。,杂役只有一组，一次只能盖一栋。,
+UI_LEVEL_LINE,{lv}　第 {n} 級,{lv}　第 {n} 级,
+UI_NO_BUILDING,（沒蓋）,（没盖）,
+LOG_BUILD_START,{loc}開工了，雜役們扛起木頭。,{loc}开工了，杂役们扛起木头。,
+LOG_UPGRADE_START,{loc}要翻修成{lv}，雜役們看著藍圖嘆了口氣。,{loc}要翻修成{lv}，杂役们看著蓝图叹了口气。,
+LOG_BUILD_DONE,{loc}完工了！現在是「{lv}」等級。,{loc}完工了！现在是「{lv}」等级。,
+LOG_STALL_1,{loc}的工地一個人也沒有，鷹架被風吹得吱吱叫。,{loc}的工地一个人也没有，鹰架被风吹得吱吱叫。,
+LOG_STALL_2,{loc}的木頭堆在那裡第三天了，只有麻雀在上面開會。,{loc}的木头堆在那里第三天了，只有麻雀在上面开会。,
+LOG_MISHAP_1,{loc}漏雨了，大家半夜起來拿盆接水。,{loc}漏雨了，大家半夜起来拿盆接水。,
+LOG_MISHAP_2,{loc}的屋頂掉下一把茅草，正好砸在{name}頭上。,{loc}的屋顶掉下一把茅草，正好砸在{name}头上。,
+LOG_MISHAP_3,{loc}鬧老鼠，{name}說牠們比外門弟子還勤快。,{loc}闹老鼠，{name}说牠们比外门弟子还勤快。,
+LOG_MISHAP_4,一陣大風把{loc}的門板吹走了，{name}追了半座山。,一阵大风把{loc}的门板吹走了，{name}追了半座山。,
+LOG_MISHAP_5,{loc}的柱子歪得更厲害了，{name}默默在旁邊塞了一塊石頭。,{loc}的柱子歪得更厉害了，{name}默默在旁边塞了一块石头。,
+LOG_START_BUILD,宗門只剩一座漏風的議事大廳。點地圖上的空地基，開始蓋房子吧。,宗门只剩一座漏风的议事大厅。点地图上的空地基，开始盖房子吧。,

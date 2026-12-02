@@ -11,6 +11,8 @@ var rows: int
 var astar := AStarGrid2D.new()
 var _tree_cells: Dictionary = {}
 var _path_cells: Dictionary = {}
+var levels: Dictionary = {}        ## 建築等級（地點 id → 0~4），由主畫面從模擬層同步
+var building_loc: String = ""      ## 正在施工的地點
 var _water_frame: int = 0
 var _water_timer: float = 0.0
 
@@ -28,6 +30,32 @@ func setup(map_data: Dictionary) -> void:
 	if ArtLibrary.data().has("ppu"):
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	queue_redraw()
+
+
+## 從模擬層同步建築狀態；有變才重畫。
+func set_buildings(new_levels: Dictionary, construction_loc: String) -> void:
+	if new_levels == levels and construction_loc == building_loc:
+		return
+	levels = new_levels.duplicate()
+	building_loc = construction_loc
+	queue_redraw()
+
+
+## 點擊判定用：建築在地圖上佔的範圍（單位：地圖像素），包含往上長的屋頂。
+func building_hit_rect(loc_id: String) -> Rect2:
+	var r := _rect_of(map.locations[loc_id].rect)
+	var art: Variant = ArtLibrary.prop("buildings", _building_key(loc_id))
+	var h: float = r.size.y * T
+	if art != null and not (_building_key(loc_id) in ["plot", "construction"]):
+		h = maxf(h, art.size.y)
+	return Rect2(Vector2(r.position.x * T, r.end.y * T - h), Vector2(r.size.x * T, h))
+
+
+func _building_key(loc_id: String) -> String:
+	if loc_id == building_loc:
+		return "construction"
+	var lv := int(levels.get(loc_id, 0))
+	return "plot" if lv <= 0 else "%s_%d" % [loc_id, lv]
 
 
 func map_size_px() -> Vector2:
@@ -123,6 +151,15 @@ func _draw() -> void:
 	for loc_id in map.locations:
 		var loc: Dictionary = map.locations[loc_id]
 		var r := _rect_of(loc.rect)
+		if levels.has(loc_id):
+			var key := _building_key(loc_id)
+			var lv_art: Variant = ArtLibrary.prop("buildings", key)
+			if lv_art != null:
+				if key == "plot" or key == "construction":
+					_draw_fitted(lv_art, r)
+				else:
+					_draw_anchored(lv_art, r)
+				continue
 		var art: Variant = ArtLibrary.prop("buildings", loc_id)
 		if art != null:
 			_draw_anchored(art, r)
@@ -202,6 +239,14 @@ func _draw_prop_or(group: String, key: String, cell: Vector2i, fallback: String,
 func _draw_anchored(art: Dictionary, r: Rect2i) -> void:
 	var size: Vector2 = art.size
 	var pos: Vector2 = Vector2((r.position.x + r.size.x / 2.0) * T - size.x / 2.0, r.end.y * T - size.y) + art.offset
+	draw_texture_rect(art.texture, Rect2(pos, size), false)
+
+
+## 空地基、鷹架：縮放到跟地點一樣寬，底部對齊。
+func _draw_fitted(art: Dictionary, r: Rect2i) -> void:
+	var w: float = r.size.x * T + 4.0
+	var size: Vector2 = art.size * (w / art.size.x)
+	var pos := Vector2((r.position.x + r.size.x / 2.0) * T - size.x / 2.0, r.end.y * T - size.y + 2.0)
 	draw_texture_rect(art.texture, Rect2(pos, size), false)
 
 

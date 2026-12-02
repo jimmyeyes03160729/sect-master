@@ -51,7 +51,23 @@ CARDS = {
     "tiles/stone_paths.webp": [("path_h", (16, 16)), ("path_v", (16, 16)), ("path_corner", (16, 16)), ("plaza", (48, 48))],
     "tiles/spirit_field_stages.webp": [("field_0", (48, 32)), ("field_1", (48, 32)), ("field_2", (48, 32))],
 }
+# 建築四個等級：一張圖左到右 = 1 破爛、2 簡陋、3 像樣、4 豪華。
+# 寬度以第 3 級為準（跟舊的單張建築一樣大），四級用同一個縮放比例，所以佔地一致、豪華版可以比較高。
+LEVELS = {
+    "hall": ("buildings/levels/hall_levels.jpeg", 82),
+    "dorm": ("buildings/levels/dorm_levels.jpeg", 46),
+    "alchemy": ("buildings/levels/alchemy_levels.jpeg", 46),
+    "meditation": ("buildings/levels/meditation_levels.jpeg", 46),
+    "gate": ("buildings/levels/gate_levels.jpeg", 60),
+}
+# 靈田四級是正方形地塊，切中間裁成靈田的長寬比（3×2 格）
+FIELD_LEVELS = ("tiles/spirit_field_levels.jpeg", (48, 32))
+# 空地基、施工鷹架（遊戲裡會依地點大小縮放，所以輸出大一點）
+PLOT_SET = ("buildings/levels/plot_construction.jpeg", [("plot", 82), ("construction", 82)])
+# 演出小圖示：懸浮用，要去掉底下的影子
+FX_SET = ("icons/fx_caught.jpeg", [("fx_alert", 12), ("fx_stamp", 26), ("fx_sweat", 8)])
 CHARS = {
+    "elder_enforcer": "chars/elder_enforcer.jpeg",
     "disciple_bun": "chars/disciple_bun.jpeg",
     "disciple_twinbun": "chars/disciple_twinbun.jpeg",
     "disciple_ponytail": "chars/disciple_ponytail.jpeg",
@@ -161,6 +177,27 @@ def split_objects(rgba: np.ndarray, count: int) -> list[Image.Image]:
         pieces.append((xs.min(), trim(Image.fromarray(part))))
     pieces.sort(key=lambda p: p[0])
     return [p[1] for p in pieces]
+
+
+def split_row(rgba: np.ndarray, count: int) -> list[Image.Image]:
+    """左到右排成一列的物件：只看實心部分找出 count 個主體，再從兩兩之間的空隙直切（影子、煙、光暈跟著歸位）。"""
+    solid = ndimage.binary_dilation(rgba[..., 3] >= 160, iterations=3)
+    lab, n = ndimage.label(solid)
+    areas = ndimage.sum(solid, lab, range(1, n + 1))
+    big = [int(i) + 1 for i in np.argsort(areas)[::-1][:count]]
+    boxes = sorted((sl[1].start, sl[1].stop) for i, sl in enumerate(ndimage.find_objects(lab), start=1) if i in big)
+    cuts = [0] + [(boxes[i][1] + boxes[i + 1][0]) // 2 for i in range(count - 1)] + [rgba.shape[1]]
+    out = []
+    for i in range(count):
+        part = rgba[:, cuts[i]:cuts[i + 1]].copy()
+        # 去掉鄰居滲過來的小碎點（比主體小很多的獨立小塊）
+        lab2, n2 = ndimage.label(ndimage.binary_dilation(part[..., 3] > 0, iterations=2))
+        if n2 > 1:
+            ar = ndimage.sum(part[..., 3] > 0, lab2, range(1, n2 + 1))
+            tiny = [j + 1 for j, v in enumerate(ar) if v < ar.max() * 0.004]
+            part[np.isin(lab2, tiny), 3] = 0
+        out.append(trim(Image.fromarray(part)))
+    return out
 
 
 def find_cards(rgb: np.ndarray, count: int) -> list[tuple[int, int, int, int]]:
@@ -319,6 +356,54 @@ def do_chars(out_list):
         save(sheet, f"chars/{name}.png", out_list)
 
 
+def _main_only(img: Image.Image) -> Image.Image:
+    """只留最大的一塊和跟它上下重疊的碎片（例如第二滴汗），去掉底下獨立的影子。"""
+    a = np.array(img)
+    solid = a[..., 3] >= 60
+    lab, n = ndimage.label(ndimage.binary_dilation(solid, iterations=2))
+    if n <= 1:
+        return img
+    areas = ndimage.sum(solid, lab, range(1, n + 1))
+    main = int(np.argmax(areas)) + 1
+    ys = np.where(lab == main)[0]
+    y0, y1 = ys.min(), ys.max()
+    keep = [main]
+    for i, sl in enumerate(ndimage.find_objects(lab), start=1):
+        if i != main and sl[0].start < y1 - (y1 - y0) * 0.15:
+            keep.append(i)
+    a[~np.isin(lab, keep), 3] = 0
+    return trim(Image.fromarray(a))
+
+
+def do_levels(out_list):
+    for name, (src, lv3_units) in LEVELS.items():
+        rgba = remove_bg(load(SRC / src), holes=name in HOLES)
+        parts = split_row(rgba, 4)
+        k = lv3_units * PPU / parts[2].width
+        for lv, part in enumerate(parts, start=1):
+            img = part.resize((max(1, round(part.width * k)), max(1, round(part.height * k))), Image.LANCZOS)
+            save(img, f"buildings/{name}_{lv}.png", out_list)
+    src, (tw, th) = FIELD_LEVELS
+    parts = split_row(remove_bg(load(SRC / src)), 4)
+    for lv, part in enumerate(parts, start=1):
+        a = np.array(part)
+        ys, xs = np.where(a[..., 3] > 200)
+        # 往內縮一點，避開鋸齒草邊；再依 3:2 從中間裁
+        x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+        ins = int((x1 - x0) * 0.04)
+        x0, x1, y0, y1 = x0 + ins, x1 - ins, y0 + ins, y1 - ins
+        h = int((x1 - x0) * th / tw)
+        cy = (y0 + y1) // 2
+        crop = part.crop((x0, cy - h // 2, x1, cy - h // 2 + h)).resize((tw * PPU, th * PPU), Image.LANCZOS)
+        save(crop, f"buildings/field_{lv}.png", out_list)
+    src, names = PLOT_SET
+    for (name, units), part in zip(names, split_row(remove_bg(load(SRC / src)), len(names))):
+        save(fit_width(part, units), f"buildings/{name}.png", out_list)
+    src, names = FX_SET
+    for (name, units), part in zip(names, split_row(remove_bg(load(SRC / src)), len(names))):
+        save(fit_width(_main_only(part), units), f"icons/{name}.png", out_list)
+
+
 def do_ui(out_list):
     """UI 套件：卷軸框、玉飾頭像框、資源條、三色按鈕。保留較高解析度，遊戲裡用九宮格縮放。"""
     rgba = remove_bg(load(SRC / "ui/ui_kit.webp"))
@@ -364,10 +449,10 @@ def preview(items):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", choices=["buildings", "props", "tiles", "paths", "chars", "ui"])
+    ap.add_argument("--only", choices=["buildings", "levels", "props", "tiles", "paths", "chars", "ui"])
     a = ap.parse_args()
     items = []
-    steps = {"buildings": do_buildings, "props": do_props, "tiles": do_tiles, "paths": do_paths, "chars": do_chars, "ui": do_ui}
+    steps = {"buildings": do_buildings, "levels": do_levels, "props": do_props, "tiles": do_tiles, "paths": do_paths, "chars": do_chars, "ui": do_ui}
     for key, fn in steps.items():
         if a.only in (None, key):
             print(f"▶ {key}")

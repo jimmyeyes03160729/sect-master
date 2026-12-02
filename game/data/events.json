@@ -113,5 +113,16 @@
     "LOG_ELDER_SLACK_1",
     "LOG_ELDER_SLACK_2",
     "LOG_ELDER_SLACK_3"
+  ],
+  "mishap_lines": [
+    "LOG_MISHAP_1",
+    "LOG_MISHAP_2",
+    "LOG_MISHAP_3",
+    "LOG_MISHAP_4",
+    "LOG_MISHAP_5"
+  ],
+  "stall_lines": [
+    "LOG_STALL_1",
+    "LOG_STALL_2"
   ]
 }

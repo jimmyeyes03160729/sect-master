@@ -26,6 +26,7 @@ var rng := RandomNumberGenerator.new()
 var speed: int = 1
 var _day_acc: float = 0.0
 var _selected_id: int = -1
+var _selected_building: String = ""   ## 正在看哪棟建築的卡（空 = 沒有）
 var _tab: int = -1                 ## -1 = 面板收起；0 = 弟子；1 = 日誌
 var _sprites: Dictionary = {}      ## disciple id -> DiscipleSprite
 var _last_location: Dictionary = {}  ## disciple id -> location id
@@ -148,8 +149,9 @@ func _move_sprites() -> void:
 		var from_cell := _map.cell_at(s.position)
 		if not s.visible:
 			# 從山下回來：從山門出現
-			s.position = _map.cell_center(Vector2i(5, 12))
-			from_cell = Vector2i(5, 12)
+			var gate: Array = sim.data.map.locations.away.rect
+			from_cell = Vector2i(int(gate[0]), int(gate[1]))
+			s.position = _map.cell_center(from_cell)
 			s.visible = true
 		s.walk_to(_map.find_path(from_cell, target), target, sit)
 
@@ -522,6 +524,7 @@ func _refresh_all() -> void:
 		l.clip_text = true
 		doing.add_child(l)
 		(row.get_node("Mood") as ProgressBar).value = d.mood
+	_map.set_buildings(sim.levels, String(sim.construction.get("loc", "")))
 	if _card.visible:
 		_refresh_card()
 
@@ -569,13 +572,25 @@ func _set_tab(i: int) -> void:
 
 func _select(disciple_id: int) -> void:
 	_selected_id = disciple_id
+	_selected_building = ""
 	_card.visible = disciple_id >= 0
 	_dim.visible = _card.visible
 	if _card.visible:
 		_refresh_card()
 
 
+func _select_building(loc: String) -> void:
+	_selected_id = -1
+	_selected_building = loc
+	_card.visible = true
+	_dim.visible = true
+	_refresh_card()
+
+
 func _refresh_card() -> void:
+	if _selected_building != "":
+		_refresh_building_card()
+		return
 	var d := sim.get_disciple(_selected_id)
 	if d == null:
 		_select(-1)
@@ -614,6 +629,8 @@ func _refresh_card() -> void:
 		doing.add_child(_icon_tex(ic.texture, 26))
 	doing.add_child(_label(t("UI_DOING", {"a": _activity_text(d, false)}), C_RED if lazy else C_JADE, 16))
 	_card_box.add_child(doing)
+	if d.job != "" and not sim._job_location_ready(d.job):
+		_card_box.add_child(_label(tr(sim.data.map.locations[sim.data.jobs[d.job].location].name_key) + "：" + tr("BLD_NOT_BUILT"), C_RED, 13))
 
 	# 數值
 	_card_box.add_child(_bar_row(tr("UI_MOOD"), d.mood, C_JADE))
@@ -638,6 +655,8 @@ func _refresh_card() -> void:
 		b.button_pressed = d.job == job_id
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(96, 36)
+		if job_id != "" and not sim._job_location_ready(job_id):
+			b.modulate = Color(1, 1, 1, 0.5)  # 還沒蓋上班的地方
 		b.add_theme_font_size_override("font_size", 14)
 		_style_button(b, "btn_yellow", "btn_green")
 		b.add_theme_color_override("font_pressed_color", Color.WHITE)
@@ -710,6 +729,97 @@ func _refresh_card() -> void:
 	_card.position.y = maxf(_card.position.y - 20.0, HUD_H)
 
 
+# ───────────────────────── 建築卡 ─────────────────────────
+
+func _refresh_building_card() -> void:
+	var loc := _selected_building
+	for c in _card_box.get_children():
+		_card_box.remove_child(c)
+		c.queue_free()
+	var lv := sim.building_level(loc)
+	var b: Dictionary = sim.data.buildings
+	var building_here: bool = String(sim.construction.get("loc", "")) == loc
+
+	# 圖＋名字＋等級
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	var key := "plot" if lv <= 0 else "%s_%d" % [loc, lv]
+	if building_here:
+		key = "construction"
+	var art: Variant = ArtLibrary.prop("buildings", key)
+	if art != null:
+		var pic := _icon_tex(art.texture, 76)
+		head.add_child(pic)
+	var nb := VBoxContainer.new()
+	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nb.add_theme_constant_override("separation", 2)
+	nb.add_child(_label(tr(sim.data.map.locations[loc].name_key), C_INK, 24))
+	var lv_text := tr(b.level_keys[lv]) if lv <= 0 else t("UI_LEVEL_LINE", {"lv": tr(b.level_keys[lv]), "n": lv})
+	nb.add_child(_label(lv_text, C_JADE, 15))
+	head.add_child(nb)
+	head.add_child(_close_button(_select.bind(-1)))
+	_card_box.add_child(head)
+
+	# 效果：現在 → 下一級
+	var fx_key: String = b.plots[loc].effect_key
+	var table: String = {"BLD_FX_JOB": "job_mult", "BLD_FX_MEDITATION": "meditation_mult", "BLD_FX_GATE": "gate_mult"}.get(fx_key, "")
+	var fx_text := tr(fx_key)
+	if table != "":
+		var arr: Array = b[table]
+		var now_m := float(arr[maxi(lv, 0)])
+		var next_m := float(arr[mini(lv + 1, arr.size() - 1)])
+		fx_text = t(fx_key, {"m": _mult_text(now_m)})
+		if lv < int(b.max_level):
+			fx_text += "（→ ×%s）" % _mult_text(next_m)
+	var fx := _label(fx_text, C_MUTED, 14)
+	fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fx.custom_minimum_size.x = 290  # 自動換行的字要有寬度，不然卡片會被撐得超高
+	_card_box.add_child(fx)
+
+	# 施工進度或開工按鈕
+	if building_here:
+		var pct := 100.0 * float(sim.construction.done) / float(sim.construction.need)
+		_card_box.add_child(_bar_row(t("UI_BUILDING", {"p": int(pct)}).split(" ")[0], pct, Color("#c08a3e"), "%d%%" % int(pct)))
+		_card_box.add_child(_label(tr("UI_BUILD_HINT"), C_MUTED, 13))
+	else:
+		var reason := sim.build_block_reason(loc)
+		var cost := sim.build_cost(loc)
+		if not cost.is_empty():
+			var btn := Button.new()
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.custom_minimum_size = Vector2(0, 46)
+			btn.add_theme_font_size_override("font_size", 17)
+			if lv <= 0:
+				btn.text = t("UI_BUILD", {"s": int(cost.stones)})
+			else:
+				btn.text = t("UI_UPGRADE", {"lv": tr(b.level_keys[lv + 1]), "s": int(cost.stones)})
+			_style_button(btn, "btn_green", "btn_green")
+			btn.add_theme_color_override("font_color", Color.WHITE)
+			btn.add_theme_color_override("font_hover_color", Color.WHITE)
+			btn.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.6))
+			btn.disabled = reason != ""
+			btn.pressed.connect(_on_build.bind(loc))
+			_card_box.add_child(btn)
+		if reason != "":
+			var msg := tr(reason)
+			if reason == "UI_NEED_HALL":
+				msg = t(reason, {"lv": tr(b.level_keys[lv + 1])})
+			_card_box.add_child(_label(msg, C_RED if reason != "UI_MAX_LEVEL" else C_MUTED, 14))
+
+	_card.size = Vector2.ZERO
+	_card.reset_size()
+	_card.position = ((size - _card.size) / 2.0).floor()
+	_card.position.y = maxf(_card.position.y - 20.0, HUD_H)
+
+
+func _mult_text(m: float) -> String:
+	return ("%.2f" % m).rstrip("0").rstrip(".")
+
+
+func _on_build(loc: String) -> void:
+	_run_command(func() -> void: sim.start_build(loc))
+
+
 func _bar_row(label_text: String, value: float, color: Color, value_text: String = "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -779,6 +889,17 @@ func _on_map_input(event: InputEvent) -> void:
 			best_id = id
 	if best_id >= 0:
 		_select(best_id)
+		return
+	# 點到建築：開建築卡（由下往上找，前面的建築優先）
+	var hit := ""
+	var hit_bottom := -1.0
+	for loc in sim.levels:
+		var r: Rect2 = _map.building_hit_rect(loc)
+		if r.has_point(map_pos) and r.end.y > hit_bottom:
+			hit = loc
+			hit_bottom = r.end.y
+	if hit != "":
+		_select_building(hit)
 	elif _tab >= 0:
 		_set_tab(-1)
 
@@ -827,7 +948,10 @@ func _draw_fx() -> void:
 		var u: float = f.age - f.stamp_at
 		var fade := clampf((2.2 - u) / 0.4, 0.0, 1.0)
 		# 冷汗
-		if u < 1.8:
+		if u < 1.8 and ArtLibrary.get_art("fx", "sweat") != null:
+			var drop_u := fmod(u * 1.2, 1.0)
+			_draw_sweat(_sprite_screen(target, Vector2(9, -18 + drop_u * 5.0)), (1.0 - drop_u * 0.6) * fade)
+		elif u < 1.8:
 			var head := _sprite_screen(target, Vector2(0, -16))
 			for k in 2:
 				var drop_t := fmod(u * 1.6 + k * 0.5, 1.0)

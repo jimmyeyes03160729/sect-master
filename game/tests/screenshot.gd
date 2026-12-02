@@ -18,11 +18,33 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 5:
+		_main._refresh_all()
+	if _frames == 30:
+		_save("00_new_game.png")  # 新開局：只有破議事大廳和空地基
+		_main._select_building("alchemy")
+	if _frames == 40:
+		_save("08_build_card.png")
+		_main._on_build("alchemy")
+		_main._select_building("alchemy")
+	if _frames == 50:
+		_save("09_constructing.png")
+		_main._select(-1)
+		# 模擬中期宗門：各建築不同等級，方便一張圖看到很多等級
+		var lv := {"hall": 4, "dorm": 3, "alchemy": 2, "meditation": 4, "field": 3, "gate": 4}
+		for loc in lv:
+			_main.sim.levels[loc] = lv[loc]
+		_main.sim.construction = {}
+		_main._refresh_all()
 		_main.speed = 3  # 4 倍速，讓弟子跑起來
 		for i in 20:  # 先快轉 20 天，讓日誌和狀態有東西可看
 			_main._advance_day()
 	if _frames == 200:
 		_save("01_map.png")
+	if _frames == 340:
+		_main._select_building("hall")
+	if _frames == 350:
+		_save("10_hall_card.png")
+		_main._select(-1)
 	if _frames == 360:
 		_save("02_map_later.png")
 		_main._set_tab(1)

@@ -108,6 +108,102 @@
         0,
         6
       ]
+    },
+    "hall_1": {
+      "sheet": "res://assets/art/hand/buildings/hall_1.png"
+    },
+    "hall_2": {
+      "sheet": "res://assets/art/hand/buildings/hall_2.png"
+    },
+    "hall_3": {
+      "sheet": "res://assets/art/hand/buildings/hall_3.png"
+    },
+    "hall_4": {
+      "sheet": "res://assets/art/hand/buildings/hall_4.png"
+    },
+    "dorm_1": {
+      "sheet": "res://assets/art/hand/buildings/dorm_1.png"
+    },
+    "dorm_2": {
+      "sheet": "res://assets/art/hand/buildings/dorm_2.png"
+    },
+    "dorm_3": {
+      "sheet": "res://assets/art/hand/buildings/dorm_3.png"
+    },
+    "dorm_4": {
+      "sheet": "res://assets/art/hand/buildings/dorm_4.png"
+    },
+    "alchemy_1": {
+      "sheet": "res://assets/art/hand/buildings/alchemy_1.png"
+    },
+    "alchemy_2": {
+      "sheet": "res://assets/art/hand/buildings/alchemy_2.png"
+    },
+    "alchemy_3": {
+      "sheet": "res://assets/art/hand/buildings/alchemy_3.png"
+    },
+    "alchemy_4": {
+      "sheet": "res://assets/art/hand/buildings/alchemy_4.png"
+    },
+    "meditation_1": {
+      "sheet": "res://assets/art/hand/buildings/meditation_1.png"
+    },
+    "meditation_2": {
+      "sheet": "res://assets/art/hand/buildings/meditation_2.png"
+    },
+    "meditation_3": {
+      "sheet": "res://assets/art/hand/buildings/meditation_3.png"
+    },
+    "meditation_4": {
+      "sheet": "res://assets/art/hand/buildings/meditation_4.png"
+    },
+    "gate_1": {
+      "sheet": "res://assets/art/hand/buildings/gate_1.png",
+      "offset": [
+        0,
+        6
+      ]
+    },
+    "gate_2": {
+      "sheet": "res://assets/art/hand/buildings/gate_2.png",
+      "offset": [
+        0,
+        6
+      ]
+    },
+    "gate_3": {
+      "sheet": "res://assets/art/hand/buildings/gate_3.png",
+      "offset": [
+        0,
+        6
+      ]
+    },
+    "gate_4": {
+      "sheet": "res://assets/art/hand/buildings/gate_4.png",
+      "offset": [
+        0,
+        6
+      ]
+    },
+    "field_1": {
+      "sheet": "res://assets/art/hand/buildings/field_1.png"
+    },
+    "field_2": {
+      "sheet": "res://assets/art/hand/buildings/field_2.png"
+    },
+    "field_3": {
+      "sheet": "res://assets/art/hand/buildings/field_3.png"
+    },
+    "field_4": {
+      "sheet": "res://assets/art/hand/buildings/field_4.png"
+    },
+    "plot": {
+      "sheet": "res://assets/art/hand/buildings/plot.png",
+      "fit": true
+    },
+    "construction": {
+      "sheet": "res://assets/art/hand/buildings/construction.png",
+      "fit": true
     }
   },
   "props": {
@@ -350,6 +446,25 @@
       "idle_row": 0,
       "sit_row": 4,
       "sleep_row": 5
+    },
+    "elder_enforcer": {
+      "sheet": "res://assets/art/hand/chars/elder_enforcer.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
     }
   },
   "job_skins": {
@@ -361,12 +476,23 @@
       "disciple_inner",
       "disciple_inner_f"
     ],
-    "enforcer": "disciple_inner"
+    "enforcer": "elder_enforcer"
   },
   "disciple_skins": [
     "disciple_bun",
     "disciple_twinbun",
     "disciple_ponytail"
   ],
-  "master_skin": "sect_master"
+  "master_skin": "sect_master",
+  "fx": {
+    "alert": {
+      "sheet": "res://assets/art/hand/icons/fx_alert.png"
+    },
+    "stamp": {
+      "sheet": "res://assets/art/hand/icons/fx_stamp.png"
+    },
+    "sweat": {
+      "sheet": "res://assets/art/hand/icons/fx_sweat.png"
+    }
+  }
 }

@@ -14,6 +14,7 @@ func _init() -> void:
 
 	for run in RUNS:
 		var sim := SectSim.new(1000 + run)
+		_prebuild(sim, 1)
 		if sim.disciples.size() != 5:
 			failures.append("run %d: 弟子數不是 5" % run)
 		for i in DAYS:
@@ -57,6 +58,7 @@ func _init() -> void:
 	var enf_acts := {}
 	for run in RUNS:
 		var sim := SectSim.new(5000 + run)
+		_prebuild(sim, 1)
 		sim.appoint_enforcer(run % 5)
 		sim.set_punishment(pun_ids[run % pun_ids.size()])
 		styles[sim.enforcer_style()] = styles.get(sim.enforcer_style(), 0) + 1
@@ -86,6 +88,7 @@ func _init() -> void:
 	var base_total := 0
 	for run in RUNS:
 		var sim := SectSim.new(5000 + run)
+		_prebuild(sim, 1)
 		sim.assign_job(run % 5, "chores")
 		for i in DAYS:
 			sim.tick_day()
@@ -103,6 +106,47 @@ func _init() -> void:
 		failures.append("執法長老一年抓不到幾個人（%d）" % catches)
 	if enf_ratio <= work_ratio:
 		failures.append("有執法長老反而更偷懶")
+
+	# 新開局：只有破議事大廳。用簡單的「玩家」策略自動蓋房子，檢查第一年撐得下去、蓋得起來
+	var built_month := []
+	var unpaid_months := 0
+	var new_end: Array[int] = []
+	var final_levels := {}
+	var order := ["field", "alchemy", "dorm", "hall", "meditation", "alchemy", "field", "dorm", "meditation", "gate"]
+	for run in RUNS:
+		var sim := SectSim.new(9000 + run)
+		var first_two := -1
+		for i in DAYS:
+			if sim.construction.is_empty():
+				for loc in order:
+					var c: Dictionary = sim.build_cost(loc)
+					var reserve := 0 if sim.building_level(loc) == 0 and (loc == "field" or loc == "alchemy") else 60
+					if not c.is_empty() and sim.build_block_reason(loc) == "" and sim.stones >= int(c.stones) + reserve:
+						sim.start_build(loc)
+						break
+			for ev in sim.tick_day():
+				if ev.type == "log":
+					if not _csv_has(ev.key):
+						failures.append("缺翻譯 key：%s" % ev.key)
+					for k in ev.tparams:
+						if not _csv_has(ev.tparams[k]):
+							failures.append("缺翻譯 key：%s" % ev.tparams[k])
+				if ev.type == "month" and ev.unpaid:
+					unpaid_months += 1
+			if first_two < 0 and sim.building_level("field") > 0 and sim.building_level("alchemy") > 0:
+				first_two = i
+		built_month.append(first_two)
+		new_end.append(sim.stones)
+		for loc in sim.levels:
+			final_levels[loc] = final_levels.get(loc, 0) + sim.levels[loc]
+		if first_two < 0 or first_two > 75:
+			failures.append("run %d: 新開局兩個半月內蓋不起靈田和煉丹房（第 %d 天）" % [run, first_two])
+	for loc in final_levels:
+		final_levels[loc] = snappedf(float(final_levels[loc]) / RUNS, 0.1)
+	print("── 新開局：靈田＋煉丹房蓋好在第幾天 ", built_month)
+	print("   一年後靈石 ", new_end, "，欠薪月數合計 ", unpaid_months, "，平均建築等級 ", final_levels)
+	if unpaid_months > RUNS * 2:
+		failures.append("新開局太常發不出薪水（%d 個月）" % unpaid_months)
 
 	# 印一局的日誌樣本，人工看好不好笑
 	var sample := SectSim.new(42)
@@ -122,6 +166,12 @@ func _init() -> void:
 
 
 var _csv_keys: Dictionary = {}
+
+
+## 平衡測試用：直接把所有建築設成某個等級（模擬中期的宗門）。
+func _prebuild(sim: SectSim, lv: int) -> void:
+	for loc in sim.levels:
+		sim.levels[loc] = lv
 
 
 func _csv_has(key: String) -> bool:

@@ -11,6 +11,7 @@ const DATA_FILES := {
 	"traits": "res://data/traits.json",
 	"events": "res://data/events.json",
 	"map": "res://data/map.json",
+	"buildings": "res://data/buildings.json",
 }
 
 static var _cache: Dictionary = {}
