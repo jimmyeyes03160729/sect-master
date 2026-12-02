@@ -58,6 +58,7 @@ var _fx: Array[Dictionary] = []    ## 進行中的「抓到了」演出
 var _map_base := Vector2.ZERO      ## 地圖沒震動時的位置
 var _shake: float = 0.0            ## 畫面震動剩下的秒數
 var _restart_btn: Button
+var _settings_view: VBoxContainer
 var _event_dim: ColorRect
 var _event_panel: PanelContainer
 var _event_box: VBoxContainer
@@ -100,6 +101,13 @@ func _notification(what: int) -> void:
 
 
 ## 放棄宗門重開：要連按兩次（第一次按鈕變成「確定？」），刪存檔後整個畫面重來。
+func _on_show_names(on: bool) -> void:
+	Settings.set_value("show_names", on)
+	for sp in _sprites.values():
+		sp.show_name = on
+		sp.queue_redraw()
+
+
 func _on_restart_pressed() -> void:
 	if not _restart_armed:
 		_restart_armed = true
@@ -152,9 +160,13 @@ func _advance_day() -> void:
 
 func _spawn_sprites() -> void:
 	var taken := {}
+	DiscipleSprite.name_font = _font
+	var names_on: bool = Settings.get_value("show_names")
 	for d in sim.disciples:
 		var s := DiscipleSprite.new()
 		s.disciple_id = d.id
+		s.display_name = d.name
+		s.show_name = names_on
 		s.robe = _robe_color(d)
 		s.skin = ArtLibrary.skin_for_job(d.job, d.id)
 		s.pose = _pose_for(d.activity)
@@ -406,6 +418,14 @@ func _build_dock() -> void:
 		b.pressed.connect(func() -> void: _set_tab(-1 if _tab == i else i))
 		dock.add_child(b)
 		_dock_buttons.append(b)
+	var gear := Button.new()
+	gear.text = tr("UI_TAB_SETTINGS")
+	gear.focus_mode = Control.FOCUS_NONE
+	gear.custom_minimum_size = Vector2(64, 0)
+	gear.add_theme_font_size_override("font_size", 15)
+	_style_button(gear, "btn_yellow", "btn_yellow")
+	gear.pressed.connect(func() -> void: _set_tab(-1 if _tab == 2 else 2))
+	dock.add_child(gear)
 
 
 ## 從下方拉出的卷軸面板：弟子名冊或日誌。
@@ -448,6 +468,24 @@ func _build_sheet() -> void:
 	_log_view.add_theme_font_size_override("normal_font_size", 14)
 	_log_view.add_theme_constant_override("line_separation", 4)
 	box.add_child(_log_view)
+	_settings_view = VBoxContainer.new()
+	_settings_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_settings_view.add_theme_constant_override("separation", 12)
+	box.add_child(_settings_view)
+	var names_toggle := CheckButton.new()
+	names_toggle.text = tr("UI_SHOW_NAMES")
+	names_toggle.button_pressed = Settings.get_value("show_names")
+	names_toggle.focus_mode = Control.FOCUS_NONE
+	names_toggle.add_theme_font_size_override("font_size", 17)
+	names_toggle.add_theme_color_override("font_color", C_INK)
+	names_toggle.add_theme_color_override("font_pressed_color", C_INK)
+	names_toggle.add_theme_color_override("font_hover_color", C_INK)
+	names_toggle.add_theme_color_override("font_hover_pressed_color", C_INK)
+	names_toggle.toggled.connect(_on_show_names)
+	_settings_view.add_child(names_toggle)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_settings_view.add_child(spacer)
 	_restart_btn = Button.new()
 	_restart_btn.text = tr("UI_RESTART")
 	_restart_btn.focus_mode = Control.FOCUS_NONE
@@ -456,7 +494,7 @@ func _build_sheet() -> void:
 	_restart_btn.add_theme_color_override("font_color", C_MUTED)
 	_restart_btn.add_theme_color_override("font_hover_color", C_RED)
 	_restart_btn.pressed.connect(_on_restart_pressed)
-	box.add_child(_restart_btn)
+	_settings_view.add_child(_restart_btn)
 
 
 ## 名冊的一行：頭像、名字與職司、正在做什麼、心情。
@@ -616,10 +654,10 @@ func _set_tab(i: int) -> void:
 	_ticker.visible = i < 0
 	if i < 0:
 		return
-	_sheet_title.text = tr(["UI_TAB_DISCIPLES", "UI_TAB_LOG"][i])
+	_sheet_title.text = tr(["UI_TAB_DISCIPLES", "UI_TAB_LOG", "UI_TAB_SETTINGS"][i])
 	_list_scroll.visible = i == 0
 	_log_view.visible = i == 1
-	_restart_btn.visible = i == 1
+	_settings_view.visible = i == 2
 	_restart_armed = false
 	_restart_btn.text = tr("UI_RESTART")
 
@@ -628,6 +666,11 @@ func _set_tab(i: int) -> void:
 
 func _select(disciple_id: int) -> void:
 	_selected_id = disciple_id
+	for id in _sprites:
+		var sp: DiscipleSprite = _sprites[id]
+		if sp.highlight != (id == disciple_id):
+			sp.highlight = id == disciple_id
+			sp.queue_redraw()
 	_selected_building = ""
 	_card.visible = disciple_id >= 0
 	_dim.visible = _card.visible

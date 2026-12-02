@@ -416,3 +416,5 @@ LOG_CARD,【{title}】{result},【{title}】{result},
 UI_CARD_OK,好,好,OK
 UI_COST,（{s} 靈石）,（{s} 灵石）, ({s} stones)
 UI_NEED_STOCK,（需要庫存）,（需要库存）, (needs stock)
+UI_TAB_SETTINGS,設定,设置,Settings
+UI_SHOW_NAMES,地圖上顯示弟子名字,地图上显示弟子名字,Show disciple names on map
