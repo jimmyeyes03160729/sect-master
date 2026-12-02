@@ -13,6 +13,7 @@ var path: PackedVector2Array = PackedVector2Array()
 var sitting: bool = false      ## 到達後是否坐下（摸魚、睡覺、打坐）
 var pose: String = "idle"      ## 到達後的姿勢：idle / sit / sleep
 var time_scale: float = 1.0
+var shake: float = 0.0         ## 被抓到時發抖剩下的秒數（用真實時間，不受倍速影響）
 var _anim: float = 0.0
 var _flip: bool = false
 
@@ -31,6 +32,9 @@ func is_walking() -> bool:
 
 
 func _process(delta: float) -> void:
+	if shake > 0.0:
+		shake = maxf(shake - delta, 0.0)
+		queue_redraw()
 	if path.is_empty():
 		return
 	var step := WALK_SPEED * time_scale * delta
@@ -52,6 +56,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if shake > 0.0:
+		draw_set_transform(Vector2(sin(shake * 70.0) * 1.3, 0.0))
 	var walking := not path.is_empty()
 	var resting := sitting and not walking
 	if skin != "":

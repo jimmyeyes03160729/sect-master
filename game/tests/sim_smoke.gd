@@ -48,6 +48,62 @@ func _init() -> void:
 	if act_count.get("slack", 0) == 0:
 		failures.append("一整年都沒人摸魚，不夠好笑")
 
+	# 執法長老：每局任命一位，輪流換罰法，檢查有抓到人、翻譯齊全、偷懶比例下降
+	var pun_ids: Array = GameData.entries(SectSim.new(1).data.economy.enforcer.punishments)
+	var enf_work := 0
+	var enf_total := 0
+	var catches := 0
+	var styles := {}
+	var enf_acts := {}
+	for run in RUNS:
+		var sim := SectSim.new(5000 + run)
+		sim.appoint_enforcer(run % 5)
+		sim.set_punishment(pun_ids[run % pun_ids.size()])
+		styles[sim.enforcer_style()] = styles.get(sim.enforcer_style(), 0) + 1
+		for i in DAYS:
+			for ev in sim.tick_day():
+				if ev.type == "fx" and ev.fx == "caught":
+					catches += 1
+					if sim.get_disciple(ev.target) == null:
+						failures.append("fx 的 target 找不到")
+				if ev.type == "log" and not _csv_has(ev.key):
+					failures.append("缺翻譯 key：%s" % ev.key)
+				if ev.type == "log":
+					for k in ev.tparams:
+						if not _csv_has(ev.tparams[k]):
+							failures.append("缺翻譯 key：%s" % ev.tparams[k])
+			if sim.unpaid:
+				enf_acts["_unpaid_days"] = enf_acts.get("_unpaid_days", 0) + 1
+			for d in sim.disciples:
+				if d.id == sim.enforcer_id:
+					continue
+				enf_total += 1
+				enf_acts[d.activity] = enf_acts.get(d.activity, 0) + 1
+				if d.activity == "work" or d.activity == "punished":
+					enf_work += 1
+	# 對照組：同樣種子、同一位弟子不算，但沒有任命長老
+	var base_work := 0
+	var base_total := 0
+	for run in RUNS:
+		var sim := SectSim.new(5000 + run)
+		sim.assign_job(run % 5, "chores")
+		for i in DAYS:
+			sim.tick_day()
+			for d in sim.disciples:
+				if d.id == run % 5:
+					continue
+				base_total += 1
+				if d.activity == "work":
+					base_work += 1
+	work_ratio = float(base_work) / base_total
+	var enf_ratio := float(enf_work) / enf_total
+	print("── 有執法長老時：幹活＋受罰 %.1f%%（沒有時 %.1f%%），一年共抓到 %d 次，作風分布 %s" % [100.0 * enf_ratio, 100.0 * work_ratio, catches, styles])
+	print("   活動：", enf_acts)
+	if catches < RUNS * 6:
+		failures.append("執法長老一年抓不到幾個人（%d）" % catches)
+	if enf_ratio <= work_ratio:
+		failures.append("有執法長老反而更偷懶")
+
 	# 印一局的日誌樣本，人工看好不好笑
 	var sample := SectSim.new(42)
 	for i in 60:

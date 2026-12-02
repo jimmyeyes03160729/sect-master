@@ -17,7 +17,8 @@
     "mood_weight": 0.9,
     "watched": -35,
     "unpaid": 15,
-    "mood": 1.4
+    "mood": 1.4,
+    "verb_key": "VERB_SLACK"
   },
   "sleep": {
     "name_key": "ACT_SLEEP",
@@ -27,7 +28,8 @@
     "mood_weight": 0.7,
     "watched": -35,
     "unpaid": 10,
-    "mood": 1.4
+    "mood": 1.4,
+    "verb_key": "VERB_SLEEP"
   },
   "self_cultivate": {
     "name_key": "ACT_SELF_CULTIVATE",
@@ -48,7 +50,8 @@
     "mood_weight": 0.5,
     "watched": -25,
     "unpaid": 12,
-    "mood": 1.2
+    "mood": 1.2,
+    "verb_key": "VERB_GOSSIP"
   },
   "wander": {
     "name_key": "ACT_WANDER",
@@ -67,5 +70,13 @@
     "location": "dorm",
     "base": -999,
     "mood": 1.0
+  },
+  "punished": {
+    "name_key": "ACT_PUNISHED",
+    "short_key": "ACT_SHORT_PUNISHED",
+    "location": "punish",
+    "forced": true,
+    "base": 0,
+    "mood": 0.0
   }
 }

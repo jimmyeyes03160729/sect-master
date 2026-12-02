@@ -6,6 +6,7 @@ extends RefCounted
 ## 事件格式：
 ##   {"type": "log", "key": "LOG_xxx", "params": {...原樣代入}, "tparams": {...先翻譯再代入}}
 ##   {"type": "month", "income": int, "cost": int, "stones": int, "unpaid": bool}
+##   {"type": "fx", "fx": "caught", "target": 弟子 id, "catcher": 弟子 id（-1 = 掌門本人）}
 
 const MAX_LOG := 300
 
@@ -23,6 +24,8 @@ var disciples: Array[Disciple] = []
 var overlord_name: String = ""
 var unpaid: bool = false            ## 上個月是否欠薪
 var history: Array[Dictionary] = []     ## 最近的日誌事件（含日期）
+var enforcer_id: int = -1           ## 執法長老是哪位弟子，-1 = 沒有
+var punishment: String = ""         ## 門規罰法（economy.json 的 enforcer.punishments）
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -33,6 +36,7 @@ func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
 		rng.randomize()
 	var eco: Dictionary = data.economy
 	stones = int(eco.start_stones)
+	punishment = String(eco.enforcer.default_punishment)
 	for product in eco.products:
 		stock[product] = 0.0
 	overlord_name = _pick(data.names.sect_names)
@@ -51,6 +55,10 @@ func assign_job(disciple_id: int, job_id: String) -> void:
 	var d := get_disciple(disciple_id)
 	if d == null or (job_id != "" and not data.jobs.has(job_id)):
 		return
+	if job_id != "" and data.jobs[job_id].get("elder", false):
+		return  # 長老職位走 appoint_enforcer
+	if d.id == enforcer_id:
+		enforcer_id = -1
 	d.job = job_id
 	if job_id != "":
 		_add_log("LOG_ASSIGN", {"name": d.name}, {"job": data.jobs[job_id].name_key})
@@ -67,6 +75,49 @@ func watch(disciple_id: int) -> void:
 	_add_log(_pick_line(data.events.watch_lines), {"name": d.name})
 
 
+## 任命（或再按一次卸任）執法長老。同時只能有一位；原本的長老改回雜役。
+func appoint_enforcer(disciple_id: int) -> void:
+	var d := get_disciple(disciple_id)
+	if d == null:
+		return
+	var old := get_disciple(enforcer_id)
+	if old != null:
+		old.job = "chores"
+		_add_log("LOG_DISMISS", {"name": old.name})
+	if old == d:
+		enforcer_id = -1
+		return
+	enforcer_id = d.id
+	d.job = "enforcer"
+	_add_log("LOG_APPOINT", {"name": d.name})
+
+
+## 改門規罰法（全宗通用）。
+func set_punishment(p: String) -> void:
+	if p == punishment or not data.economy.enforcer.punishments.has(p):
+		return
+	punishment = p
+	_add_log("LOG_RULES", {}, {"p": data.economy.enforcer.punishments[p].name_key})
+
+
+func enforcer() -> Disciple:
+	return get_disciple(enforcer_id)
+
+
+## 執法長老的作風 id（strict / greedy / lazy / normal），由長老的個性決定。
+func enforcer_style(d: Disciple = null) -> String:
+	if d == null:
+		d = enforcer()
+	if d == null:
+		return ""
+	var cfg: Dictionary = data.economy.enforcer
+	for style in cfg.style_priority:
+		for t in cfg.styles[style].traits:
+			if d.has_trait(t):
+				return style
+	return "normal"
+
+
 func get_disciple(disciple_id: int) -> Disciple:
 	for d in disciples:
 		if d.id == disciple_id:
@@ -81,6 +132,7 @@ func tick_day() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	for d in disciples:
 		_update_disciple(d, events)
+	_enforcer_patrol(events)
 	total_days += 1
 	if day >= int(data.economy.days_per_month):
 		events.append_array(_settle_month())  # 月結日誌蓋在當月最後一天
@@ -109,6 +161,15 @@ func _update_disciple(d: Disciple, events: Array[Dictionary]) -> void:
 		_apply_activity_effects(d, "rest")
 		return
 
+	# 受罰：關在弟子房抄門規、或去掃茅廁（掃茅廁算一點雜役產出）
+	if d.punish_days > 0:
+		d.punish_days -= 1
+		_set_activity(d, "punished")
+		_apply_activity_effects(d, "punished")
+		if d.punish_loc == "plaza":
+			stock["labor"] = float(stock.get("labor", 0.0)) + 0.5
+		return
+
 	var previous := d.activity
 	var chosen := choose_activity(d)
 	_set_activity(d, chosen)
@@ -124,6 +185,8 @@ func _update_disciple(d: Disciple, events: Array[Dictionary]) -> void:
 
 	if d.watched_days > 0:
 		d.watched_days -= 1
+	if d.deter_days > 0:
+		d.deter_days -= 1
 
 	_check_breakthrough(d, events)
 
@@ -140,6 +203,8 @@ func choose_activity(d: Disciple) -> String:
 		var a: Dictionary = acts[act_id]
 		if act_id == "work" and d.job == "":
 			continue
+		if a.get("forced", false):
+			continue
 		var score := float(a.get("base", 0))
 		# 心情低於 pivot 時，休閒活動加分、幹活減分
 		score += float(a.get("mood_weight", 0.0)) * (pivot - d.mood)
@@ -147,6 +212,10 @@ func choose_activity(d: Disciple) -> String:
 			score += float(data.traits[t].modifiers.get(act_id, 0))
 		if d.watched_days > 0:
 			score += float(a.get("watched", 0))
+		elif d.deter_days > 0:
+			score += float(a.get("watched", 0)) * 0.6
+		if enforcer_id >= 0 and d.id != enforcer_id and data.economy.enforcer.catchable.has(act_id):
+			score -= float(data.economy.enforcer.deter)
 		if unpaid:
 			score += float(a.get("unpaid", 0))
 		if d.cultivation >= breakthrough_threshold(d) * 0.8:
@@ -163,6 +232,8 @@ func _set_activity(d: Disciple, act_id: String) -> void:
 	var loc: String = data.activities[act_id].location
 	if loc == "job":
 		loc = data.jobs[d.job].location
+	elif loc == "punish":
+		loc = d.punish_loc
 	d.location = loc
 	if act_id == "wander":
 		var a: Dictionary = data.activities.wander
@@ -186,6 +257,9 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 		mood_delta += float(job.get("mood", 0.0))
 		cult_gain += float(job.get("cultivation", 0.0))
 
+	# 心情會慢慢回到平常值，不完全靠摸魚回血；所以有人管的時候，幹活比例才拉得上來
+	var ai: Dictionary = data.economy.ai
+	mood_delta += (float(ai.mood_pivot) - d.mood) * float(ai.get("mood_regen", 0.0))
 	d.mood = clampf(d.mood + mood_delta, 0.0, 100.0)
 	d.cultivation += cult_gain * (0.5 + d.root / 100.0)
 
@@ -196,6 +270,7 @@ func _maybe_log_activity(d: Disciple, act_id: String, events: Array[Dictionary])
 	if d.watched_days > 0 and act_id != "work":
 		var ev := _add_log(_pick_line(data.events.caught_lines), {"name": d.name}, {"act": data.activities[act_id].name_key})
 		events.append(ev)
+		events.append({"type": "fx", "fx": "caught", "target": d.id, "catcher": -1})
 		return
 	if not on_act.has(act_id):
 		return
@@ -205,6 +280,43 @@ func _maybe_log_activity(d: Disciple, act_id: String, events: Array[Dictionary])
 	var params := {"name": d.name, "other": _random_other(d).name}
 	var tparams := {"job": data.jobs[d.job].name_key if d.job != "" else "UI_NO_JOB"}
 	events.append(_add_log(_pick_line(cfg.lines), params, tparams))
+
+
+## 執法長老巡邏：每天最多抓一個正在偷懶的人。長老自己在摸魚時就沒人巡。
+func _enforcer_patrol(events: Array[Dictionary]) -> void:
+	var e := enforcer()
+	if e == null or e.is_away() or e.injured_days > 0:
+		return
+	var cfg: Dictionary = data.economy.enforcer
+	var style: Dictionary = cfg.styles[enforcer_style(e)]
+	if e.activity != "work":
+		if cfg.catchable.has(e.activity) and rng.randf() < float(cfg.lazy_log_chance):
+			events.append(_add_log(_pick_line(data.events.elder_slack_lines), {"elder": e.name}, {"act": data.activities[e.activity].verb_key}))
+		return
+	var suspects: Array[Disciple] = []
+	for d in disciples:
+		if d != e and not d.is_away() and d.job != "" and cfg.catchable.has(d.activity):
+			suspects.append(d)
+	if suspects.is_empty() or rng.randf() > float(cfg.catch_chance) * float(style.catch_mult):
+		return
+	var target: Disciple = suspects[rng.randi_range(0, suspects.size() - 1)]
+	e.location = target.location  # 長老走到現場
+	var verb: String = data.activities[target.activity].verb_key
+	if enforcer_style(e) == "greedy" and rng.randf() < float(cfg.bribe_chance):
+		e.mood = clampf(e.mood + 3.0, 0.0, 100.0)
+		events.append(_add_log(_pick_line(data.events.bribe_lines), {"elder": e.name, "name": target.name}, {"act": verb}))
+		return
+	var pun: Dictionary = cfg.punishments[punishment]
+	target.mood = clampf(target.mood + float(pun.mood) * float(style.mood_mult), 0.0, 100.0)
+	target.loyalty = clampf(target.loyalty + float(pun.loyalty), 0.0, 100.0)
+	stones += int(pun.fine)
+	target.deter_days = int(pun.deter_days)
+	if int(pun.labor_days) > 0:
+		target.punish_days = int(pun.labor_days)
+		target.punish_loc = String(pun.labor_location)
+	target.month_slack_days += 1
+	events.append(_add_log(_pick_line(data.events.enforcer_catch_lines), {"elder": e.name, "name": target.name}, {"act": verb, "p": pun.name_key}))
+	events.append({"type": "fx", "fx": "caught", "target": target.id, "catcher": e.id})
 
 
 func _resolve_wander(d: Disciple, events: Array[Dictionary]) -> void:

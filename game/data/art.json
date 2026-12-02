@@ -1,371 +1,372 @@
 {
- "_說明": "正式美術素材索引（v0.2 軟萌厚線手繪風）。由 tools/process_art.py 從 art_src/ 產生圖檔。ppu=每個遊戲單位幾個像素（地圖一格 = 16 單位）。找不到的 key 會退回程式畫的佔位圖。",
- "ppu": 4,
- "tiles": {
-  "grass": {
-   "sheets": [
-    "res://assets/art/hand/tiles/grass_0.png",
-    "res://assets/art/hand/tiles/grass_0.png",
-    "res://assets/art/hand/tiles/grass_0.png",
-    "res://assets/art/hand/tiles/grass_0.png",
-    "res://assets/art/hand/tiles/grass_0.png",
-    "res://assets/art/hand/tiles/grass_1.png",
-    "res://assets/art/hand/tiles/grass_2.png",
-    "res://assets/art/hand/tiles/grass_3.png"
-   ]
+  "_說明": "正式美術素材索引（v0.2 軟萌厚線手繪風）。由 tools/process_art.py 從 art_src/ 產生圖檔。ppu=每個遊戲單位幾個像素（地圖一格 = 16 單位）。找不到的 key 會退回程式畫的佔位圖。",
+  "ppu": 4,
+  "tiles": {
+    "grass": {
+      "sheets": [
+        "res://assets/art/hand/tiles/grass_0.png",
+        "res://assets/art/hand/tiles/grass_0.png",
+        "res://assets/art/hand/tiles/grass_0.png",
+        "res://assets/art/hand/tiles/grass_0.png",
+        "res://assets/art/hand/tiles/grass_0.png",
+        "res://assets/art/hand/tiles/grass_1.png",
+        "res://assets/art/hand/tiles/grass_2.png",
+        "res://assets/art/hand/tiles/grass_3.png"
+      ]
+    },
+    "path_n": {
+      "sheet": "res://assets/art/hand/tiles/path_n.png"
+    },
+    "path_e": {
+      "sheet": "res://assets/art/hand/tiles/path_e.png"
+    },
+    "path_ne": {
+      "sheet": "res://assets/art/hand/tiles/path_ne.png"
+    },
+    "path_s": {
+      "sheet": "res://assets/art/hand/tiles/path_s.png"
+    },
+    "path_ns": {
+      "sheet": "res://assets/art/hand/tiles/path_ns.png"
+    },
+    "path_es": {
+      "sheet": "res://assets/art/hand/tiles/path_es.png"
+    },
+    "path_nes": {
+      "sheet": "res://assets/art/hand/tiles/path_nes.png"
+    },
+    "path_w": {
+      "sheet": "res://assets/art/hand/tiles/path_w.png"
+    },
+    "path_nw": {
+      "sheet": "res://assets/art/hand/tiles/path_nw.png"
+    },
+    "path_ew": {
+      "sheet": "res://assets/art/hand/tiles/path_ew.png"
+    },
+    "path_new": {
+      "sheet": "res://assets/art/hand/tiles/path_new.png"
+    },
+    "path_sw": {
+      "sheet": "res://assets/art/hand/tiles/path_sw.png"
+    },
+    "path_nsw": {
+      "sheet": "res://assets/art/hand/tiles/path_nsw.png"
+    },
+    "path_esw": {
+      "sheet": "res://assets/art/hand/tiles/path_esw.png"
+    },
+    "path_nesw": {
+      "sheet": "res://assets/art/hand/tiles/path_nesw.png"
+    },
+    "path_single": {
+      "sheet": "res://assets/art/hand/tiles/plaza.png",
+      "rect": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
   },
-  "path_n": {
-   "sheet": "res://assets/art/hand/tiles/path_n.png"
+  "buildings": {
+    "hall": {
+      "sheet": "res://assets/art/hand/buildings/hall.png"
+    },
+    "alchemy": {
+      "sheet": "res://assets/art/hand/buildings/alchemy.png"
+    },
+    "dorm": {
+      "sheet": "res://assets/art/hand/buildings/dorm.png"
+    },
+    "meditation": {
+      "sheet": "res://assets/art/hand/buildings/meditation.png"
+    },
+    "gate": {
+      "sheet": "res://assets/art/hand/buildings/gate.png",
+      "offset": [
+        0,
+        6
+      ]
+    },
+    "pond": {
+      "sheet": "res://assets/art/hand/props/pond.png",
+      "offset": [
+        0,
+        6
+      ]
+    },
+    "field": {
+      "sheet": "res://assets/art/hand/tiles/field_1.png"
+    },
+    "plaza": {
+      "sheet": "res://assets/art/hand/tiles/plaza.png"
+    },
+    "backhill": {
+      "sheet": "res://assets/art/hand/props/shade_tree.png",
+      "offset": [
+        0,
+        6
+      ]
+    }
   },
-  "path_e": {
-   "sheet": "res://assets/art/hand/tiles/path_e.png"
+  "props": {
+    "tree": {
+      "sheets": [
+        "res://assets/art/hand/props/pine.png",
+        "res://assets/art/hand/props/pine.png",
+        "res://assets/art/hand/props/cherry.png",
+        "res://assets/art/hand/props/bamboo.png"
+      ],
+      "offset": [
+        0,
+        4
+      ]
+    },
+    "rock": {
+      "sheet": "res://assets/art/hand/props/rock.png"
+    },
+    "fishing_spot": {
+      "sheet": "res://assets/art/hand/props/fishing_spot.png"
+    }
   },
-  "path_ne": {
-   "sheet": "res://assets/art/hand/tiles/path_ne.png"
+  "icons": {
+    "st_slack": {
+      "sheet": "res://assets/art/hand/icons/st_slack.png"
+    },
+    "st_sleep": {
+      "sheet": "res://assets/art/hand/icons/st_sleep.png"
+    },
+    "st_gossip": {
+      "sheet": "res://assets/art/hand/icons/st_gossip.png"
+    },
+    "st_self_cultivate": {
+      "sheet": "res://assets/art/hand/icons/st_self_cultivate.png"
+    },
+    "st_wander": {
+      "sheet": "res://assets/art/hand/icons/st_wander.png"
+    },
+    "res_stone": {
+      "sheet": "res://assets/art/hand/icons/res_stone.png"
+    },
+    "res_herb": {
+      "sheet": "res://assets/art/hand/icons/res_herb.png"
+    },
+    "res_pill": {
+      "sheet": "res://assets/art/hand/icons/res_pill.png"
+    },
+    "res_wood": {
+      "sheet": "res://assets/art/hand/icons/res_wood.png"
+    },
+    "res_token": {
+      "sheet": "res://assets/art/hand/icons/res_token.png"
+    },
+    "res_incense": {
+      "sheet": "res://assets/art/hand/icons/res_incense.png"
+    },
+    "dock_disciples": {
+      "sheet": "res://assets/art/hand/icons/dock_disciples.png"
+    },
+    "dock_log": {
+      "sheet": "res://assets/art/hand/icons/dock_log.png"
+    }
   },
-  "path_s": {
-   "sheet": "res://assets/art/hand/tiles/path_s.png"
+  "status_icons": {
+    "slack": "st_slack",
+    "sleep": "st_sleep",
+    "rest": "st_sleep",
+    "gossip": "st_gossip",
+    "self_cultivate": "st_self_cultivate",
+    "wander": "st_wander"
   },
-  "path_ns": {
-   "sheet": "res://assets/art/hand/tiles/path_ns.png"
+  "characters": {
+    "disciple_outer": {
+      "sheet": "res://assets/art/hand/chars/disciple_outer.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_inner": {
+      "sheet": "res://assets/art/hand/chars/disciple_inner.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "alchemist": {
+      "sheet": "res://assets/art/hand/chars/alchemist.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "sect_master": {
+      "sheet": "res://assets/art/hand/chars/sect_master.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_bun": {
+      "sheet": "res://assets/art/hand/chars/disciple_bun.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_twinbun": {
+      "sheet": "res://assets/art/hand/chars/disciple_twinbun.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_ponytail": {
+      "sheet": "res://assets/art/hand/chars/disciple_ponytail.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "alchemist_f": {
+      "sheet": "res://assets/art/hand/chars/alchemist_f.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    },
+    "disciple_inner_f": {
+      "sheet": "res://assets/art/hand/chars/disciple_inner_f.png",
+      "cell": 96,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "walk_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "idle_row": 0,
+      "sit_row": 4,
+      "sleep_row": 5
+    }
   },
-  "path_es": {
-   "sheet": "res://assets/art/hand/tiles/path_es.png"
+  "job_skins": {
+    "alchemist": [
+      "alchemist",
+      "alchemist_f"
+    ],
+    "cultivate": [
+      "disciple_inner",
+      "disciple_inner_f"
+    ],
+    "enforcer": "disciple_inner"
   },
-  "path_nes": {
-   "sheet": "res://assets/art/hand/tiles/path_nes.png"
-  },
-  "path_w": {
-   "sheet": "res://assets/art/hand/tiles/path_w.png"
-  },
-  "path_nw": {
-   "sheet": "res://assets/art/hand/tiles/path_nw.png"
-  },
-  "path_ew": {
-   "sheet": "res://assets/art/hand/tiles/path_ew.png"
-  },
-  "path_new": {
-   "sheet": "res://assets/art/hand/tiles/path_new.png"
-  },
-  "path_sw": {
-   "sheet": "res://assets/art/hand/tiles/path_sw.png"
-  },
-  "path_nsw": {
-   "sheet": "res://assets/art/hand/tiles/path_nsw.png"
-  },
-  "path_esw": {
-   "sheet": "res://assets/art/hand/tiles/path_esw.png"
-  },
-  "path_nesw": {
-   "sheet": "res://assets/art/hand/tiles/path_nesw.png"
-  },
-  "path_single": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  }
- },
- "buildings": {
-  "hall": {
-   "sheet": "res://assets/art/hand/buildings/hall.png"
-  },
-  "alchemy": {
-   "sheet": "res://assets/art/hand/buildings/alchemy.png"
-  },
-  "dorm": {
-   "sheet": "res://assets/art/hand/buildings/dorm.png"
-  },
-  "meditation": {
-   "sheet": "res://assets/art/hand/buildings/meditation.png"
-  },
-  "gate": {
-   "sheet": "res://assets/art/hand/buildings/gate.png",
-   "offset": [
-    0,
-    6
-   ]
-  },
-  "pond": {
-   "sheet": "res://assets/art/hand/props/pond.png",
-   "offset": [
-    0,
-    6
-   ]
-  },
-  "field": {
-   "sheet": "res://assets/art/hand/tiles/field_1.png"
-  },
-  "plaza": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png"
-  },
-  "backhill": {
-   "sheet": "res://assets/art/hand/props/shade_tree.png",
-   "offset": [
-    0,
-    6
-   ]
-  }
- },
- "props": {
-  "tree": {
-   "sheets": [
-    "res://assets/art/hand/props/pine.png",
-    "res://assets/art/hand/props/pine.png",
-    "res://assets/art/hand/props/cherry.png",
-    "res://assets/art/hand/props/bamboo.png"
-   ],
-   "offset": [
-    0,
-    4
-   ]
-  },
-  "rock": {
-   "sheet": "res://assets/art/hand/props/rock.png"
-  },
-  "fishing_spot": {
-   "sheet": "res://assets/art/hand/props/fishing_spot.png"
-  }
- },
- "icons": {
-  "st_slack": {
-   "sheet": "res://assets/art/hand/icons/st_slack.png"
-  },
-  "st_sleep": {
-   "sheet": "res://assets/art/hand/icons/st_sleep.png"
-  },
-  "st_gossip": {
-   "sheet": "res://assets/art/hand/icons/st_gossip.png"
-  },
-  "st_self_cultivate": {
-   "sheet": "res://assets/art/hand/icons/st_self_cultivate.png"
-  },
-  "st_wander": {
-   "sheet": "res://assets/art/hand/icons/st_wander.png"
-  },
-  "res_stone": {
-   "sheet": "res://assets/art/hand/icons/res_stone.png"
-  },
-  "res_herb": {
-   "sheet": "res://assets/art/hand/icons/res_herb.png"
-  },
-  "res_pill": {
-   "sheet": "res://assets/art/hand/icons/res_pill.png"
-  },
-  "res_wood": {
-   "sheet": "res://assets/art/hand/icons/res_wood.png"
-  },
-  "res_token": {
-   "sheet": "res://assets/art/hand/icons/res_token.png"
-  },
-  "res_incense": {
-   "sheet": "res://assets/art/hand/icons/res_incense.png"
-  },
-  "dock_disciples": {
-   "sheet": "res://assets/art/hand/icons/dock_disciples.png"
-  },
-  "dock_log": {
-   "sheet": "res://assets/art/hand/icons/dock_log.png"
-  }
- },
- "status_icons": {
-  "slack": "st_slack",
-  "sleep": "st_sleep",
-  "rest": "st_sleep",
-  "gossip": "st_gossip",
-  "self_cultivate": "st_self_cultivate",
-  "wander": "st_wander"
- },
- "characters": {
-  "disciple_outer": {
-   "sheet": "res://assets/art/hand/chars/disciple_outer.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "disciple_inner": {
-   "sheet": "res://assets/art/hand/chars/disciple_inner.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "alchemist": {
-   "sheet": "res://assets/art/hand/chars/alchemist.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "sect_master": {
-   "sheet": "res://assets/art/hand/chars/sect_master.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "disciple_bun": {
-   "sheet": "res://assets/art/hand/chars/disciple_bun.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "disciple_twinbun": {
-   "sheet": "res://assets/art/hand/chars/disciple_twinbun.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "disciple_ponytail": {
-   "sheet": "res://assets/art/hand/chars/disciple_ponytail.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "alchemist_f": {
-   "sheet": "res://assets/art/hand/chars/alchemist_f.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  },
-  "disciple_inner_f": {
-   "sheet": "res://assets/art/hand/chars/disciple_inner_f.png",
-   "cell": 96,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0,
-   "sit_row": 4,
-   "sleep_row": 5
-  }
- },
- "job_skins": {
-  "alchemist": [
-   "alchemist",
-   "alchemist_f"
+  "disciple_skins": [
+    "disciple_bun",
+    "disciple_twinbun",
+    "disciple_ponytail"
   ],
-  "cultivate": [
-   "disciple_inner",
-   "disciple_inner_f"
-  ]
- },
- "disciple_skins": [
-  "disciple_bun",
-  "disciple_twinbun",
-  "disciple_ponytail"
- ],
- "master_skin": "sect_master"
+  "master_skin": "sect_master"
 }

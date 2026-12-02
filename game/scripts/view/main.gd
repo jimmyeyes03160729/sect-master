@@ -53,6 +53,9 @@ var _card_box: VBoxContainer
 var _toast: PanelContainer
 var _toast_label: Label
 var _toast_time: float = 0.0
+var _fx: Array[Dictionary] = []    ## 進行中的「抓到了」演出
+var _map_base := Vector2.ZERO      ## 地圖沒震動時的位置
+var _shake: float = 0.0            ## 畫面震動剩下的秒數
 
 
 func _ready() -> void:
@@ -82,6 +85,7 @@ func _process(delta: float) -> void:
 			_day_acc -= DAY_SECONDS
 			_advance_day()
 	_update_away_visibility()
+	_update_fx(delta)
 	_overlay.queue_redraw()
 	if _toast_time > 0.0:
 		_toast_time -= delta
@@ -97,6 +101,9 @@ func _advance_day() -> void:
 		elif ev.type == "month":
 			_show_month_toast(ev)
 	_move_sprites()
+	for ev in events:
+		if ev.type == "fx" and ev.fx == "caught":
+			_fx.append({"target": ev.target, "catcher": ev.catcher, "age": 0.0, "stamp_at": -1.0})
 	_refresh_all()
 
 
@@ -266,7 +273,8 @@ func _layout_map() -> void:
 	var size_px := _map.map_size_px() * MAP_SCALE
 	var area_top := HUD_H
 	var area_h := _map_holder.size.y - HUD_H - DOCK_H - 28.0
-	_map.position = Vector2((_map_holder.size.x - size_px.x) / 2.0, area_top + maxf((area_h - size_px.y) / 2.0, 0.0)).floor()
+	_map_base = Vector2((_map_holder.size.x - size_px.x) / 2.0, area_top + maxf((area_h - size_px.y) / 2.0, 0.0)).floor()
+	_map.position = _map_base
 
 
 ## 上方浮動 HUD：靈石、日期與正魔傾向、時間速度。
@@ -488,6 +496,18 @@ func _refresh_all() -> void:
 	for b in _list_box.get_children():
 		var d := sim.get_disciple(b.get_meta("id"))
 		var row: HBoxContainer = b.get_child(0)
+		var skin := ArtLibrary.skin_for_job(d.job, d.id)
+		if b.get_meta("skin", "") != skin:
+			b.set_meta("skin", skin)
+			var old_av := row.get_node_or_null("Avatar")
+			if old_av != null:
+				row.remove_child(old_av)
+				old_av.queue_free()
+			var av := _avatar(skin, 46)
+			av.name = "Avatar"
+			av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(av)
+			row.move_child(av, 0)
 		(row.find_child("Job", true, false) as Label).text = "%s · %s" % [_job_text(d), _realm_text(d)]
 		var doing := row.get_node("Doing") as HBoxContainer
 		for c in doing.get_children():
@@ -576,7 +596,11 @@ func _refresh_card() -> void:
 	var traits: Array[String] = []
 	for tr_id in d.traits:
 		traits.append(tr(sim.data.traits[tr_id].name_key))
-	nb.add_child(_label("、".join(traits), C_MUTED, 13))
+	var trait_line := "、".join(traits)
+	if d.id == sim.enforcer_id:
+		var st: String = sim.data.economy.enforcer.styles[sim.enforcer_style(d)].name_key
+		trait_line += "　" + t("UI_ELDER_STYLE", {"s": tr(st)})
+	nb.add_child(_label(trait_line, C_MUTED, 13))
 	head.add_child(nb)
 	head.add_child(_close_button(_select.bind(-1)))
 	_card_box.add_child(head)
@@ -605,7 +629,7 @@ func _refresh_card() -> void:
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 5)
 	grid.add_theme_constant_override("v_separation", 5)
-	var job_ids: Array = GameData.entries(sim.data.jobs)
+	var job_ids: Array = GameData.entries(sim.data.jobs).filter(func(j: String) -> bool: return not sim.data.jobs[j].get("elder", false))
 	job_ids.append("")
 	for job_id in job_ids:
 		var b := Button.new()
@@ -623,21 +647,62 @@ func _refresh_card() -> void:
 		grid.add_child(b)
 	_card_box.add_child(grid)
 
-	var watch := Button.new()
-	watch.focus_mode = Control.FOCUS_NONE
-	watch.custom_minimum_size = Vector2(0, 44)
-	watch.add_theme_font_size_override("font_size", 18)
-	_style_button(watch, "btn_red", "btn_red")
-	watch.add_theme_color_override("font_color", C_PAPER)
-	watch.add_theme_color_override("font_disabled_color", Color(C_PAPER, 0.7))
-	if d.watched_days > 0:
-		watch.text = t("UI_WATCHING", {"n": d.watched_days})
-		watch.disabled = true
-	else:
-		watch.text = tr("UI_WATCH")
-		watch.disabled = d.is_away()
-	watch.pressed.connect(_on_watch.bind(d.id))
-	_card_box.add_child(watch)
+	# 執法長老：門規罰法（全宗通用）
+	if d.id == sim.enforcer_id:
+		_card_box.add_child(_label(tr("UI_RULES"), C_INK, 15))
+		var rules := GridContainer.new()
+		rules.columns = 2
+		rules.add_theme_constant_override("h_separation", 5)
+		rules.add_theme_constant_override("v_separation", 5)
+		var puns: Dictionary = sim.data.economy.enforcer.punishments
+		for pid in GameData.entries(puns):
+			var pb := Button.new()
+			pb.text = tr(puns[pid].name_key)
+			pb.toggle_mode = true
+			pb.button_pressed = sim.punishment == pid
+			pb.focus_mode = Control.FOCUS_NONE
+			pb.custom_minimum_size = Vector2(146, 36)
+			pb.add_theme_font_size_override("font_size", 14)
+			_style_button(pb, "btn_yellow", "btn_green")
+			pb.add_theme_color_override("font_pressed_color", Color.WHITE)
+			pb.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+			pb.pressed.connect(_on_punishment.bind(pid))
+			rules.add_child(pb)
+		_card_box.add_child(rules)
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 6)
+	if d.id != sim.enforcer_id:
+		var watch := Button.new()
+		watch.focus_mode = Control.FOCUS_NONE
+		watch.custom_minimum_size = Vector2(0, 44)
+		watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		watch.add_theme_font_size_override("font_size", 17)
+		_style_button(watch, "btn_red", "btn_red")
+		watch.add_theme_color_override("font_color", C_PAPER)
+		watch.add_theme_color_override("font_disabled_color", Color(C_PAPER, 0.7))
+		if d.watched_days > 0:
+			watch.text = t("UI_WATCHING", {"n": d.watched_days})
+			watch.disabled = true
+		else:
+			watch.text = tr("UI_WATCH")
+			watch.disabled = d.is_away()
+		watch.pressed.connect(_on_watch.bind(d.id))
+		actions.add_child(watch)
+	var elder := Button.new()
+	elder.focus_mode = Control.FOCUS_NONE
+	elder.custom_minimum_size = Vector2(0, 44)
+	elder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	elder.add_theme_font_size_override("font_size", 15)
+	var is_elder := d.id == sim.enforcer_id
+	elder.text = tr("UI_DISMISS_ENFORCER" if is_elder else "UI_APPOINT_ENFORCER")
+	_style_button(elder, "btn_yellow" if is_elder else "btn_green", "btn_green")
+	if not is_elder:
+		elder.add_theme_color_override("font_color", Color.WHITE)
+		elder.add_theme_color_override("font_hover_color", Color.WHITE)
+	elder.pressed.connect(_on_appoint.bind(d.id))
+	actions.add_child(elder)
+	_card_box.add_child(actions)
 
 	_card.size = Vector2.ZERO
 	_card.reset_size()
@@ -677,6 +742,15 @@ func _on_watch(disciple_id: int) -> void:
 	_run_command(func() -> void: sim.watch(disciple_id))
 
 
+func _on_appoint(disciple_id: int) -> void:
+	_run_command(func() -> void: sim.appoint_enforcer(disciple_id))
+	_move_sprites()  # 換外觀、走去新職位
+
+
+func _on_punishment(pid: String) -> void:
+	_run_command(func() -> void: sim.set_punishment(pid))
+
+
 ## 執行玩家指令，並把指令產生的新日誌顯示出來。
 func _run_command(cmd: Callable) -> void:
 	var before := sim.history.size()
@@ -709,6 +783,117 @@ func _on_map_input(event: InputEvent) -> void:
 		_set_tab(-1)
 
 
+# ───────────────────────── 抓到了！演出 ─────────────────────────
+
+## 流程：長老頭上跳「！」→ 走到現場 → 蓋紅色印章、畫面一震、被抓的人冒冷汗發抖。
+## 掌門自己盯到的（catcher = -1）直接蓋章。用真實時間跑，不受倍速影響。
+func _update_fx(delta: float) -> void:
+	for f in _fx:
+		f.age += delta
+		if f.stamp_at < 0.0:
+			var c: DiscipleSprite = _sprites.get(f.catcher)
+			if c == null or not c.visible or not c.is_walking() or f.age > 3.0:
+				f.stamp_at = f.age if f.catcher < 0 else maxf(f.age, 0.6)
+		if f.stamp_at >= 0.0 and not f.has("hit") and f.age >= f.stamp_at:
+			f.hit = true
+			_shake = 0.3
+			var target: DiscipleSprite = _sprites.get(f.target)
+			if target != null:
+				target.shake = 1.2
+	_fx = _fx.filter(func(f: Dictionary) -> bool: return f.stamp_at < 0.0 or f.age < f.stamp_at + 2.2)
+	if _shake > 0.0:
+		_shake = maxf(_shake - delta, 0.0)
+		var amp := 4.0 * _shake / 0.3
+		_map.position = _map_base + Vector2(rng.randf_range(-amp, amp), rng.randf_range(-amp, amp))
+	elif _map.position != _map_base:
+		_map.position = _map_base
+
+
+func _sprite_screen(s: DiscipleSprite, offset: Vector2) -> Vector2:
+	return _map.position + (s.position + offset) * MAP_SCALE
+
+
+func _draw_fx() -> void:
+	for f in _fx:
+		var catcher: DiscipleSprite = _sprites.get(f.catcher)
+		var target: DiscipleSprite = _sprites.get(f.target)
+		# 驚嘆號
+		var alert_end: float = (f.stamp_at if f.stamp_at >= 0.0 else f.age) + 0.8
+		if catcher != null and catcher.visible and f.age < alert_end:
+			var pop := _pop(f.age / 0.25)
+			_draw_alert(_sprite_screen(catcher, Vector2(0, -24)), pop)
+		if target == null or not target.visible or f.stamp_at < 0.0 or f.age < f.stamp_at:
+			continue
+		var u: float = f.age - f.stamp_at
+		var fade := clampf((2.2 - u) / 0.4, 0.0, 1.0)
+		# 冷汗
+		if u < 1.8:
+			var head := _sprite_screen(target, Vector2(0, -16))
+			for k in 2:
+				var drop_t := fmod(u * 1.6 + k * 0.5, 1.0)
+				var pos := head + Vector2(10.0 + k * 7.0, -4.0 + drop_t * 14.0)
+				_draw_sweat(pos, (1.0 - drop_t) * fade)
+		# 紅色印章：從大縮小砸下來
+		var sc := lerpf(2.4, 1.0, _ease_out(clampf(u / 0.16, 0.0, 1.0)))
+		var a := clampf(u / 0.1, 0.0, 1.0) * fade
+		_draw_stamp(_sprite_screen(target, Vector2(0, -6)), sc, a)
+
+
+func _pop(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return 1.0 + 0.35 * sin(x * PI) if x < 1.0 else 1.0
+
+
+func _ease_out(x: float) -> float:
+	return 1.0 - pow(1.0 - x, 3.0)
+
+
+func _draw_alert(pos: Vector2, scale_f: float) -> void:
+	var art: Variant = ArtLibrary.get_art("fx", "alert")
+	if art != null:
+		var sz: Vector2 = art.size * MAP_SCALE * scale_f
+		_overlay.draw_texture_rect(art.texture, Rect2(pos - Vector2(sz.x / 2.0, sz.y), sz), false)
+		return
+	var r := 12.0 * scale_f
+	var c := pos - Vector2(0, r)
+	_overlay.draw_circle(c, r + 2.0, C_INK)
+	_overlay.draw_circle(c, r, Color("#fff6dc"))
+	_overlay.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, r - 1), c + Vector2(4, r - 1), c + Vector2(0, r + 7)]), Color("#fff6dc"))
+	var fs := int(20 * scale_f)
+	_overlay.draw_string(_font, c + Vector2(-fs * 0.18, fs * 0.36), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_RED)
+
+
+func _draw_sweat(pos: Vector2, alpha: float) -> void:
+	var art: Variant = ArtLibrary.get_art("fx", "sweat")
+	if art != null:
+		var sz: Vector2 = art.size * MAP_SCALE
+		_overlay.draw_texture_rect(art.texture, Rect2(pos - sz / 2.0, sz), false, Color(1, 1, 1, alpha))
+		return
+	var col := Color("#7cc3ef", alpha)
+	_overlay.draw_circle(pos, 3.2, col)
+	_overlay.draw_colored_polygon(PackedVector2Array([pos + Vector2(-3, 0), pos + Vector2(3, 0), pos + Vector2(0, -7)]), col)
+	_overlay.draw_circle(pos + Vector2(-1, -0.5), 1.0, Color(1, 1, 1, alpha * 0.8))
+
+
+func _draw_stamp(center: Vector2, scale_f: float, alpha: float) -> void:
+	_overlay.draw_set_transform(center, -0.2, Vector2(scale_f, scale_f))
+	var art: Variant = ArtLibrary.get_art("fx", "stamp")
+	if art != null:
+		var sz: Vector2 = art.size * MAP_SCALE
+		_overlay.draw_texture_rect(art.texture, Rect2(-sz / 2.0, sz), false, Color(1, 1, 1, alpha))
+	else:
+		var text := tr("FX_CAUGHT")
+		var fs := 20
+		var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var box := Rect2(Vector2(-w / 2.0 - 10.0, -18.0), Vector2(w + 20.0, 34.0))
+		var red := Color(C_RED, alpha)
+		_overlay.draw_rect(box, Color(1.0, 0.97, 0.9, 0.85 * alpha))
+		_overlay.draw_rect(box, red, false, 3.0)
+		_overlay.draw_rect(box.grow(-4.0), red, false, 1.2)
+		_overlay.draw_string(_font, Vector2(-w / 2.0, 7.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, red)
+	_overlay.draw_set_transform(Vector2.ZERO)
+
+
 func _draw_overlay() -> void:
 	if _map == null:
 		return
@@ -728,6 +913,7 @@ func _draw_overlay() -> void:
 		var isz: Vector2 = icon.size * MAP_SCALE
 		var top := _map.position + (s.position + Vector2(0, -16)) * MAP_SCALE
 		_overlay.draw_texture_rect(icon.texture, Rect2(top - Vector2(isz.x / 2.0, isz.y), isz), false)
+	_draw_fx()
 
 
 # ───────────────────────── 主題與小工具 ─────────────────────────

@@ -31,6 +31,98 @@
   },
   "ai": {
     "mood_pivot": 65,
-    "noise": 22
+    "noise": 22,
+    "mood_regen": 0.03,
+    "_mood_regen說明": "每天心情往 mood_pivot 拉回的比例"
+  },
+  "enforcer": {
+    "_說明": "執法長老。catch_chance=每天抓到一個偷懶者的機率；deter=有長老在時偷懶類活動扣的分；style 依長老個性決定；bribe_chance=見錢眼開的長老收紅包放水的機率；lazy_log_chance=長老自己摸魚時記一筆的機率。",
+    "catch_chance": 0.3,
+    "deter": 14,
+    "catchable": [
+      "slack",
+      "sleep",
+      "gossip"
+    ],
+    "styles": {
+      "strict": {
+        "name_key": "STYLE_STRICT",
+        "catch_mult": 1.5,
+        "mood_mult": 1.3,
+        "traits": [
+          "diligent",
+          "loyal",
+          "brawler"
+        ]
+      },
+      "greedy": {
+        "name_key": "STYLE_GREEDY",
+        "catch_mult": 1.0,
+        "mood_mult": 1.0,
+        "traits": [
+          "greedy"
+        ]
+      },
+      "lazy": {
+        "name_key": "STYLE_LAZY",
+        "catch_mult": 0.7,
+        "mood_mult": 1.0,
+        "traits": [
+          "lazy"
+        ]
+      },
+      "normal": {
+        "name_key": "STYLE_NORMAL",
+        "catch_mult": 1.0,
+        "mood_mult": 1.0,
+        "traits": []
+      }
+    },
+    "style_priority": [
+      "greedy",
+      "lazy",
+      "strict"
+    ],
+    "bribe_chance": 0.5,
+    "lazy_log_chance": 0.5,
+    "punishments": {
+      "lecture": {
+        "name_key": "PUN_LECTURE",
+        "mood": -2,
+        "loyalty": 0,
+        "fine": 0,
+        "deter_days": 1,
+        "labor_days": 0,
+        "labor_location": ""
+      },
+      "copy_rules": {
+        "name_key": "PUN_COPY",
+        "mood": -3,
+        "loyalty": 0,
+        "fine": 0,
+        "deter_days": 4,
+        "labor_days": 1,
+        "labor_location": "dorm"
+      },
+      "dock_pay": {
+        "name_key": "PUN_DOCK",
+        "mood": -4,
+        "loyalty": -2,
+        "fine": 2,
+        "deter_days": 3,
+        "labor_days": 0,
+        "labor_location": ""
+      },
+      "latrine": {
+        "name_key": "PUN_LATRINE",
+        "mood": -3,
+        "loyalty": 0,
+        "fine": 0,
+        "deter_days": 3,
+        "labor_days": 2,
+        "labor_location": "plaza"
+      }
+    },
+    "default_punishment": "lecture"
   }
 }

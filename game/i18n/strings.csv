@@ -106,3 +106,35 @@ LOG_MONTH,{y}年{m}月月結：收入 {income}，月俸 -{salary}，向{overlord
 LOG_MONTH_SLACKER,本月摸魚王：{name}（摸魚 {n} 天）。,本月摸鱼王：{name}（摸鱼 {n} 天）。,
 LOG_MONTH_WORKER,本月勞模：{name}（幹活 {n} 天）。,本月劳模：{name}（干活 {n} 天）。,
 LOG_UNPAID,靈石不夠，弟子們領不到月俸，開始碎碎念。,灵石不够，弟子们领不到月俸，开始碎碎念。,
+JOB_ENFORCER,執法長老,执法长老,Enforcer Elder
+ACT_PUNISHED,正在受罰,正在受罚,Being punished
+ACT_SHORT_PUNISHED,受罰中,受罚中,Punished
+UI_APPOINT_ENFORCER,任命為執法長老,任命为执法长老,Appoint Enforcer
+UI_DISMISS_ENFORCER,卸任執法長老,卸任执法长老,Dismiss Enforcer
+UI_RULES,門規：偷懶者,门规：偷懒者,
+UI_ELDER_STYLE,作風：{s},作风：{s},Style: {s}
+STYLE_STRICT,鐵面無私,铁面无私,Strict
+STYLE_GREEDY,見錢眼開,见钱眼开,Bribable
+STYLE_LAZY,自己也摸魚,自己也摸鱼,Lazy
+STYLE_NORMAL,公事公辦,公事公办,By the book
+PUN_LECTURE,當眾訓話,当众训话,Public scolding
+PUN_COPY,罰抄門規,罚抄门规,Copy the rules
+PUN_DOCK,扣月俸,扣月俸,Docked pay
+PUN_LATRINE,掃茅廁,扫茅厕,Latrine duty
+FX_CAUGHT,抓到了！,抓到了！,Caught!
+LOG_APPOINT,{name}被任命為執法長老，走路開始有風。,{name}被任命为执法长老，走路开始有风。,
+LOG_DISMISS,{name}卸下執法長老一職，全宗弟子偷偷鬆了一口氣。,{name}卸下执法长老一职，全宗弟子偷偷松了一口气。,
+LOG_RULES,掌門改了門規：以後偷懶一律{p}。,掌门改了门规：以后偷懒一律{p}。,
+LOG_ENF_CATCH_1,執法長老{elder}當場逮到{name}在{act}，判{p}。,执法长老{elder}当场逮到{name}在{act}，判{p}。,
+LOG_ENF_CATCH_2,{name}正在{act}，一回頭就看見{elder}的臉。{p}。,{name}正在{act}，一回头就看见{elder}的脸。{p}。,
+LOG_ENF_CATCH_3,{elder}從樹後面跳出來：「{name}！」正在{act}的{name}魂都飛了。{p}。,{elder}从树后面跳出来：「{name}！」正在{act}的{name}魂都飞了。{p}。,
+LOG_ENF_CATCH_4,{name}辯稱自己在「感悟天道」，{elder}不信，{p}。,{name}辩称自己在「感悟天道」，{elder}不信，{p}。,
+LOG_BRIBE_1,{elder}抓到{name}在{act}，{name}塞了個紅包，{elder}說今天眼睛不太好。,{elder}抓到{name}在{act}，{name}塞了个红包，{elder}说今天眼睛不太好。,
+LOG_BRIBE_2,{name}在{act}時被{elder}撞見，兩人小聲談了一會兒，{elder}揣著鼓鼓的袖子走了。,{name}在{act}时被{elder}撞见，两人小声谈了一会儿，{elder}揣著鼓鼓的袖子走了。,
+LOG_BRIBE_3,{elder}對{name}說：「我什麼都沒看到。」然後掂了掂手上的靈石。,{elder}对{name}说：「我什么都没看到。」然后掂了掂手上的灵石。,
+LOG_ELDER_SLACK_1,執法長老{elder}自己在{act}，今天全宗放假。,执法长老{elder}自己在{act}，今天全宗放假。,
+LOG_ELDER_SLACK_2,弟子們發現執法長老{elder}在{act}，誰也不敢叫醒他，也誰都不想叫醒他。,弟子们发现执法长老{elder}在{act}，谁也不敢叫醒他，也谁都不想叫醒他。,
+LOG_ELDER_SLACK_3,說好的巡山，{elder}巡到一半就去{act}了。,说好的巡山，{elder}巡到一半就去{act}了。,
+VERB_SLACK,池塘邊摸魚,池塘边摸鱼,slacking at the pond
+VERB_SLEEP,樹下偷睡覺,树下偷睡觉,napping
+VERB_GOSSIP,廣場上聊八卦,广场上聊八卦,gossiping

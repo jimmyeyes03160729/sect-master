@@ -43,5 +43,15 @@
     "cultivation": 2.0,
     "mood": -0.5,
     "robe": "#3d5a98"
+  },
+  "enforcer": {
+    "name_key": "JOB_ENFORCER",
+    "location": "plaza",
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 0.4,
+    "mood": -0.3,
+    "robe": "#7a2e2e",
+    "elder": true
   }
 }

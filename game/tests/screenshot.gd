@@ -34,6 +34,19 @@ func _process(_delta: float) -> bool:
 		_main._select(0)
 	if _frames == 410:
 		_save("04_card.png")
+		_main._on_appoint(0)
+		_main._refresh_card()
+	if _frames == 425:
+		_save("06_elder_card.png")
+		_main._select(-1)
+		_main._set_tab(-1)
+		_main.speed = 0
+		_main._set_speed(0)
+		_main._fx.append({"target": 3, "catcher": 0, "age": 0.0, "stamp_at": -1.0})
+	if _frames == 437:
+		_save("07_caught_a.png")
+	if _frames == 470:
+		_save("07_caught_b.png")
 		return true
 	return false
 

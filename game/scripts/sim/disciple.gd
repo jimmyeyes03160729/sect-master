@@ -18,6 +18,9 @@ var cultivation: float = 0.0  ## 目前修為
 var watched_days: int = 0     ## 還剩幾天被掌門盯著
 var away_days: int = 0        ## 下山還剩幾天
 var injured_days: int = 0     ## 養傷還剩幾天
+var deter_days: int = 0       ## 剛被罰過，還有幾天不太敢偷懶
+var punish_days: int = 0      ## 受罰（罰抄、掃茅廁）還剩幾天
+var punish_loc: String = ""   ## 受罰地點（對應 map.json）
 
 ## 本月統計（月結後歸零）
 var month_work_days: int = 0
