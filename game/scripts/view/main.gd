@@ -456,7 +456,8 @@ func _build_hud() -> void:
 	srow.add_child(_icon("res_stone", 22))
 	_stones_label = _label("", C_INK, 18)
 	srow.add_child(_stones_label)
-	_faith_label = _label("", Color("#9a5a2a"), 13)
+	srow.add_child(_icon("res_faith", 20))
+	_faith_label = _label("", Color("#9a5a2a"), 15)
 	srow.add_child(_faith_label)
 	hud.add_child(stones)
 
@@ -702,7 +703,7 @@ func _build_toast() -> void:
 
 func _refresh_all() -> void:
 	_stones_label.text = str(sim.stones)
-	_faith_label.text = "香" + str(int(sim.faith))
+	_faith_label.text = str(int(sim.faith))
 	_stones_label.add_theme_color_override("font_color", C_RED if sim.stones < 0 else C_INK)
 	var a := sim.sect_alignment()
 	var akey := "ALIGN_RIGHTEOUS" if a >= 25 else ("ALIGN_DEMONIC" if a <= -25 else "ALIGN_NEUTRAL")
@@ -1267,13 +1268,16 @@ func _refresh_business() -> void:
 	for i in sim.book_offers.size():
 		var bid: String = sim.book_offers[i]
 		var brow := HBoxContainer.new()
+		var bk2 := _book_tex(bid)
+		if bk2 != null:
+			brow.add_child(_icon_tex(bk2, 28))
 		var bcol := VBoxContainer.new()
 		bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bcol.add_theme_constant_override("separation", 0)
 		bcol.add_child(_label(_tech_item_text(bid), _grade_color(bid).darkened(0.35), 15))
 		var bd := _label(tr(sim.tech_data(bid).desc_key), C_MUTED, 12)
 		bd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bd.custom_minimum_size.x = 190
+		bd.custom_minimum_size.x = 160
 		bcol.add_child(bd)
 		var why_b := sim.library_block_reason(bid)
 		if why_b != "":
@@ -1422,6 +1426,8 @@ func _show_tech_picker(disciple_id: int) -> void:
 	for id in sim.library:
 		var b := Button.new()
 		b.text = _tech_item_text(id) + ("　" + str(d.tech_level(id)) + "層" if d.tech_level(id) > 0 else "")
+		b.icon = _book_tex(id)
+		b.add_theme_constant_override("icon_max_width", 20)
 		b.custom_minimum_size = Vector2(290, 34)
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 14)
@@ -1491,8 +1497,8 @@ func _refresh_master_card() -> void:
 
 	var thr := sim.master_threshold()
 	_card_box.add_child(_bar_row(tr("UI_CULT").split(" ")[0], 100.0 * m.cultivation / thr, Color("#5b7fb5"), "%d/%d" % [int(m.cultivation), int(thr)]))
-	_card_box.add_child(_label(t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
-	_card_box.add_child(_label(t("UI_SECT_STATUS", {"f": int(sim.fortune), "v": sim.vein_level(), "el": tr(sim.data.talents.elements[sim.vein_element].name_key)}), C_MUTED, 13))
+	_card_box.add_child(_icon_line("res_faith", t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
+	_card_box.add_child(_sect_status_row())
 	if sim.master_can_break():
 		_card_box.add_child(_card_button(t("UI_MASTER_BREAK", {"p": int(sim.master_break_chance(false) * 100)}), "btn_green", func() -> void:
 			_run_command(func() -> void: sim.master_breakthrough(false))))
@@ -1512,6 +1518,9 @@ func _refresh_master_card() -> void:
 	scroll.add_child(list)
 	for id in sim.library:
 		var row := HBoxContainer.new()
+		var bk := _book_tex(id)
+		if bk != null:
+			row.add_child(_icon_tex(bk, 24))
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", 0)
@@ -1612,7 +1621,7 @@ func _refresh_building_card() -> void:
 		_card_box.add_child(_wrap_label(t("UI_TECH_PICK_TITLE", {"n": sim.library.size(), "cap": sim.library_capacity()}) + "：" + "".join(names), C_JADE, 13))
 	# 祖師堂：信仰與祭典
 	if loc == "temple":
-		_card_box.add_child(_label(t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
+		_card_box.add_child(_icon_line("res_faith", t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
 		var why_r := sim.ritual_block_reason()
 		_card_box.add_child(_card_button(t("UI_RITUAL", {"s": int(sim.data.economy.faith.ritual_cost)}), "btn_red", func() -> void:
 			_run_command(func() -> void: sim.hold_ritual()), why_r != ""))
@@ -1620,7 +1629,7 @@ func _refresh_building_card() -> void:
 			_card_box.add_child(_label(t(why_r, {"n": sim.ritual_days_left()}), C_MUTED, 13))
 	# 議事大廳：人數與收徒大會
 	if loc == "hall":
-		_card_box.add_child(_label(t("UI_SECT_STATUS", {"f": int(sim.fortune), "v": sim.vein_level(), "el": tr(sim.data.talents.elements[sim.vein_element].name_key)}), C_MUTED, 13))
+		_card_box.add_child(_sect_status_row())
 		_card_box.add_child(_label(t("UI_HEADCOUNT", {"n": sim.disciples.size(), "cap": sim.capacity()}), C_JADE, 15))
 		var fair := Button.new()
 		fair.text = t("UI_FAIR", {"s": int(sim.data.economy.recruit.fair_cost)})
@@ -2021,6 +2030,29 @@ func _icon(key: String, px: int) -> Control:
 		c.custom_minimum_size = Vector2(px, px)
 		return c
 	return _icon_tex(a.texture, px)
+
+
+## 一行：小圖示＋文字。
+func _icon_line(icon_key: String, text: String, color: Color, font_size: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.add_child(_icon(icon_key, font_size + 6))
+	row.add_child(_label(text, color, font_size))
+	return row
+
+
+## 宗門狀態：氣運、龍脈（各帶圖示）。
+func _sect_status_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(_icon_line("res_fortune", t("UI_FORTUNE", {"n": int(sim.fortune)}), C_MUTED, 13))
+	row.add_child(_icon_line("res_vein", t("UI_VEIN", {"n": sim.vein_level(), "el": tr(sim.data.talents.elements[sim.vein_element].name_key)}), C_MUTED, 13))
+	return row
+
+
+func _book_tex(id: String) -> Texture2D:
+	var a: Variant = ArtLibrary.get_art("icons", "book_%d" % int(sim.tech_data(id).grade))
+	return a.texture if a != null else null
 
 
 func _icon_tex(tex: Texture2D, px: int) -> TextureRect:

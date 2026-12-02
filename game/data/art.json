@@ -204,6 +204,90 @@
     "construction": {
       "sheet": "res://assets/art/hand/buildings/construction.png",
       "fit": true
+    },
+    "library_1": {
+      "sheet": "res://assets/art/hand/buildings/library_1.png"
+    },
+    "library_2": {
+      "sheet": "res://assets/art/hand/buildings/library_2.png"
+    },
+    "library_3": {
+      "sheet": "res://assets/art/hand/buildings/library_3.png"
+    },
+    "library_4": {
+      "sheet": "res://assets/art/hand/buildings/library_4.png"
+    },
+    "temple_1": {
+      "sheet": "res://assets/art/hand/buildings/temple_1.png"
+    },
+    "temple_2": {
+      "sheet": "res://assets/art/hand/buildings/temple_2.png"
+    },
+    "temple_3": {
+      "sheet": "res://assets/art/hand/buildings/temple_3.png"
+    },
+    "temple_4": {
+      "sheet": "res://assets/art/hand/buildings/temple_4.png"
+    },
+    "forge_1": {
+      "sheet": "res://assets/art/hand/buildings/forge_1.png"
+    },
+    "forge_2": {
+      "sheet": "res://assets/art/hand/buildings/forge_2.png"
+    },
+    "forge_3": {
+      "sheet": "res://assets/art/hand/buildings/forge_3.png"
+    },
+    "forge_4": {
+      "sheet": "res://assets/art/hand/buildings/forge_4.png"
+    },
+    "beast_1": {
+      "sheet": "res://assets/art/hand/buildings/beast_1.png"
+    },
+    "beast_2": {
+      "sheet": "res://assets/art/hand/buildings/beast_2.png"
+    },
+    "beast_3": {
+      "sheet": "res://assets/art/hand/buildings/beast_3.png"
+    },
+    "beast_4": {
+      "sheet": "res://assets/art/hand/buildings/beast_4.png"
+    },
+    "talisman_1": {
+      "sheet": "res://assets/art/hand/buildings/talisman_1.png"
+    },
+    "talisman_2": {
+      "sheet": "res://assets/art/hand/buildings/talisman_2.png"
+    },
+    "talisman_3": {
+      "sheet": "res://assets/art/hand/buildings/talisman_3.png"
+    },
+    "talisman_4": {
+      "sheet": "res://assets/art/hand/buildings/talisman_4.png"
+    },
+    "training_1": {
+      "sheet": "res://assets/art/hand/buildings/training_1.png"
+    },
+    "training_2": {
+      "sheet": "res://assets/art/hand/buildings/training_2.png"
+    },
+    "training_3": {
+      "sheet": "res://assets/art/hand/buildings/training_3.png"
+    },
+    "training_4": {
+      "sheet": "res://assets/art/hand/buildings/training_4.png"
+    },
+    "array_1": {
+      "sheet": "res://assets/art/hand/buildings/array_1.png"
+    },
+    "array_2": {
+      "sheet": "res://assets/art/hand/buildings/array_2.png"
+    },
+    "array_3": {
+      "sheet": "res://assets/art/hand/buildings/array_3.png"
+    },
+    "array_4": {
+      "sheet": "res://assets/art/hand/buildings/array_4.png"
     }
   },
   "props": {
@@ -265,6 +349,27 @@
     },
     "dock_log": {
       "sheet": "res://assets/art/hand/icons/dock_log.png"
+    },
+    "res_faith": {
+      "sheet": "res://assets/art/hand/icons/res_faith.png"
+    },
+    "res_fortune": {
+      "sheet": "res://assets/art/hand/icons/res_fortune.png"
+    },
+    "res_vein": {
+      "sheet": "res://assets/art/hand/icons/res_vein.png"
+    },
+    "book_1": {
+      "sheet": "res://assets/art/hand/icons/book_1.png"
+    },
+    "book_2": {
+      "sheet": "res://assets/art/hand/icons/book_2.png"
+    },
+    "book_3": {
+      "sheet": "res://assets/art/hand/icons/book_3.png"
+    },
+    "book_4": {
+      "sheet": "res://assets/art/hand/icons/book_4.png"
     }
   },
   "status_icons": {

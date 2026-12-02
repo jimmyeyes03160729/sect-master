@@ -31,7 +31,8 @@ func _process(_delta: float) -> bool:
 		_save("09_constructing.png")
 		_main._select(-1)
 		# 模擬中期宗門：各建築不同等級，方便一張圖看到很多等級
-		var lv := {"hall": 4, "dorm": 3, "alchemy": 2, "meditation": 4, "field": 3, "gate": 4}
+		var lv := {"hall": 4, "dorm": 3, "alchemy": 2, "meditation": 4, "field": 3, "gate": 4,
+			"library": 3, "temple": 4, "forge": 2, "beast": 4, "talisman": 1, "training": 3, "array": 4}
 		for loc in lv:
 			_main.sim.levels[loc] = lv[loc]
 		_main.sim.construction = {}

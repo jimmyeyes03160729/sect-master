@@ -59,7 +59,18 @@ LEVELS = {
     "alchemy": ("buildings/levels/alchemy_levels.jpeg", 46),
     "meditation": ("buildings/levels/meditation_levels.jpeg", 46),
     "gate": ("buildings/levels/gate_levels.jpeg", 60),
+    # 第八批：新設施（左邊是遊戲裡的地點 id）
+    "library": ("buildings/levels/library_levels.jpeg", 46),
+    "temple": ("buildings/levels/shrine_levels.jpeg", 46),
+    "forge": ("buildings/levels/forge_levels.jpeg", 46),
+    "beast": ("buildings/levels/beast_garden_levels.jpeg", 46),
+    "talisman": ("buildings/levels/talisman_levels.jpeg", 46),
+    "training": ("buildings/levels/arena_levels.jpeg", 56),
+    "array": ("buildings/levels/array_levels.jpeg", 52),
 }
+# 介面小圖示（一列排開）：香火、氣運、龍脈、四階功法書
+ICON_ROW = ("icons/hud_extra_icons.jpeg", [("res_faith", 16), ("res_fortune", 16), ("res_vein", 16),
+                                            ("book_1", 12), ("book_2", 12), ("book_3", 12), ("book_4", 12)])
 # 靈田四級是正方形地塊，切中間裁成靈田的長寬比（3×2 格）
 FIELD_LEVELS = ("tiles/spirit_field_levels.jpeg", (48, 32))
 # 空地基、施工鷹架（遊戲裡會依地點大小縮放，所以輸出大一點）
@@ -85,7 +96,7 @@ CHARS = {
     "disciple_outer": "chars/disciple_outer.webp",
     "disciple_inner": "chars/disciple_inner.webp",
     "alchemist": "chars/alchemist.webp",
-    "sect_master": "chars/sect_master.webp",
+    "sect_master": "chars/sect_master_v2.jpeg",
 }
 # 可無縫拼接的石板路：6 張依序是 橫、直、轉角(往右+往下)、T(左右+往下)、十字、盡頭(只往下)。
 # 其他方向用旋轉產生，輸出 tiles/path_<方向>.png，方向字母依 n e s w 排列。
@@ -408,6 +419,9 @@ def do_levels(out_list):
     src, names = PLOT_SET
     for (name, units), part in zip(names, split_row(remove_bg(load(SRC / src)), len(names))):
         save(fit_width(part, units), f"buildings/{name}.png", out_list)
+    src, names = ICON_ROW
+    for (name, units), part in zip(names, split_row(remove_bg(load(SRC / src)), len(names))):
+        save(fit_width(part, units), f"icons/{name}.png", out_list)
     src, names = FX_SET
     for (name, units), part in zip(names, split_row(remove_bg(load(SRC / src)), len(names))):
         save(fit_width(_main_only(part), units), f"icons/{name}.png", out_list)
