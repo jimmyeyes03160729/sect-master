@@ -1,0 +1,20 @@
+{
+  "_說明": "第 1 階段的小事件。log_chance=發生時寫進日誌的機率；lines=隨機挑一句的翻譯 key。之後的大型事件系統會擴充這個檔案。",
+  "on_activity": {
+    "slack":          { "log_chance": 0.45, "lines": ["LOG_SLACK_1", "LOG_SLACK_2", "LOG_SLACK_3", "LOG_SLACK_4", "LOG_SLACK_5"] },
+    "sleep":          { "log_chance": 0.40, "lines": ["LOG_SLEEP_1", "LOG_SLEEP_2", "LOG_SLEEP_3", "LOG_SLEEP_4"] },
+    "self_cultivate": { "log_chance": 0.30, "lines": ["LOG_SELF_CULT_1", "LOG_SELF_CULT_2", "LOG_SELF_CULT_3"] },
+    "gossip":         { "log_chance": 0.35, "lines": ["LOG_GOSSIP_1", "LOG_GOSSIP_2", "LOG_GOSSIP_3", "LOG_GOSSIP_4"] },
+    "wander":         { "log_chance": 1.0,  "lines": ["LOG_WANDER_LEAVE_1", "LOG_WANDER_LEAVE_2"] }
+  },
+  "caught_lines": ["LOG_CAUGHT_1", "LOG_CAUGHT_2", "LOG_CAUGHT_3"],
+  "watch_lines": ["LOG_WATCH_1", "LOG_WATCH_2"],
+  "wander_outcomes": [
+    { "weight": 30, "key": "LOG_WANDER_NOTHING", "effects": {} },
+    { "weight": 20, "key": "LOG_WANDER_HERBS", "effects": { "herb": 6 } },
+    { "weight": 15, "key": "LOG_WANDER_STONES", "effects": { "stones": 12 } },
+    { "weight": 12, "key": "LOG_WANDER_ENLIGHTEN", "effects": { "cultivation": 25 } },
+    { "weight": 15, "key": "LOG_WANDER_INJURED", "effects": { "injured": 4, "mood": -10 } },
+    { "weight": 8,  "key": "LOG_WANDER_SCAMMED", "effects": { "stones": -8, "mood": -5 } }
+  ]
+}

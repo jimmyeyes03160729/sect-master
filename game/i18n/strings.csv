@@ -1,0 +1,108 @@
+keys,zh_TW,zh_CN,en
+UI_STONES,靈石 {n},灵石 {n},Stones {n}
+UI_DATE,第{y}年{m}月{d}日,第{y}年{m}月{d}日,Y{y} M{m} D{d}
+UI_SECT_ALIGN,宗門：{a},宗门：{a},Sect: {a}
+ALIGN_RIGHTEOUS,偏正,偏正,Righteous
+ALIGN_NEUTRAL,中立,中立,Neutral
+ALIGN_DEMONIC,偏魔,偏魔,Demonic
+UI_PAUSE,停,停,II
+UI_TAB_DISCIPLES,弟子,弟子,Disciples
+UI_TAB_LOG,日誌,日志,Log
+UI_CLOSE,關閉,关闭,Close
+UI_WATCH,盯著他,盯著他,Watch
+UI_WATCHING,盯梢中（{n}天）,盯梢中（{n}天）,Watching ({n}d)
+UI_JOB,職司,职司,Job
+UI_NO_JOB,無,无,None
+UI_DOING,正在：{a},正在：{a},Doing: {a}
+UI_MOOD,心情,心情,Mood
+UI_LOYALTY,忠誠,忠诚,Loyalty
+UI_ROOT,靈根,灵根,Root
+UI_COMP,悟性,悟性,Insight
+UI_ALIGN,正魔,正魔,Alignment
+UI_TRAITS,個性,个性,Traits
+UI_REALM_QI,練氣{n}層,练气{n}层,Qi Refining {n}
+UI_REALM_FOUNDATION,築基,筑基,Foundation
+UI_CULT,修為 {c}/{t},修为 {c}/{t},Cultivation {c}/{t}
+UI_AWAY,下山中,下山中,Away
+UI_INJURED,養傷中（{n}天）,养伤中（{n}天）,Injured ({n}d)
+UI_OVERLORD,上級：{s},上级：{s},Overlord: {s}
+UI_MONTH_TOAST,月結：收入 {income}／支出 {cost}／剩 {stones},月结：收入 {income}／支出 {cost}／剩 {stones},Month: +{income} / -{cost} / {stones} left
+UI_UNPAID,靈石不夠，欠薪了！,灵石不够，欠薪了！,"Out of stones, wages unpaid!"
+UI_TAP_HINT,點弟子可指派職司，或盯著他幹活,点弟子可指派职司，或盯著他干活,Tap a disciple to assign a job or watch them
+JOB_ALCHEMIST,煉丹師,炼丹师,Alchemist
+JOB_FARMER,靈農,灵农,Herb Farmer
+JOB_GUARD,護衛,护卫,Guard
+JOB_CHORES,雜役,杂役,Chores
+JOB_CULTIVATE,閉關修煉,闭关修炼,Seclusion
+ACT_WORK,幹活,干活,Working
+ACT_SHORT_WORK,幹活,干活,Work
+ACT_SLACK,去池塘摸魚,去池塘摸鱼,Fishing at the pond
+ACT_SHORT_SLACK,摸魚,摸鱼,Fishing
+ACT_SLEEP,躲在後山睡覺,躲在后山睡觉,Napping on the back hill
+ACT_SHORT_SLEEP,Zzz,Zzz,Zzz
+ACT_SELF_CULTIVATE,偷偷修煉,偷偷修炼,Secretly cultivating
+ACT_SHORT_SELF_CULTIVATE,偷練,偷练,Training
+ACT_GOSSIP,在廣場聊八卦,在广场聊八卦,Gossiping in the plaza
+ACT_SHORT_GOSSIP,八卦,八卦,Gossip
+ACT_WANDER,偷偷下山,偷偷下山,Sneaked down the mountain
+ACT_SHORT_WANDER,下山,下山,Away
+ACT_REST,養傷,养伤,Recovering
+ACT_SHORT_REST,養傷,养伤,Rest
+LOC_HALL,大殿,大殿,Main Hall
+LOC_MEDITATION,靜室,静室,Meditation Room
+LOC_ALCHEMY,煉丹房,炼丹房,Alchemy Room
+LOC_DORM,弟子房,弟子房,Dormitory
+LOC_PLAZA,廣場,广场,Plaza
+LOC_FIELD,靈田,灵田,Herb Field
+LOC_POND,池塘,池塘,Pond
+LOC_BACKHILL,後山,后山,Back Hill
+LOC_GATE,山門,山门,Gate
+LOC_AWAY,山下,山下,Downhill
+PRODUCT_PILL,丹藥,丹药,Pills
+PRODUCT_HERB,靈藥,灵药,Herbs
+PRODUCT_LABOR,雜役工錢,杂役工钱,Odd jobs
+TRAIT_DILIGENT,勤奮,勤奋,Diligent
+TRAIT_LAZY,懶散,懒散,Lazy
+TRAIT_GREEDY,貪財,贪财,Greedy
+TRAIT_AMBITIOUS,野心勃勃,野心勃勃,Ambitious
+TRAIT_TIMID,膽小,胆小,Timid
+TRAIT_SOCIABLE,愛聊天,爱聊天,Chatty
+TRAIT_BRAWLER,好鬥,好斗,Brawler
+TRAIT_LOYAL,忠心,忠心,Loyal
+LOG_START,你在此地開宗立派。上級宗門{overlord}每月要收 {tribute} 靈石。,你在此地开宗立派。上级宗门{overlord}每月要收 {tribute} 灵石。,
+LOG_ASSIGN,掌門指派{name}擔任{job}。,掌门指派{name}担任{job}。,
+LOG_SLACK_1,{name}本該當{job}，卻在池塘邊摸魚，還真的摸到一條魚。,{name}本该当{job}，却在池塘边摸鱼，还真的摸到一条鱼。,
+LOG_SLACK_2,{name}蹲在池塘邊研究魚怎麼修煉，宣稱這也是悟道。,{name}蹲在池塘边研究鱼怎么修炼，宣称这也是悟道。,
+LOG_SLACK_3,{name}在池塘邊釣魚，釣上一隻破靴子，看起來很滿意。,{name}在池塘边钓鱼，钓上一只破靴子，看起来很满意。,
+LOG_SLACK_4,{name}說要去池塘「觀水悟道」，一坐就是一整天。,{name}说要去池塘「观水悟道」，一坐就是一整天。,
+LOG_SLACK_5,{name}跟池塘裡的烏龜比賽發呆，平手。,{name}跟池塘里的乌龟比赛发呆，平手。,
+LOG_SLEEP_1,{name}在後山樹下睡得很香，口水流到衣襟上。,{name}在后山树下睡得很香，口水流到衣襟上。,
+LOG_SLEEP_2,{name}聲稱在後山「閉關」，其實是在打呼。,{name}声称在后山「闭关」，其实是在打呼。,
+LOG_SLEEP_3,{name}睡到太陽下山，醒來說夢裡突破了。,{name}睡到太阳下山，醒来说梦里突破了。,
+LOG_SLEEP_4,{name}在後山用落葉蓋住自己，以為沒人找得到。,{name}在后山用落叶盖住自己，以为没人找得到。,
+LOG_SELF_CULT_1,{name}丟下{job}的工作，跑去靜室偷偷修煉。,{name}丢下{job}的工作，跑去静室偷偷修炼。,
+LOG_SELF_CULT_2,{name}覺得自己快突破了，誰叫都不出來。,{name}觉得自己快突破了，谁叫都不出来。,
+LOG_SELF_CULT_3,{name}在靜室打坐，嘴裡唸著以後要當掌門。,{name}在静室打坐，嘴里念著以后要当掌门。,
+LOG_GOSSIP_1,{name}和{other}在廣場聊上級宗門少主的八卦，聊了一下午。,{name}和{other}在广场聊上级宗门少主的八卦，聊了一下午。,
+LOG_GOSSIP_2,{name}跟{other}說掌門其實怕黑，{other}笑到岔氣。,{name}跟{other}说掌门其实怕黑，{other}笑到岔气。,
+LOG_GOSSIP_3,{name}在廣場向{other}吹噓昨天打贏了一頭妖獸。,{name}在广场向{other}吹嘘昨天打赢了一头妖兽。,
+LOG_GOSSIP_4,{name}和{other}爭論池塘的魚到底有沒有靈根。,{name}和{other}争论池塘的鱼到底有没有灵根。,
+LOG_WANDER_LEAVE_1,{name}說要下山買點東西，人就不見了。,{name}说要下山买点东西，人就不见了。,
+LOG_WANDER_LEAVE_2,{name}翻過山門，偷偷溜下山了。,{name}翻过山门，偷偷溜下山了。,
+LOG_WANDER_NOTHING,{name}下山晃了幾天回來，什麼也沒帶，只帶回一身灰。,{name}下山晃了几天回来，什么也没带，只带回一身灰。,
+LOG_WANDER_HERBS,{name}在山下路邊撿到一堆靈藥，扛回宗門。,{name}在山下路边捡到一堆灵药，扛回宗门。,
+LOG_WANDER_STONES,{name}下山幫人抓貓，賺了 {amount} 塊靈石回來。,{name}下山帮人抓猫，赚了 {amount} 块灵石回来。,
+LOG_WANDER_ENLIGHTEN,{name}在山下看瀑布看到入神，忽有所悟，修為大進。,{name}在山下看瀑布看到入神，忽有所悟，修为大进。,
+LOG_WANDER_INJURED,{name}下山跟人打架輸了，鼻青臉腫地爬回來。,{name}下山跟人打架输了，鼻青脸肿地爬回来。,
+LOG_WANDER_SCAMMED,{name}在山下被騙買了一本《一天築基》，花掉宗門 {amount} 塊靈石。,{name}在山下被骗买了一本《一天筑基》，花掉宗门 {amount} 块灵石。,
+LOG_CAUGHT_1,{name}被掌門盯著還是跑去{act}，臉皮比護山大陣還厚。,{name}被掌门盯著还是跑去{act}，脸皮比护山大阵还厚。,
+LOG_CAUGHT_2,掌門才一轉身，{name}就溜去{act}了。,掌门才一转身，{name}就溜去{act}了。,
+LOG_CAUGHT_3,{name}嘴上說「弟子在幹活」，人卻在{act}。,{name}嘴上说「弟子在干活」，人却在{act}。,
+LOG_WATCH_1,掌門盯上了{name}，{name}突然變得非常勤快。,掌门盯上了{name}，{name}突然变得非常勤快。,
+LOG_WATCH_2,{name}發現掌門在看，立刻假裝很忙。,{name}发现掌门在看，立刻假装很忙。,
+LOG_BREAK_OK,{name}突破成功，晉升{realm}！,{name}突破成功，晋升{realm}！,
+LOG_BREAK_FAIL,{name}衝擊瓶頸失敗，吐了一口血，要躺幾天。,{name}冲击瓶颈失败，吐了一口血，要躺几天。,
+LOG_MONTH,{y}年{m}月月結：收入 {income}，月俸 -{salary}，向{overlord}納貢 -{tribute}，剩 {stones} 靈石。,{y}年{m}月月结：收入 {income}，月俸 -{salary}，向{overlord}纳贡 -{tribute}，剩 {stones} 灵石。,
+LOG_MONTH_SLACKER,本月摸魚王：{name}（摸魚 {n} 天）。,本月摸鱼王：{name}（摸鱼 {n} 天）。,
+LOG_MONTH_WORKER,本月勞模：{name}（幹活 {n} 天）。,本月劳模：{name}（干活 {n} 天）。,
+LOG_UNPAID,靈石不夠，弟子們領不到月俸，開始碎碎念。,灵石不够，弟子们领不到月俸，开始碎碎念。,

@@ -1,0 +1,40 @@
+; Engine configuration file.
+; 摸魚掌門人 — 第 1 階段核心原型
+
+config_version=5
+
+[application]
+
+config/name="摸魚掌門人"
+config/description="手機豎屏修仙宗門經營遊戲（第 1 階段核心原型）"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=360
+window/size/viewport_height=640
+window/size/window_width_override=405
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[gui]
+
+theme/custom_font="res://assets/fonts/cubic_11.ttf"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/strings.zh_TW.translation", "res://i18n/strings.zh_CN.translation", "res://i18n/strings.en.translation")
+locale/fallback="zh_TW"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0

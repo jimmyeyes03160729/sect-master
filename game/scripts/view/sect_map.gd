@@ -1,0 +1,178 @@
+class_name SectMap
+extends Node2D
+## 宗門俯視地圖（表現層）。地形與建築位置全部來自 data/map.json。
+## 座標單位：格子 (cell, 16×16)；本節點以 2~3 倍縮放顯示。
+
+const T := 16
+
+var map: Dictionary
+var cols: int
+var rows: int
+var astar := AStarGrid2D.new()
+var _tree_cells: Dictionary = {}
+var _path_cells: Dictionary = {}
+var _water_frame: int = 0
+var _water_timer: float = 0.0
+
+
+func setup(map_data: Dictionary) -> void:
+	map = map_data
+	cols = int(map.width)
+	rows = int(map.height)
+	for c in map.trees:
+		_tree_cells[Vector2i(c[0], c[1])] = true
+	for c in map.paths:
+		_path_cells[Vector2i(c[0], c[1])] = true
+	_build_astar()
+	queue_redraw()
+
+
+func map_size_px() -> Vector2:
+	return Vector2(cols * T, rows * T)
+
+
+func _process(delta: float) -> void:
+	_water_timer += delta
+	if _water_timer > 0.6:
+		_water_timer = 0.0
+		_water_frame = 1 - _water_frame
+		queue_redraw()
+
+
+# ───────────────────────── 尋路 ─────────────────────────
+
+func _build_astar() -> void:
+	astar.region = Rect2i(0, 0, cols, rows)
+	astar.cell_size = Vector2(T, T)
+	astar.offset = Vector2(T / 2.0, T / 2.0)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	astar.update()
+	for cell in _tree_cells:
+		astar.set_point_solid(cell, true)
+	for loc_id in map.locations:
+		var loc: Dictionary = map.locations[loc_id]
+		if not loc.get("solid", false):
+			continue
+		var r := _rect_of(loc.rect)
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				astar.set_point_solid(Vector2i(x, y), true)
+
+
+func find_path(from_cell: Vector2i, to_cell: Vector2i) -> PackedVector2Array:
+	from_cell = from_cell.clamp(Vector2i.ZERO, Vector2i(cols - 1, rows - 1))
+	to_cell = to_cell.clamp(Vector2i.ZERO, Vector2i(cols - 1, rows - 1))
+	if astar.is_point_solid(from_cell) or astar.is_point_solid(to_cell):
+		return PackedVector2Array([cell_center(to_cell)])
+	var path := astar.get_point_path(from_cell, to_cell)
+	if path.is_empty():
+		return PackedVector2Array([cell_center(to_cell)])
+	return path
+
+
+func cell_center(cell: Vector2i) -> Vector2:
+	return Vector2(cell.x * T + T / 2.0, cell.y * T + T / 2.0)
+
+
+func cell_at(px: Vector2) -> Vector2i:
+	return Vector2i(int(floor(px.x / T)), int(floor(px.y / T)))
+
+
+## 在某地點的站位範圍內挑一格；盡量避開已經有人的格子。
+func pick_stand_cell(loc_id: String, rng: RandomNumberGenerator, taken: Dictionary) -> Vector2i:
+	var loc: Dictionary = map.locations.get(loc_id, map.locations.plaza)
+	var r := _rect_of(loc.stand)
+	var cells: Array[Vector2i] = []
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			cells.append(Vector2i(x, y))
+	cells.shuffle()
+	for c in cells:
+		if not taken.has(c):
+			return c
+	return cells[rng.randi_range(0, cells.size() - 1)]
+
+
+func location_label_pos(loc_id: String) -> Vector2:
+	var r := _rect_of(map.locations[loc_id].rect)
+	return Vector2((r.position.x + r.size.x / 2.0) * T, r.position.y * T)
+
+
+func _rect_of(a: Array) -> Rect2i:
+	return Rect2i(int(a[0]), int(a[1]), int(a[2]), int(a[3]))
+
+
+# ───────────────────────── 繪製 ─────────────────────────
+
+func _draw() -> void:
+	if map.is_empty():
+		return
+	# 1) 地面
+	for y in rows:
+		for x in cols:
+			var cell := Vector2i(x, y)
+			var key := "grass_%d" % (absi(hash(cell)) % 3)
+			if _path_cells.has(cell):
+				key = "path"
+			draw_texture(PixelArt.tex(key), Vector2(x * T, y * T))
+	# 2) 地點
+	for loc_id in map.locations:
+		var loc: Dictionary = map.locations[loc_id]
+		var r := _rect_of(loc.rect)
+		match String(loc.kind):
+			"plaza":
+				_fill_tiles(r, "plaza")
+			"field":
+				_fill_tiles(r, "field")
+			"water":
+				_fill_tiles(r, "water_%d" % _water_frame)
+				draw_rect(Rect2(r.position * T, r.size * T), Color("#2c5f8a"), false, 1.0)
+			"grove":
+				for y in range(r.position.y, r.end.y):
+					for x in range(r.position.x, r.end.x):
+						if y == r.end.y - 1:
+							draw_texture(PixelArt.tex("bush"), Vector2(x * T, y * T))
+			"building":
+				_draw_building(r, Color(loc.roof), Color(loc.wall))
+			"gate":
+				_draw_gate(r, Color(loc.roof), Color(loc.wall))
+	# 3) 樹（畫在最上層，看起來比較立體）
+	for cell in _tree_cells:
+		draw_texture(PixelArt.tex("tree"), Vector2(cell.x * T, cell.y * T))
+
+
+func _fill_tiles(r: Rect2i, key: String) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			draw_texture(PixelArt.tex(key), Vector2(x * T, y * T))
+
+
+func _draw_building(r: Rect2i, roof: Color, wall: Color) -> void:
+	var p := Vector2(r.position * T)
+	var s := Vector2(r.size * T)
+	var roof_h := maxf(6.0, s.y * 0.45)
+	# 牆
+	draw_rect(Rect2(p + Vector2(1, roof_h - 2), Vector2(s.x - 2, s.y - roof_h + 2)), wall)
+	draw_rect(Rect2(p + Vector2(1, s.y - 2), Vector2(s.x - 2, 2)), wall.darkened(0.35))
+	# 柱子
+	for i in range(int(r.size.x) + 1):
+		var x := clampf(p.x + i * T - 1.0, p.x + 1.0, p.x + s.x - 3.0)
+		draw_rect(Rect2(Vector2(x, p.y + roof_h), Vector2(2, s.y - roof_h - 2)), Color("#7a3b2a"))
+	# 門
+	var door_w := 6.0
+	draw_rect(Rect2(Vector2(p.x + s.x / 2.0 - door_w / 2.0, p.y + s.y - 9.0), Vector2(door_w, 7.0)), Color("#3a2618"))
+	# 屋頂（翹角）
+	draw_rect(Rect2(p + Vector2(-1, 2), Vector2(s.x + 2, roof_h - 2)), roof)
+	draw_rect(Rect2(p + Vector2(-2, roof_h - 2), Vector2(s.x + 4, 2)), roof.darkened(0.3))
+	draw_rect(Rect2(p + Vector2(2, 0), Vector2(s.x - 4, 3)), roof.lightened(0.15))
+	draw_rect(Rect2(p + Vector2(-3, roof_h - 4), Vector2(2, 2)), roof.darkened(0.3))
+	draw_rect(Rect2(p + Vector2(s.x + 1, roof_h - 4), Vector2(2, 2)), roof.darkened(0.3))
+
+
+func _draw_gate(r: Rect2i, roof: Color, pillar: Color) -> void:
+	var p := Vector2(r.position * T)
+	var s := Vector2(r.size * T)
+	draw_rect(Rect2(p + Vector2(3, 4), Vector2(3, s.y - 4)), pillar)
+	draw_rect(Rect2(p + Vector2(s.x - 6, 4), Vector2(3, s.y - 4)), pillar)
+	draw_rect(Rect2(p + Vector2(0, 1), Vector2(s.x, 4)), roof)
+	draw_rect(Rect2(p + Vector2(-1, 4), Vector2(s.x + 2, 1)), roof.darkened(0.3))

@@ -1,0 +1,10 @@
+{
+  "diligent":  { "name_key": "TRAIT_DILIGENT",  "modifiers": { "work": 22, "slack": -10, "sleep": -8 }, "work_mult": 1.2 },
+  "lazy":      { "name_key": "TRAIT_LAZY",      "modifiers": { "work": -14, "slack": 22, "sleep": 25 }, "work_mult": 0.8 },
+  "greedy":    { "name_key": "TRAIT_GREEDY",    "modifiers": { "wander": 9, "work": 4 }, "work_mult": 1.0 },
+  "ambitious": { "name_key": "TRAIT_AMBITIOUS", "modifiers": { "self_cultivate": 22, "work": -4 }, "work_mult": 1.0 },
+  "timid":     { "name_key": "TRAIT_TIMID",     "modifiers": { "wander": -12, "work": 6 }, "work_mult": 1.0 },
+  "sociable":  { "name_key": "TRAIT_SOCIABLE",  "modifiers": { "gossip": 22, "work": -4 }, "work_mult": 1.0 },
+  "brawler":   { "name_key": "TRAIT_BRAWLER",   "modifiers": { "wander": 10, "gossip": 5 }, "work_mult": 1.0 },
+  "loyal":     { "name_key": "TRAIT_LOYAL",     "modifiers": { "work": 10, "wander": -5 }, "work_mult": 1.1 }
+}

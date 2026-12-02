@@ -10,9 +10,29 @@
 
 ## 目前進度
 
-- 階段：**第 1 階段「核心原型」尚未開工**
+- 階段：**第 1 階段「核心原型」— 第一版可跑，等使用者實測**
 - 第 1 階段範圍：宗門地圖與建築、5 名弟子 AI 走動、即時時間與月結算、指派與偷懶
 - 過關條件：弟子自己行動，而且看起來好笑
+- 已完成：宗門地圖（佔位像素圖）、5 名弟子效用 AI（幹活／摸魚／睡覺／偷練／八卦／下山）、尋路走動、月結與納貢、指派職司、「盯著他」、日誌、時間暫停與 1/2/4 倍速
+- 還沒做：手機實機測試、Web 匯出進度頁、存檔、正式美術素材
+
+## 怎麼跑
+
+- 用 Godot 4.3 以上打開 `game/project.godot`，按 F5。
+- 無畫面模擬測試（改了平衡數值一定要跑）：
+  `godot --headless --path game --script res://tests/sim_smoke.gd`，最後要印出 PASS。
+  第一次跑之前先 `godot --headless --path game --import` 匯入資源。
+- 截圖檢查（需要顯示環境，Linux 可用 xvfb-run）：
+  `godot --path game --rendering-driver opengl3 --resolution 360x640 --script res://tests/screenshot.gd -- <輸出資料夾>`
+
+## 程式架構
+
+- `game/scripts/sim/`：模擬層（`SectSim`、`Disciple`），不碰任何畫面節點，只回傳事件與翻譯 key。
+- `game/scripts/view/`：表現層（`main.gd` 主畫面、`SectMap` 地圖與尋路、`DiscipleSprite` 小人、`PixelArt` 佔位像素圖）。
+- `game/scripts/core/game_data.gd`：讀 `game/data/*.json`。
+- 平衡數值全部在 `game/data/`：`activities.json`（弟子 AI 打分）、`traits.json`（個性）、`jobs.json`（職司產出）、`economy.json`（價格、月俸、納貢、AI 參數）、`events.json`（日誌文案與下山結果）、`map.json`（宗門地圖）。
+- 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key，不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
+- 字型：`game/assets/fonts/cubic_11.ttf`（俐方體11號，像素中文字型，免費可商用，授權見同資料夾）。
 
 ## 不可違反的已定決策
 
@@ -33,16 +53,21 @@
 - 先做能在手機上實測的 MVP，再擴充功能。
 - 開工前先看「變更紀錄」最後幾行，避免覆蓋其他 AI 尚未完成的工作。
 
-## 資料夾結構（規劃）
+## 資料夾結構
 
 ```
 sect-master/
 ├─ AGENTS.md / CLAUDE.md / GEMINI.md   AI 協作說明（內容相同）
 ├─ docs/GDD.md                          企劃書
-├─ game/                                Godot 專案（第 1 階段建立）
-└─ data/                                事件、功法、姓名、翻譯表等資料檔
+└─ game/                                Godot 專案
+   ├─ data/                             平衡數值與事件資料（JSON）
+   ├─ i18n/                             翻譯表
+   ├─ scripts/sim|view|core/            模擬層／表現層／共用
+   ├─ scenes/                           場景
+   └─ tests/                            無畫面測試與截圖腳本
 ```
 
 ## 變更紀錄
 
 - 2026-12-02 Claude：建立資料夾，放入企劃書 v0.1 與本說明。
+- 2026-12-02 Claude：第 1 階段核心原型第一版（Godot 4.3）。資料檔改放在 `game/data/`（Godot 只能讀專案資料夾內的檔案）。原型的 1 倍速暫定 1 天 = 3 秒（`main.gd` 的 `DAY_SECONDS`），讓弟子走得到目的地；企劃書原本建議 1 天 ≈ 1 秒，實測後再定。

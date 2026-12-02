@@ -1,0 +1,47 @@
+{
+  "alchemist": {
+    "name_key": "JOB_ALCHEMIST",
+    "location": "alchemy",
+    "product": "pill",
+    "daily_output": 0.4,
+    "cultivation": 0.3,
+    "mood": -0.9,
+    "robe": "#c0392b"
+  },
+  "farmer": {
+    "name_key": "JOB_FARMER",
+    "location": "field",
+    "product": "herb",
+    "daily_output": 0.8,
+    "cultivation": 0.2,
+    "mood": -0.8,
+    "robe": "#4e8f3a"
+  },
+  "guard": {
+    "name_key": "JOB_GUARD",
+    "location": "gate",
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 0.5,
+    "mood": -0.7,
+    "robe": "#5d6d7e"
+  },
+  "chores": {
+    "name_key": "JOB_CHORES",
+    "location": "plaza",
+    "product": "labor",
+    "daily_output": 0.5,
+    "cultivation": 0.1,
+    "mood": -1.0,
+    "robe": "#a0835a"
+  },
+  "cultivate": {
+    "name_key": "JOB_CULTIVATE",
+    "location": "meditation",
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 2.0,
+    "mood": -0.5,
+    "robe": "#3d5a98"
+  }
+}

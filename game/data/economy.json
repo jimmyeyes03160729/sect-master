@@ -1,0 +1,36 @@
+{
+  "days_per_month": 30,
+  "start_stones": 120,
+  "salary_per_disciple": 4,
+  "tribute": 30,
+  "products": {
+    "pill": {
+      "name_key": "PRODUCT_PILL",
+      "price": 3
+    },
+    "herb": {
+      "name_key": "PRODUCT_HERB",
+      "price": 1
+    },
+    "labor": {
+      "name_key": "PRODUCT_LABOR",
+      "price": 1
+    }
+  },
+  "unpaid_mood_penalty": 12,
+  "unpaid_loyalty_penalty": 6,
+  "cultivation": {
+    "threshold_per_realm": 60,
+    "max_qi_layer": 9,
+    "fail_keep_ratio": 0.7,
+    "fail_injured_days": 3
+  },
+  "watch": {
+    "days": 3,
+    "mood_cost": 3
+  },
+  "ai": {
+    "mood_pivot": 65,
+    "noise": 22
+  }
+}
