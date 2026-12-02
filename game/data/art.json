@@ -14,106 +14,52 @@
     "res://assets/art/hand/tiles/grass_3.png"
    ]
   },
-  "path_v_top": {
-   "sheet": "res://assets/art/hand/tiles/path_v.png"
+  "path_n": {
+   "sheet": "res://assets/art/hand/tiles/path_n.png"
   },
-  "path_v_mid": {
-   "sheet": "res://assets/art/hand/tiles/path_v.png"
+  "path_e": {
+   "sheet": "res://assets/art/hand/tiles/path_e.png"
   },
-  "path_v_bottom": {
-   "sheet": "res://assets/art/hand/tiles/path_v.png"
+  "path_ne": {
+   "sheet": "res://assets/art/hand/tiles/path_ne.png"
   },
-  "path_h_left": {
-   "sheet": "res://assets/art/hand/tiles/path_h.png"
+  "path_s": {
+   "sheet": "res://assets/art/hand/tiles/path_s.png"
   },
-  "path_h_mid": {
-   "sheet": "res://assets/art/hand/tiles/path_h.png"
+  "path_ns": {
+   "sheet": "res://assets/art/hand/tiles/path_ns.png"
   },
-  "path_h_right": {
-   "sheet": "res://assets/art/hand/tiles/path_h.png"
+  "path_es": {
+   "sheet": "res://assets/art/hand/tiles/path_es.png"
+  },
+  "path_nes": {
+   "sheet": "res://assets/art/hand/tiles/path_nes.png"
+  },
+  "path_w": {
+   "sheet": "res://assets/art/hand/tiles/path_w.png"
+  },
+  "path_nw": {
+   "sheet": "res://assets/art/hand/tiles/path_nw.png"
+  },
+  "path_ew": {
+   "sheet": "res://assets/art/hand/tiles/path_ew.png"
+  },
+  "path_new": {
+   "sheet": "res://assets/art/hand/tiles/path_new.png"
+  },
+  "path_sw": {
+   "sheet": "res://assets/art/hand/tiles/path_sw.png"
+  },
+  "path_nsw": {
+   "sheet": "res://assets/art/hand/tiles/path_nsw.png"
+  },
+  "path_esw": {
+   "sheet": "res://assets/art/hand/tiles/path_esw.png"
+  },
+  "path_nesw": {
+   "sheet": "res://assets/art/hand/tiles/path_nesw.png"
   },
   "path_single": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_tl": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_t": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_tr": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_l": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_c": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_r": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_bl": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_b": {
-   "sheet": "res://assets/art/hand/tiles/plaza.png",
-   "rect": [
-    0,
-    0,
-    64,
-    64
-   ]
-  },
-  "path_br": {
    "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
     0,
@@ -303,6 +249,63 @@
    "idle_row": 0,
    "sit_row": 4,
    "sleep_row": 5
+  },
+  "disciple_bun": {
+   "sheet": "res://assets/art/hand/chars/disciple_bun.png",
+   "cell": 96,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
+  },
+  "disciple_twinbun": {
+   "sheet": "res://assets/art/hand/chars/disciple_twinbun.png",
+   "cell": 96,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
+  },
+  "disciple_ponytail": {
+   "sheet": "res://assets/art/hand/chars/disciple_ponytail.png",
+   "cell": 96,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
   }
  },
  "job_skins": {
@@ -310,7 +313,9 @@
   "cultivate": "disciple_inner"
  },
  "disciple_skins": [
-  "disciple_outer"
+  "disciple_bun",
+  "disciple_twinbun",
+  "disciple_ponytail"
  ],
  "master_skin": "sect_master"
 }

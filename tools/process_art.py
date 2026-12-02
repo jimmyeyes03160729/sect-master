@@ -51,11 +51,17 @@ CARDS = {
     "tiles/spirit_field_stages.webp": [("field_0", (48, 32)), ("field_1", (48, 32)), ("field_2", (48, 32))],
 }
 CHARS = {
+    "disciple_bun": "chars/disciple_bun.jpeg",
+    "disciple_twinbun": "chars/disciple_twinbun.jpeg",
+    "disciple_ponytail": "chars/disciple_ponytail.jpeg",
     "disciple_outer": "chars/disciple_outer.webp",
     "disciple_inner": "chars/disciple_inner.webp",
     "alchemist": "chars/alchemist.webp",
     "sect_master": "chars/sect_master.webp",
 }
+# 可無縫拼接的石板路：6 張依序是 橫、直、轉角(往右+往下)、T(左右+往下)、十字、盡頭(只往下)。
+# 其他方向用旋轉產生，輸出 tiles/path_<方向>.png，方向字母依 n e s w 排列。
+PATH_SET = ("tiles/stone_paths_seamless.jpeg", ["ew", "ns", "es", "esw", "nesw", "s"])
 CHAR_CELL = 24  # 角色格子大小（遊戲單位）→ 96×96 像素
 CHAR_HEIGHT = 22  # 站姿的身高（遊戲單位）
 
@@ -219,6 +225,49 @@ def do_tiles(out_list):
             save(card_inner(img, box, size), f"tiles/{name}.png", out_list)
 
 
+def _match_grass(tile: Image.Image) -> Image.Image:
+    """把石板路圖裡的草地調成跟草地地塊同一個顏色，拼起來才不會一塊一塊。"""
+    ref = OUT / "tiles" / "grass_0.png"
+    if not ref.exists():
+        return tile
+    g = np.array(Image.open(ref).convert("RGB")).reshape(-1, 3).astype(float)
+    target = np.median(g, axis=0)
+    a = np.array(tile).astype(float)
+    rgb = a[..., :3]
+    green = (rgb[..., 1] > rgb[..., 0] + 12) & (rgb[..., 1] > rgb[..., 2] + 12)
+    if green.sum() < 50:
+        return tile
+    cur = np.median(rgb[green], axis=0)
+    rgb[green] += target - cur
+    a[..., :3] = rgb
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def _rotate_dirs(dirs: str, quarter_turns_cw: int) -> str:
+    order = "nesw"
+    out = {order[(order.index(c) + quarter_turns_cw) % 4] for c in dirs}
+    return "".join(c for c in order if c in out)
+
+
+def do_paths(out_list):
+    src, names = PATH_SET
+    img = Image.open(SRC / src).convert("RGBA")
+    boxes = find_cards(np.array(img)[..., :3].astype(np.int16), len(names))
+    done = set()
+    for dirs, box in zip(names, boxes):
+        x0, y0, x1, y1 = box
+        pad = 3  # 去掉卡片邊緣的米白縫
+        base = img.crop((x0 + pad, y0 + pad, x1 - pad, y1 - pad)).resize((16 * PPU, 16 * PPU), Image.LANCZOS)
+        base = _match_grass(base)
+        for k in range(4):
+            d = _rotate_dirs(dirs, k)
+            if d in done:
+                continue
+            done.add(d)
+            # PIL 的 rotate 是逆時針，所以順時針 k 次 = 逆時針 -90k 度
+            save(base.rotate(-90 * k), f"tiles/path_{d}.png", out_list)
+
+
 def do_chars(out_list):
     cols, rows = 4, 6
     cell = CHAR_CELL * PPU
@@ -289,10 +338,10 @@ def preview(items):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", choices=["buildings", "props", "tiles", "chars", "ui"])
+    ap.add_argument("--only", choices=["buildings", "props", "tiles", "paths", "chars", "ui"])
     a = ap.parse_args()
     items = []
-    steps = {"buildings": do_buildings, "props": do_props, "tiles": do_tiles, "chars": do_chars, "ui": do_ui}
+    steps = {"buildings": do_buildings, "props": do_props, "tiles": do_tiles, "paths": do_paths, "chars": do_chars, "ui": do_ui}
     for key, fn in steps.items():
         if a.only in (None, key):
             print(f"▶ {key}")

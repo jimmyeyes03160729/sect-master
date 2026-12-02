@@ -151,23 +151,22 @@ func _draw() -> void:
 		_draw_prop_or("props", "tree", cell, "tree", absi(hash(cell)))
 
 
-## 小路自動拼接：依上下左右有沒有路，挑對應的路面圖。
+## 石板路自動拼接：依上下左右有沒有路（或廣場、山門），挑 path_<方向> 的圖，方向依 n e s w 排列。
 func _path_key(cell: Vector2i) -> String:
-	var n := _path_cells.has(cell + Vector2i.UP)
-	var s := _path_cells.has(cell + Vector2i.DOWN)
-	var w := _path_cells.has(cell + Vector2i.LEFT)
-	var e := _path_cells.has(cell + Vector2i.RIGHT)
-	if not (n or s or w or e):
-		return "path_single"
-	if not (w or e):
-		return "path_v_top" if not n else ("path_v_bottom" if not s else "path_v_mid")
-	if not (n or s):
-		return "path_h_left" if not w else ("path_h_right" if not e else "path_h_mid")
-	var row := "t" if not n else ("b" if not s else "")
-	var col := "l" if not w else ("r" if not e else "")
-	if row == "" and col == "":
-		return "path_c"
-	return "path_" + row + col
+	var dirs := ""
+	for pair in [["n", Vector2i.UP], ["e", Vector2i.RIGHT], ["s", Vector2i.DOWN], ["w", Vector2i.LEFT]]:
+		if _connects(cell + pair[1]):
+			dirs += pair[0]
+	return "path_" + (dirs if dirs != "" else "single")
+
+
+func _connects(cell: Vector2i) -> bool:
+	if _path_cells.has(cell):
+		return true
+	for loc_id in ["plaza", "gate"]:
+		if map.locations.has(loc_id) and _rect_of(map.locations[loc_id].rect).has_point(cell):
+			return true
+	return false
 
 
 ## 地塊：優先用 art.json 的正式素材，沒有就用程式畫的佔位圖。
