@@ -62,6 +62,25 @@
     - 兩滴淺藍冷汗
     目前遊戲用程式畫的替代品，交圖後在 `art.json` 登記 `fx` 群組的 `alert`、`stamp`、`sweat` 就會自動換上。
 
+### 第六批（建築四個等級，一棟建築一張圖）
+每張圖把同一棟建築的 4 個等級**由左到右橫排**：1 破爛 → 2 簡陋 → 3 像樣 → 4 豪華。四個等級的視角、地面佔地大小、中心點要一致（豪華可以比較高）。現有的建築圖當作第 3 級「像樣」的參考，一起丟給 Gemini。
+
+18. **議事大廳**：茅草頂破木屋、屋頂補丁 → 木造小廳 → 現在的紅柱大廳 → 金瓦玉階、懸匾額（匾額空白）、香爐祥雲。
+19. **弟子房**：漏風草棚、外面掛破衣服 → 木板通鋪房 → 青瓦宿舍 → 有小院子和燈籠的雅舍。
+20. **煉丹房**：石頭堆的破灶 → 有小丹爐的棚子 → 磚房加煙囪 → 大銅丹爐、飄靈煙的丹閣。
+21. **靜室**：樹下一塊蒲團 → 小茅亭 → 木造靜室 → 玉石台座、靈光環繞的閉關殿。
+22. **山門**：兩根歪木柱加一塊破木板 → 木牌坊 → 現在的紅色牌樓 → 石雕大牌樓、石獅子一對。
+23. **靈田**（正方形地塊，可拼接）：雜草荒地 → 小菜圃 → 整齊的靈田 → 發光的靈草田。
+24. **空地基與施工**（一張圖 2 個）：長雜草的空地基（四角有石樁）、施工中的竹鷹架加木料堆。
+
+**提示詞範例：**
+```
+Using the exact same cute 2D indie management game art style as the reference (smooth thick dark-brown rounded outlines, clean flat cel-shading, cozy warm muted palette), draw the SAME Chinese xianxia [BUILDING] at 4 upgrade levels, arranged left to right in one row with wide empty space between them:
+1) shabby and run-down ([SHABBY DETAILS]), 2) simple and modest, 3) decent (match the reference image), 4) luxurious ([LUXURY DETAILS]).
+All four in the same flat front-facing top-down 3/4 orthographic view, same ground footprint width, bottoms aligned on the same baseline. Plaques completely blank, strictly no text.
+Isolated on a clean flat warm cream (#F5F2EB) background with soft ground shadows. No characters, no text, no watermark.
+```
+
 ## 4. 可直接複製給 Gemini 的提示詞
 
 **角色表範例（建議附上外門弟子原圖作為參考）：**
