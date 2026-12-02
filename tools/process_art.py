@@ -42,6 +42,7 @@ PROPS = {
 SETS = {
     "props/trees_and_rocks.webp": [("pine", 26), ("bamboo", 22), ("cherry", 28), ("rock", 20)],
     "icons/status_icons.webp": [("st_slack", 12), ("st_sleep", 12), ("st_gossip", 12), ("st_self_cultivate", 12), ("st_wander", 12)],
+    "icons/dock_icons.jpeg": [("dock_disciples", 16), ("dock_log", 16)],
     "icons/resource_icons.webp": [("res_stone", 12), ("res_herb", 12), ("res_pill", 12), ("res_wood", 12), ("res_token", 12), ("res_incense", 12)],
 }
 # 地塊卡片：依「上到下、左到右」的順序命名；輸出 (寬, 高) 遊戲單位
@@ -54,6 +55,8 @@ CHARS = {
     "disciple_bun": "chars/disciple_bun.jpeg",
     "disciple_twinbun": "chars/disciple_twinbun.jpeg",
     "disciple_ponytail": "chars/disciple_ponytail.jpeg",
+    "alchemist_f": "chars/alchemist_f.jpeg",
+    "disciple_inner_f": "chars/disciple_inner_f.jpeg",
     "disciple_outer": "chars/disciple_outer.webp",
     "disciple_inner": "chars/disciple_inner.webp",
     "alchemist": "chars/alchemist.webp",

@@ -336,7 +336,7 @@ func _build_dock() -> void:
 	dock.offset_bottom = -10
 	dock.add_theme_constant_override("separation", 10)
 	add_child(dock)
-	var defs := [["UI_TAB_DISCIPLES", "btn_green", "st_gossip"], ["UI_TAB_LOG", "btn_yellow", "st_wander"]]
+	var defs := [["UI_TAB_DISCIPLES", "btn_green", "dock_disciples"], ["UI_TAB_LOG", "btn_yellow", "dock_log"]]
 	for i in defs.size():
 		var b := Button.new()
 		b.text = tr(defs[i][0])
@@ -348,7 +348,7 @@ func _build_dock() -> void:
 		if ic != null:
 			b.icon = ic.texture
 			b.expand_icon = false
-			b.add_theme_constant_override("icon_max_width", 26)
+			b.add_theme_constant_override("icon_max_width", 34)
 		b.pressed.connect(func() -> void: _set_tab(-1 if _tab == i else i))
 		dock.add_child(b)
 		_dock_buttons.append(b)

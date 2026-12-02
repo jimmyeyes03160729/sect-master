@@ -163,6 +163,12 @@
   },
   "res_incense": {
    "sheet": "res://assets/art/hand/icons/res_incense.png"
+  },
+  "dock_disciples": {
+   "sheet": "res://assets/art/hand/icons/dock_disciples.png"
+  },
+  "dock_log": {
+   "sheet": "res://assets/art/hand/icons/dock_log.png"
   }
  },
  "status_icons": {
@@ -306,11 +312,55 @@
    "idle_row": 0,
    "sit_row": 4,
    "sleep_row": 5
+  },
+  "alchemist_f": {
+   "sheet": "res://assets/art/hand/chars/alchemist_f.png",
+   "cell": 96,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
+  },
+  "disciple_inner_f": {
+   "sheet": "res://assets/art/hand/chars/disciple_inner_f.png",
+   "cell": 96,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
   }
  },
  "job_skins": {
-  "alchemist": "alchemist",
-  "cultivate": "disciple_inner"
+  "alchemist": [
+   "alchemist",
+   "alchemist_f"
+  ],
+  "cultivate": [
+   "disciple_inner",
+   "disciple_inner_f"
+  ]
  },
  "disciple_skins": [
   "disciple_bun",

@@ -89,11 +89,14 @@ static func character_frame(skin: String, dir: String, frame: int, pose: String)
 	return {"texture": tex, "size": Vector2(cell, cell) / ppu, "offset": Vector2.ZERO}
 
 
-## 依職司挑弟子外觀。
+## 依職司挑弟子外觀；同一職司有多款（例如男女）時依弟子編號輪流。
 static func skin_for_job(job: String, index: int) -> String:
 	var by_job: Dictionary = data().get("job_skins", {})
 	if by_job.has(job):
-		return by_job[job]
+		var v: Variant = by_job[job]
+		if v is Array:
+			return v[index % v.size()]
+		return v
 	var skins: Array = data().get("disciple_skins", [])
 	return "" if skins.is_empty() else skins[index % skins.size()]
 
