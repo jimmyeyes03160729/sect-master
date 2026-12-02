@@ -111,10 +111,8 @@ func _draw() -> void:
 	for y in rows:
 		for x in cols:
 			var cell := Vector2i(x, y)
-			var key := "grass_%d" % (absi(hash(cell)) % 3)
-			if _path_cells.has(cell):
-				key = "path"
-			draw_texture(PixelArt.tex(key), Vector2(x * T, y * T))
+			var v := absi(hash(cell))
+			_draw_tile("path" if _path_cells.has(cell) else "grass", v, Vector2(x * T, y * T))
 	# 2) 地點
 	for loc_id in map.locations:
 		var loc: Dictionary = map.locations[loc_id]
@@ -125,26 +123,62 @@ func _draw() -> void:
 			"field":
 				_fill_tiles(r, "field")
 			"water":
-				_fill_tiles(r, "water_%d" % _water_frame)
-				draw_rect(Rect2(r.position * T, r.size * T), Color("#2c5f8a"), false, 1.0)
+				_fill_tiles(r, "water", _water_frame)
+				if ArtLibrary.tile("water") == null:
+					draw_rect(Rect2(r.position * T, r.size * T), Color("#2c5f8a"), false, 1.0)
 			"grove":
-				for y in range(r.position.y, r.end.y):
-					for x in range(r.position.x, r.end.x):
-						if y == r.end.y - 1:
-							draw_texture(PixelArt.tex("bush"), Vector2(x * T, y * T))
-			"building":
-				_draw_building(r, Color(loc.roof), Color(loc.wall))
-			"gate":
-				_draw_gate(r, Color(loc.roof), Color(loc.wall))
+				for x in range(r.position.x, r.end.x):
+					_draw_prop_or("props", "bush", Vector2i(x, r.end.y - 1), "bush")
+			"building", "gate":
+				var art: Variant = ArtLibrary.prop("buildings", loc_id)
+				if art != null:
+					_draw_anchored(art, r)
+				elif loc.kind == "gate":
+					_draw_gate(r, Color(loc.roof), Color(loc.wall))
+				else:
+					_draw_building(r, Color(loc.roof), Color(loc.wall))
 	# 3) 樹（畫在最上層，看起來比較立體）
-	for cell in _tree_cells:
-		draw_texture(PixelArt.tex("tree"), Vector2(cell.x * T, cell.y * T))
+	var cells: Array = _tree_cells.keys()
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y)
+	for cell in cells:
+		_draw_prop_or("props", "tree", cell, "tree")
 
 
-func _fill_tiles(r: Rect2i, key: String) -> void:
+## 地塊：優先用 art.json 的正式素材，沒有就用程式畫的佔位圖。
+func _draw_tile(key: String, variant: int, pos: Vector2) -> void:
+	var tex := ArtLibrary.tile(key, variant)
+	if tex == null:
+		var fallback := key
+		if key == "grass":
+			fallback = "grass_%d" % (variant % 3)
+		elif key == "water":
+			fallback = "water_%d" % (variant % 2)
+		tex = PixelArt.tex(fallback)
+	draw_texture(tex, pos)
+
+
+## 大物件（樹、草叢）：底部中央對齊格子底部中央，可以比 16×16 大。
+func _draw_prop_or(group: String, key: String, cell: Vector2i, fallback: String) -> void:
+	var art: Variant = ArtLibrary.prop(group, key)
+	if art == null:
+		draw_texture(PixelArt.tex(fallback), Vector2(cell.x * T, cell.y * T))
+		return
+	var size: Vector2 = art.size
+	var pos: Vector2 = Vector2(cell.x * T + T / 2.0 - size.x / 2.0, (cell.y + 1) * T - size.y) + art.offset
+	draw_texture(art.texture, pos.floor())
+
+
+## 建築圖：底部中央對齊地點範圍的底部中央。
+func _draw_anchored(art: Dictionary, r: Rect2i) -> void:
+	var size: Vector2 = art.size
+	var pos: Vector2 = Vector2((r.position.x + r.size.x / 2.0) * T - size.x / 2.0, r.end.y * T - size.y) + art.offset
+	draw_texture(art.texture, pos.floor())
+
+
+func _fill_tiles(r: Rect2i, key: String, variant: int = 0) -> void:
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
-			draw_texture(PixelArt.tex(key), Vector2(x * T, y * T))
+			_draw_tile(key, variant, Vector2(x * T, y * T))
 
 
 func _draw_building(r: Rect2i, roof: Color, wall: Color) -> void:

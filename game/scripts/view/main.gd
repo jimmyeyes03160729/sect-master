@@ -97,6 +97,9 @@ func _spawn_sprites() -> void:
 		var s := DiscipleSprite.new()
 		s.disciple_id = d.id
 		s.robe = _robe_color(d)
+		var skins := ArtLibrary.skins()
+		if not skins.is_empty():
+			s.skin = skins[d.id % skins.size()]
 		var c := _map.pick_stand_cell(d.location, rng, taken)
 		taken[c] = true
 		s.cell = c

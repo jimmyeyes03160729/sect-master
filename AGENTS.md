@@ -34,6 +34,7 @@
 - `game/scripts/core/game_data.gd`：讀 `game/data/*.json`。
 - 平衡數值全部在 `game/data/`：`activities.json`（弟子 AI 打分）、`traits.json`（個性）、`jobs.json`（職司產出）、`economy.json`（價格、月俸、納貢、AI 參數）、`events.json`（日誌文案與下山結果）、`map.json`（宗門地圖）。
 - 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key，不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
+- 美術：正式素材登記在 `game/data/art.json`，由 `ArtLibrary` 讀取；沒登記的部分自動退回 `PixelArt` 程式佔位圖。規格見 `docs/ART_SPEC.md`，AI 生圖一律先用 `tools/pixelize.py` 轉成真像素圖（調色盤 `tools/palette.hex`）。
 - 字型：`game/assets/fonts/cubic_11.ttf`（俐方體11號，像素中文字型，免費可商用，授權見同資料夾）。
 
 ## 不可違反的已定決策
@@ -68,6 +69,8 @@ sect-master/
    ├─ scenes/                           場景
    └─ tests/                            無畫面測試與截圖腳本
 tools/publish_web.sh                    匯出並發佈網頁試玩版
+tools/pixelize.py, palette.hex          AI 生圖轉真像素圖、專案調色盤
+docs/ART_SPEC.md                        美術規格書（給 Gemini）
 build/                                  匯出暫存（不進 git）
 ```
 
@@ -76,3 +79,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-02 Claude：建立資料夾，放入企劃書 v0.1 與本說明。
 - 2026-12-02 Claude：第 1 階段核心原型第一版（Godot 4.3）。資料檔改放在 `game/data/`（Godot 只能讀專案資料夾內的檔案）。原型的 1 倍速暫定 1 天 = 3 秒（`main.gd` 的 `DAY_SECONDS`），讓弟子走得到目的地；企劃書原本建議 1 天 ≈ 1 秒，實測後再定。
 - 2026-12-02 Claude：加入 Web 匯出設定（`game/export_presets.cfg`）與 `tools/publish_web.sh`，網頁試玩版放在公開 repo `sect-master-web` 的 GitHub Pages。
+- 2026-12-02 Claude：加入美術素材系統（`data/art.json` + `ArtLibrary`，可逐張替換）、`tools/pixelize.py`、`docs/ART_SPEC.md`。美術方向：以 CC0 素材包 Ninja Adventure 為基底，修仙特有素材由 Gemini 生成。
