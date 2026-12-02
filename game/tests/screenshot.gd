@@ -11,6 +11,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_out_dir = args[0]
+	SaveGame.delete()  # 截圖一律從新開局開始
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 
@@ -40,6 +41,15 @@ func _process(_delta: float) -> bool:
 			_main._advance_day()
 	if _frames == 200:
 		_save("01_map.png")
+	if _frames == 300:
+		_main.sim.pending_card = {"id": "fish_spirit", "target": 1, "other": 2}
+		_main._show_event_card()
+	if _frames == 310:
+		_save("11_event_card.png")
+		_main._on_card_option(1)
+	if _frames == 320:
+		_save("12_event_result.png")
+		_main._close_event_card()
 	if _frames == 340:
 		_main._select_building("hall")
 	if _frames == 350:

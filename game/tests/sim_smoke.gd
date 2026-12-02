@@ -18,7 +18,7 @@ func _init() -> void:
 		if sim.disciples.size() != 5:
 			failures.append("run %d: 弟子數不是 5" % run)
 		for i in DAYS:
-			var events := sim.tick_day()
+			var events := _tick(sim)
 			for ev in events:
 				if ev.type == "log":
 					total_logs += 1
@@ -63,7 +63,7 @@ func _init() -> void:
 		sim.set_punishment(pun_ids[run % pun_ids.size()])
 		styles[sim.enforcer_style()] = styles.get(sim.enforcer_style(), 0) + 1
 		for i in DAYS:
-			for ev in sim.tick_day():
+			for ev in _tick(sim):
 				if ev.type == "fx" and ev.fx == "caught":
 					catches += 1
 					if sim.get_disciple(ev.target) == null:
@@ -91,7 +91,7 @@ func _init() -> void:
 		_prebuild(sim, 1)
 		sim.assign_job(run % 5, "chores")
 		for i in DAYS:
-			sim.tick_day()
+			_tick(sim)
 			for d in sim.disciples:
 				if d.id == run % 5:
 					continue
@@ -124,7 +124,7 @@ func _init() -> void:
 					if not c.is_empty() and sim.build_block_reason(loc) == "" and sim.stones >= int(c.stones) + reserve:
 						sim.start_build(loc)
 						break
-			for ev in sim.tick_day():
+			for ev in _tick(sim):
 				if ev.type == "log":
 					if not _csv_has(ev.key):
 						failures.append("缺翻譯 key：%s" % ev.key)
@@ -148,6 +148,36 @@ func _init() -> void:
 	if unpaid_months > RUNS * 2:
 		failures.append("新開局太常發不出薪水（%d 個月）" % unpaid_months)
 
+	# 存檔：跑半年存起來、讀回另一個 sim，兩邊再各跑半年，結果要一模一樣（含亂數）
+	var sa := SectSim.new(777)
+	sa.start_build("field")
+	for i in 180:
+		sa.tick_day()
+	var saved := sa.to_save()
+	var sb := SectSim.new(1)
+	if not sb.load_save(saved):
+		failures.append("存檔讀不回來")
+	else:
+		for i in 180:
+			sa.tick_day()
+			sb.tick_day()
+		var a_sum := "%d/%d/%d %d %s %s" % [sa.year, sa.month, sa.day, sa.stones, sa.levels, sa.disciples.map(func(d: Disciple) -> String: return "%s%.3f%s" % [d.name, d.mood, d.activity])]
+		var b_sum := "%d/%d/%d %d %s %s" % [sb.year, sb.month, sb.day, sb.stones, sb.levels, sb.disciples.map(func(d: Disciple) -> String: return "%s%.3f%s" % [d.name, d.mood, d.activity])]
+		if a_sum != b_sum:
+			failures.append("讀檔後結果跟沒存檔的不一樣：\n  %s\n  %s" % [a_sum, b_sum])
+		else:
+			print("── 存檔讀回後再跑半年，結果一致 ✓")
+
+	var all_ids: Array = GameData.entries(GameData.get_all().stories.events)
+	var never: Array = all_ids.filter(func(i: String) -> bool: return not card_count.has(i))
+	var total_cards := 0
+	for k in card_count:
+		total_cards += card_count[k]
+	print("── 事件卡：共出現 %d 次（%d 種／%d 種），沒出現過的：%s" % [total_cards, card_count.size(), all_ids.size(), never])
+	failures.append_array(card_failures)
+	if never.size() > all_ids.size() / 3:
+		failures.append("太多事件從來沒出現（%d 個）" % never.size())
+
 	# 印一局的日誌樣本，人工看好不好笑
 	var sample := SectSim.new(42)
 	for i in 60:
@@ -166,6 +196,40 @@ func _init() -> void:
 
 
 var _csv_keys: Dictionary = {}
+
+
+var card_count := {}
+var card_failures: Array[String] = []
+
+
+## 推進一天；有事件卡就隨機選一個能選的選項，並檢查文字 key 都在翻譯表裡。
+func _tick(sim: SectSim) -> Array[Dictionary]:
+	var events := sim.tick_day()
+	for ev in events:
+		if ev.type != "card":
+			continue
+		var id: String = sim.pending_card.id
+		card_count[id] = card_count.get(id, 0) + 1
+		var card: Dictionary = sim.data.stories.events[id]
+		var keys := [card.title, card.body]
+		var choices: Array[int] = []
+		for i in card.options.size():
+			var o: Dictionary = card.options[i]
+			keys.append(o.text)
+			keys.append(o.result)
+			if o.has("fail_result"):
+				keys.append(o.fail_result)
+			if sim.card_option_ok(i):
+				choices.append(i)
+		for k in keys:
+			if not _csv_has(k):
+				card_failures.append("事件 %s 缺翻譯 key：%s" % [id, k])
+		if choices.is_empty():
+			card_failures.append("事件 %s 一個選項都不能選" % id)
+			sim.pending_card = {}
+		else:
+			sim.resolve_card(choices[sim.rng.randi_range(0, choices.size() - 1)])
+	return events
 
 
 ## 平衡測試用：直接把所有建築設成某個等級（模擬中期的宗門）。

@@ -80,6 +80,10 @@ All four in the same flat front-facing top-down 3/4 orthographic view, same grou
 Isolated on a clean flat warm cream (#F5F2EB) background with soft ground shadows. No characters, no text, no watermark.
 ```
 
+### 第七批（之後再做，不急）
+25. **事件卡小插圖**：卡片最上方放一張橫幅小圖（寬約 2:1），先做最常出現的 8 張：炸爐、池塘的魚開口、踢館、老乞丐、推銷法寶、上級使者、漏雨的大殿、半夜結拜。
+26. **更多弟子外觀**（為「招收弟子」準備）：再 4～6 套 4×6 角色表，男女各半，髮型和衣服顏色要跟現有的分得出來。
+
 ## 4. 可直接複製給 Gemini 的提示詞
 
 **角色表範例（建議附上外門弟子原圖作為參考）：**

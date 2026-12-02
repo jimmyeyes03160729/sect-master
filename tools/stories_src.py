@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""事件卡的原稿：在這裡寫文案與效果，執行後產生 game/data/stories.json，並把文字寫進翻譯表。
+
+用法：python tools/stories_src.py
+（需要 opencc 產生簡體欄位：pip install opencc-python-reimplemented 或 opencc）
+
+每個事件：
+  id, title, body, weight（越大越常出現）, cooldown（天）, once（只出一次）
+  need：level_min / level_max {地點: 等級}、construction（施工中才會出）、stock_min、min_day
+  target：主角條件 trait / job / min_align / max_align / enforcer / enforcer_style
+  needs_other：要有第二位弟子在宗門
+  options：text、result、effects；可加 cost（花靈石，不夠就不能選）、need_stock、
+           chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
+           以及失敗時的 fail_result / fail_effects
+效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer，
+          以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
+          後面加 _other 是配角、加 _all 是全宗。
+文字參數：{name} 主角、{other} 配角、{elder} 執法長老、{overlord} 上級宗門、{loc} 工地。
+"""
+import csv
+import io
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SETTINGS = {"first_day": 6, "min_gap_days": 7, "daily_chance": 0.14, "default_cooldown": 150}
+
+E = []
+
+
+def ev(id, title, body, options, weight=10, **kw):
+    E.append(dict(id=id, title=title, body=body, options=options, weight=weight, **kw))
+
+
+def opt(text, result, cost=0, **kw):
+    o = dict(text=text, result=result, **kw)
+    if cost:
+        o["cost"] = cost
+    return o
+
+
+# ───────────── 弟子之間 ─────────────
+ev("pill_theft", "丹藥失竊", "煉丹房少了三顆丹藥。{name}的嘴角還沾著藥粉，打嗝都是丹香。", [
+    opt("罰他掃一個月茅廁", "{name}一邊掃茅廁一邊打嗝，連茅廁都香了。", effects={"mood": -8, "loyalty": -3, "deter": 10}),
+    opt("算了，就當給他補身體", "{name}感動得痛哭流涕，修為還真的漲了一截。", effects={"cult": 15, "loyalty": 5}),
+    opt("讓他當試藥弟子", "{name}試了七種丹藥，居然悟出一點門道。", chance=0.5, effects={"cult": 25},
+        fail_result="{name}試到第三種就開始說自己是一隻鶴，休養了五天。", fail_effects={"rest": 5, "mood": -4}),
+], need={"level_min": {"alchemy": 1}})
+
+ev("brawl", "為了茅廁大打出手", "{name}和{other}為了誰先用茅廁，在廣場上打成一團，圍觀的人比幹活的多。", [
+    opt("各打五十大板", "兩人揉著屁股回去幹活，三天不敢坐下。", effects={"mood": -5, "mood_other": -5, "deter": 5, "deter_other": 5}),
+    opt("讓他們正式比試，贏的有賞", "{name}贏了，領了賞，從此走路都用跳的。", cost=10, chance=0.5,
+        effects={"mood": 8, "cult": 8, "mood_other": -5},
+        fail_result="{other}贏了，{name}發誓下次要早起十分鐘搶茅廁。", fail_effects={"mood_other": 8, "cult_other": 8, "mood": -5}),
+    opt("罰他們一起掃茅廁", "掃完之後兩人成了好兄弟，因為只有對方懂那種痛。", effects={"mood": -2, "mood_other": -2, "loyalty": 3, "loyalty_other": 3}),
+], needs_other=True)
+
+ev("sworn_brothers", "半夜結拜", "{name}和{other}半夜在後山結拜，點的香是從議事大廳偷來的。", [
+    opt("祝福他們", "兩人感動地發誓要一起為宗門賣命，然後一起去摸魚。", effects={"mood": 5, "mood_other": 5, "loyalty": 4, "loyalty_other": 4}),
+    opt("香錢從月俸扣", "兩人扣了錢，結拜誓詞多了一句：「掌門小氣。」", effects={"stones": 3, "mood": -4, "mood_other": -4}),
+], needs_other=True)
+
+ev("crush", "門口的野花", "{name}在{other}的房門口放了一束野花，被半個宗門看到了。", [
+    opt("掌門出面撮合", "兩人紅著臉一起去靈田幹活，那天靈草長得特別好。", chance=0.5,
+        effects={"mood": 10, "mood_other": 8},
+        fail_result="被婉拒了。{name}在池塘邊坐了一整晚，魚都替他尷尬。", fail_effects={"mood": -10}),
+    opt("宗門禁止兒女私情", "{name}默默把花收回去，插在自己床頭。", effects={"mood": -6, "align": 3}),
+    opt("假裝沒看到", "第二天，{other}的門口多了兩束花。整個宗門開始下注。", effects={"mood_all": 2}),
+], needs_other=True)
+
+ev("staring_bet", "發呆比賽", "{name}和{other}打賭誰能在池塘邊坐最久不動，已經坐了兩天。", [
+    opt("叫他們回去幹活", "兩人站起來的時候腳都麻了，被扶回去的。", effects={"mood": -3, "mood_other": -3}),
+    opt("掌門也下注", "掌門押對了，贏了一筆。輸的人說掌門作弊，因為掌門偷偷搔了另一個人的癢。", cost=5, chance=0.5,
+        effects={"stones": 12, "mood_all": 3},
+        fail_result="掌門押錯了。贏的那個人說他早就睡著了，所以才沒動。", fail_effects={"mood_all": 3}),
+], needs_other=True)
+
+ev("cooking", "輪到他煮飯", "今天輪到{name}煮飯。現在整個宗門都在排隊上茅廁。", [
+    opt("換人煮", "{name}被撤下廚房，鬆了一口氣，大家也是。", effects={"mood": -2, "mood_all": 2}),
+    opt("「吃下去也是修行」", "全宗弟子含淚吃完，據說腸胃的修為都提升了。", effects={"cult_all": 4, "mood_all": -5}),
+    opt("讓他專心練廚藝", "{name}從此專攻廚藝，一個月後大家都胖了一圈，心情很好。", chance=0.6,
+        effects={"mood_all": 6},
+        fail_result="{name}練出一道「斷腸湯」，名副其實。", fail_effects={"mood_all": -6, "rest": 2}),
+])
+
+ev("rumor_master", "掌門的往事", "宗門裡在傳：掌門年輕時曾被{overlord}的宗主甩過。", [
+    opt("嚴禁議論", "沒人敢說了，但大家看掌門的眼神都多了一點同情。", effects={"mood_all": -3, "deter_all": 3}),
+    opt("澄清：是我甩他的", "大家更興奮了，八卦傳得更兇。", effects={"mood_all": 5}),
+    opt("默默點頭", "弟子們突然覺得掌門很可憐，那幾天沒人好意思摸魚。", effects={"loyalty_all": 3, "deter_all": 4}),
+])
+
+ev("ghost_backhill", "後山怪聲", "半夜後山傳來哭聲，{name}說他看到一道白影飄過竹林。", [
+    opt("派{name}去查", "原來是{other}躲在後山偷練功，練到哭。", chance=0.5, effects={"cult_other": 10, "mood": 3},
+        fail_result="{name}什麼都沒查到，嚇得三天睡不著。", fail_effects={"mood": -8}),
+    opt("貼張符了事", "符貼上去之後就沒聲音了。賣符的說這叫專業。", cost=5, effects={"mood_all": 2}),
+    opt("聽說後山有寶，派人去挖", "挖到一罐不知道誰埋的靈石！", chance=0.3, effects={"stones": 40, "mood_all": 3},
+        fail_result="挖出一雙破草鞋。是誰的？沒人承認。", fail_effects={"mood_all": -2}),
+], needs_other=True)
+
+ev("lazy_genius", "摸魚悟道", "{name}在池塘邊摸了好幾個月的魚，今天突然站起來說：「我悟了。」", [
+    opt("讓他閉關", "{name}閉關三天，出關時周身靈氣翻湧。摸魚果然是大道。", chance=0.5, effects={"cult": 40, "mood": 5},
+        fail_result="{name}閉關三天，出來說：「悟錯了。」然後又去摸魚。", fail_effects={"mood": 5}),
+    opt("叫他回去幹活", "{name}嘆了一口氣：「凡人不懂。」", effects={"mood": -5, "loyalty": -2}),
+], target={"trait": "lazy"}, weight=8)
+
+ev("burnout", "站著睡著", "{name}連續做了二十天，今天在幹活的時候站著睡著了，還打呼。", [
+    opt("放他三天假", "{name}睡了三天，醒來第一句話是：「今天要做什麼？」", effects={"rest": 3, "mood": 12}),
+    opt("頒發「勤勞弟子」稱號", "{name}感動得不得了，第二天又站著睡著了。", effects={"mood": 4, "loyalty": 6}),
+], target={"trait": "diligent"}, weight=8)
+
+ev("side_business", "仙門直營店", "{name}偷偷把宗門的靈草拿去山下賣，還掛了一塊「仙門直營」的招牌。", [
+    opt("收歸宗門經營", "生意不錯，但{name}說掌門搶他飯碗。", effects={"stones": 15, "mood": -6}),
+    opt("抽三成", "{name}爽快答應，帳本上寫的是「孝敬掌門」。", effects={"stones": 6, "align": -3, "loyalty": 3}),
+    opt("關掉，不准再犯", "{name}把招牌拆了，改掛「仙門加盟」。", effects={"align": 3, "mood": -4}),
+], target={"trait": "greedy"}, weight=8)
+
+ev("timid_ghost", "抱著棉被的弟子", "{name}聽說宗門鬧鬼，半夜抱著棉被睡到議事大廳門口。", [
+    opt("掌門陪他守夜", "一夜無事。{name}說有掌門在，鬼都不敢來，因為掌門打呼太大聲。", effects={"mood": 8, "loyalty": 6}),
+    opt("跟他說鬼最怕勤快的人", "{name}這幾天勤快得嚇人，連鬼都不敢靠近。", effects={"deter": 7, "mood": -2}),
+], target={"trait": "timid"}, weight=8)
+
+ev("demonic_book", "枕頭下的魔功", "{name}的枕頭底下搜出一本《血煞大法》，書頁折了好幾個角，顯然看得很認真。", [
+    opt("沒收燒掉", "書燒了。{name}很失落，但看起來正常了一點。", effects={"align": 6, "mood": -6}),
+    opt("讓他繼續練，但不准說出去", "{name}進步神速，就是眼睛有點紅。", effects={"cult": 30, "align": -15, "loyalty": 5}),
+    opt("掌門沒收，自己研究", "掌門看了一整晚，隔天黑眼圈很重，什麼都沒說。", effects={"align_all": -2}),
+], target={"max_align": 10}, weight=7, cooldown=300)
+
+ev("righteous_banner", "仁義之師", "{name}在山下打跑了一群山賊，鎮民送來一面「仁義之師」的錦旗。", [
+    opt("掛在議事大廳", "錦旗掛起來，整個大廳都亮了，漏雨的地方剛好被擋住。", effects={"align_all": 3, "mood_all": 3}),
+    opt("把錦旗拿去賣", "錦旗賣了 8 靈石。隔天鎮民又送來一面：「見利忘義」。", effects={"stones": 8, "align_all": -2}),
+], target={"min_align": 15}, weight=7)
+
+ev("strange_egg", "奇怪的蛋", "{name}從山下回來，背著一顆比頭還大的蛋，說是路邊撿的。", [
+    opt("孵孵看", "孵出一隻會說人話的鵝。牠罵人很難聽，但大家都很愛牠。", chance=0.5, effects={"mood_all": 6},
+        fail_result="孵了一個月，孵出一顆更大的蛋。", fail_effects={"mood_all": -1}),
+    opt("煎了", "煎蛋夠全宗吃一頓，{name}還分到最大塊。", effects={"mood_all": 3, "cult": 5}),
+], weight=7)
+
+ev("master_birthday", "掌門壽辰", "今天是掌門壽辰，弟子們偷偷湊了錢，說要給掌門一個驚喜。", [
+    opt("開心收下", "驚喜是一張全宗弟子聯名的「感謝掌門」卷軸。後面附了一張請假單。", effects={"mood_all": 6, "loyalty_all": 3}),
+    opt("叫大家回去幹活", "弟子們默默散了。那天的飯很鹹，不知道是誰的眼淚。", effects={"loyalty_all": -3, "mood_all": -3}),
+], once=True, need={"min_day": 60})
+
+# ───────────── 宗門裡出事 ─────────────
+ev("alchemy_explosion", "炸爐", "煉丹房轟的一聲，{name}頂著一頭爆炸頭走出來，手裡還捧著半顆焦黑的丹藥。", [
+    opt("先請大夫治傷", "{name}包紮好了，爆炸頭留著，說是新造型。", cost=8, effects={"mood": 3, "loyalty": 3}),
+    opt("叫他繼續煉", "誤打誤撞，這一爐居然出了好丹！", chance=0.4, effects={"stock": {"pill": 4}, "mood": 4},
+        fail_result="又炸了一次。{name}這下真的要休養了。", fail_effects={"rest": 6, "mood": -6}),
+    opt("怪丹爐太爛", "工匠檢查了半天，說丹爐沒問題，是人的問題。", effects={"mood": -3}),
+], target={"job": "alchemist"}, need={"level_min": {"alchemy": 1}})
+
+ev("field_pests", "靈田長蟲", "靈田裡冒出一窩靈蟲，把靈草啃得只剩梗，蟲還長得特別肥。", [
+    opt("全宗出動抓蟲", "大家趴在田裡抓了一整天，靈草保住了，人倒是累壞了。", effects={"mood_all": -3, "stock": {"herb": 3}}),
+    opt("抓來煉丹", "靈蟲煉成的丹意外好用！", chance=0.5, effects={"stock": {"pill": 3}},
+        fail_result="煉出來的丹會動，沒人敢吃。", fail_effects={"mood_all": -1}),
+    opt("放著不管", "蟲吃飽就走了，田裡只剩一堆梗和一張「謝謝招待」的葉子。", effects={"stock": {"herb": -5}}),
+], need={"level_min": {"field": 1}})
+
+ev("fish_spirit", "池塘的魚開口了", "池塘裡那條被大家摸了一整年的魚，今天突然開口說話：「你們夠了沒有？」", [
+    opt("收為鎮宗靈獸", "魚接受了，但要求每天一顆丹藥，還不准別人再摸牠。", effects={"mood_all": 5, "stock": {"pill": -1}}),
+    opt("燉了", "{name}喝了一碗魚湯，修為大增，但從此不敢靠近池塘。", effects={"cult": 20, "align": -3, "mood_all": -2}),
+    opt("跟牠談判", "魚答應不再罵人，條件是弟子們少摸點魚。大家很不甘願。", effects={"deter_all": 5, "mood_all": -2}),
+], once=True, need={"min_day": 90})
+
+ev("leaky_roof", "屋頂比篩子還透", "大雨連下三天，議事大廳的屋頂漏得跟篩子一樣，大家在裡面撐傘開會。", [
+    opt("花錢補屋頂", "屋頂補好了，雖然補丁的顏色跟原本的不一樣。", cost=15, effects={"mood_all": 3}),
+    opt("叫雜役用茅草塞", "塞好了，又漏了，又塞好了。雜役說這是一種修行。", effects={"mood_all": -2}),
+    opt("宣稱這是「承天之露」", "弟子們半信半疑地在雨中打坐，修為漲了一點，也感冒了一片。", effects={"cult_all": 3, "mood_all": -4}),
+], need={"level_max": {"hall": 1}}, weight=8)
+
+ev("mouse_plague", "鼠患", "弟子房鬧老鼠。{name}的被子被咬了一個洞，形狀很像宗門地圖。", [
+    opt("養隻貓", "貓來了，老鼠跑了。貓現在睡在{name}的床上，{name}睡地上。", cost=6, effects={"mood_all": 3}),
+    opt("當作天意，照著洞擴張地盤", "大家研究了一下午，發現洞把山門咬掉了，決定當作沒看到。", effects={"mood_all": 1}),
+], need={"level_min": {"dorm": 1}, "level_max": {"dorm": 1}}, weight=8)
+
+ev("scaffold_rod", "鷹架少了一根", "{loc}的工地上，昨天搭好的鷹架今天少了一根竹竿。", [
+    opt("派人守夜", "守夜的人抓到了小偷：一隻扛著竹竿的猴子。", effects={"mood": -2, "build": 1}),
+    opt("查查看是誰拿的", "查到是{name}拿去當釣竿了，釣到兩條魚。", effects={"mood": 2, "build": -2, "deter": 4}),
+], need={"construction": True})
+
+ev("spirit_rain", "天降靈雨", "天空飄起帶著靈氣的細雨，聞起來有一點甜。", [
+    opt("全宗出去淋雨修煉", "大家修為都漲了一截，順便洗了個澡。", effects={"cult_all": 8, "mood_all": -1}),
+    opt("拿盆接起來賣", "接了三大缸，拿到山下賣了個好價錢。", effects={"stones": 12}),
+], weight=6)
+
+# ───────────── 外人上門 ─────────────
+ev("scam_salesman", "推銷法寶", "一個穿得很亮的人上門推銷「九轉玲瓏塔」，說能讓宗門靈氣翻倍，只要 30 靈石。", [
+    opt("買！", "居然是真的！宗門的靈氣濃了一點點。", cost=30, chance=0.2, effects={"cult_all": 15},
+        fail_result="塔放在議事大廳三天就掉漆，底下刻著「山下雜貨鋪出品」。", fail_effects={"mood_all": -2}),
+    opt("殺價到 5 靈石", "買到一座很亮的塔。至少很亮。", cost=5, effects={"mood_all": 1}),
+    opt("請他出去", "推銷員走之前，送了大家一人一張傳單。", effects={}),
+])
+
+ev("challenger", "踢館", "一個背著大刀的人站在山門口大喊：「叫你們最能打的出來！」", [
+    opt("派{name}迎戰", "{name}三招把對方打趴，對方留下盤纏當學費。", chance=0.55, effects={"stones": 15, "mood": 8, "align": 2},
+        fail_result="{name}被打飛到池塘裡，魚都看傻了。", fail_effects={"rest": 6, "mood_all": -3}),
+    opt("掌門親自出手", "掌門一出手，對方就跪了。原來他只是來問路的。", effects={"mood_all": 4, "loyalty_all": 2}),
+    opt("關門裝沒人", "他在門口喊了一下午，最後跟護衛借了水才走。", effects={"mood_all": -2}),
+], target={"job": "guard"})
+
+ev("beggar_master", "山門口的老乞丐", "一個髒兮兮的老乞丐倒在山門口，有氣無力地說：「給碗飯吧……」", [
+    opt("給他飯吃", "老乞丐吃完，在{name}額頭點了一下就走了。{name}當晚修為暴漲。", cost=3, chance=0.3,
+        effects={"cult": 40, "align_all": 2},
+        fail_result="老乞丐吃了三碗飯就走了，還順走一雙筷子。", fail_effects={"align_all": 2}),
+    opt("趕走", "老乞丐慢慢走下山，背影莫名讓人心虛。", effects={"align_all": -2}),
+])
+
+ev("debt_collector", "討酒錢", "山下酒樓的掌櫃找上門，說{name}已經賒了八個月的酒錢。", [
+    opt("宗門先幫他還", "{name}感激涕零，發誓再也不賒帳了，改成記在宗門帳上。", cost=20, effects={"loyalty": 6, "mood": 5}),
+    opt("讓他自己還", "{name}要做白工還債，臉比苦瓜還苦。", effects={"mood": -6, "loyalty": -4, "deter": 5}),
+    opt("否認有這個人", "掌櫃看著{name}，{name}看著天空。", effects={"align_all": -2, "mood": 2}),
+])
+
+# ───────────── 上級宗門 ─────────────
+ev("overlord_birthday", "上級宗主大壽", "{overlord}派人來說：宗主大壽，各附屬宗門要另外送 20 靈石壽禮。", [
+    opt("乖乖送", "使者很滿意，說會在宗主面前美言幾句。", cost=20, effects={}),
+    opt("送一盒「親手煉製」的丹藥", "使者聞了聞，勉強收下了。", need_stock={"pill": 3}, effects={}),
+    opt("哭窮", "使者看到漏雨的議事大廳，默默把壽禮減半。", chance=0.5, effects={"stones": -10},
+        fail_result="使者冷笑：「哭窮的加倍。」", fail_effects={"stones": -30, "mood_all": -3}),
+], need={"min_day": 45}, cooldown=360)
+
+ev("overlord_inspection", "上級來巡查", "{overlord}的長老突然來巡查，說要看看弟子們的修行成果。", [
+    opt("叫大家趕快裝認真", "長老很滿意地走了。他一走，全宗同時倒在地上。", effects={"mood_all": -4}),
+    opt("如實呈現", "長老看了看池塘邊的弟子，說：「真性情。」然後自己也去摸了一下魚。", chance=0.5, effects={"mood_all": 3},
+        fail_result="長老看到三個人在池塘摸魚，當場罰款 10 靈石。", fail_effects={"stones": -10}),
+    opt("請他吃飯", "長老吃得很開心，走的時候說下次還要來。大家的臉都綠了。", cost=12, effects={"loyalty_all": 1}),
+], need={"min_day": 30})
+
+ev("overlord_poach", "上級要人", "{overlord}看上了{name}，想把人調去上級宗門。", [
+    opt("不放人", "使者臉色很難看，下個月的「關係費」看來要多付了。{name}很感動。", effects={"stones": -15, "loyalty": 8}),
+    opt("讓{name}自己決定", "{name}想了一晚，說：「我是這裡的人。」", chance_stat="loyalty",
+        effects={"loyalty": 10, "mood": 5},
+        fail_result="{name}說想去見見世面，下山去上級宗門見習半個月。", fail_effects={"away": 15, "mood": 5}),
+], need={"min_day": 120}, cooldown=360, weight=6)
+
+ev("elder_red_envelopes", "長老的紅包", "有弟子偷偷告狀：執法長老{elder}收紅包收到袖子都塞不下了。", [
+    opt("搜他的袖子", "搜出一大把靈石，全部充公。{elder}說那是他的私房錢。", effects={"stones": 12, "mood": -10}),
+    opt("睜一隻眼閉一隻眼", "弟子們發現紅包有用，摸魚摸得更理直氣壯了。", effects={"mood_all": 2}),
+    opt("撤掉他的職位", "{elder}交出令牌，順便把袖子裡的東西也交了出來。", effects={"dismiss_enforcer": True, "stones": 5}),
+], target={"enforcer_style": "greedy"}, weight=12)
+
+
+# ───────────────────────── 產生檔案 ─────────────────────────
+
+def main():
+    try:
+        import opencc
+        cc = opencc.OpenCC("t2s")
+        to_cn = cc.convert
+    except Exception:
+        to_cn = lambda s: s  # noqa: E731
+    stories = {
+        "_說明": "事件卡（由 tools/stories_src.py 產生，請改原稿再重新產生，不要直接改這個檔）。",
+        "settings": SETTINGS,
+        "events": {},
+    }
+    strings = []
+    for e in E:
+        k = "EV_" + e["id"].upper()
+        out = {"weight": e["weight"], "title": k + "_T", "body": k + "_B", "options": []}
+        strings += [(k + "_T", e["title"]), (k + "_B", e["body"])]
+        for key in ("cooldown", "once", "need", "target", "needs_other"):
+            if key in e:
+                out[key] = e[key]
+        for i, o in enumerate(e["options"], start=1):
+            oo = {"text": f"{k}_O{i}", "result": f"{k}_R{i}", "effects": o.get("effects", {})}
+            strings += [(f"{k}_O{i}", o["text"]), (f"{k}_R{i}", o["result"])]
+            for key in ("cost", "chance", "chance_stat", "need_stock", "fail_effects"):
+                if key in o:
+                    oo[key] = o[key]
+            if "fail_result" in o:
+                oo["fail_result"] = f"{k}_F{i}"
+                strings.append((f"{k}_F{i}", o["fail_result"]))
+            out["options"].append(oo)
+        stories["events"][e["id"]] = out
+    (ROOT / "game/data/stories.json").write_text(json.dumps(stories, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # 翻譯表：先拿掉舊的 EV_ 開頭的行，再加回新的
+    csv_path = ROOT / "game/i18n/strings.csv"
+    lines = csv_path.read_text(encoding="utf-8").splitlines()
+    kept = [l for l in lines if not l.startswith("EV_")]
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    for key, tw in strings:
+        w.writerow([key, tw, to_cn(tw), ""])
+    csv_path.write_text("\n".join(kept) + "\n" + buf.getvalue(), encoding="utf-8")
+    print(f"{len(E)} 個事件、{len(strings)} 行文字")
+
+
+if __name__ == "__main__":
+    main()

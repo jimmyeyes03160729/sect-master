@@ -8,8 +8,16 @@ extends RefCounted
 ##   {"type": "month", "income": int, "cost": int, "stones": int, "unpaid": bool}
 ##   {"type": "fx", "fx": "caught", "target": 弟子 id, "catcher": 弟子 id（-1 = 掌門本人）}
 ##   {"type": "building", "loc": 地點 id, "level": int}   （建築等級或施工狀態有變）
+##   {"type": "card"}   （跳出事件卡：內容看 pending_card，玩家選完呼叫 resolve_card）
 
 const MAX_LOG := 300
+const SAVE_VERSION := 1
+## 存檔要保存的欄位（弟子另外處理）
+const SAVE_FIELDS := [
+	"day", "month", "year", "total_days", "stones", "stock", "overlord_name", "unpaid",
+	"history", "enforcer_id", "punishment", "levels", "construction", "_recent_lines",
+	"pending_card", "last_card_day", "card_seen",
+]
 
 var rng := RandomNumberGenerator.new()
 var data: Dictionary
@@ -30,6 +38,9 @@ var punishment: String = ""         ## 門規罰法（economy.json 的 enforcer.
 var levels: Dictionary = {}         ## 建築等級：地點 id → 0~4（0 = 空地基）
 var construction: Dictionary = {}   ## 施工中：{"loc", "target", "done", "need"}；空 = 沒在蓋
 var _build_units: float = 0.0       ## 今天雜役上工累積的施工量
+var pending_card: Dictionary = {}   ## 等玩家選擇的事件卡：{"id", "target", "other"}；空 = 沒有
+var last_card_day: int = -999       ## 上一張事件卡是第幾天
+var card_seen: Dictionary = {}      ## 事件 id → 上次出現是第幾天（冷卻、只出現一次用）
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -54,6 +65,51 @@ func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
 		_set_activity(d, "work" if first == "wander" else first)
 	_add_log("LOG_START", {"overlord": overlord_name, "tribute": int(eco.tribute)})
 	_add_log("LOG_START_BUILD", {})
+
+
+# ───────────────────────── 存檔 ─────────────────────────
+
+## 整個宗門狀態轉成一個字典（給 SaveGame 寫檔）。
+func to_save() -> Dictionary:
+	var out := {"version": SAVE_VERSION, "rng_seed": rng.seed, "rng_state": rng.state}
+	for f in SAVE_FIELDS:
+		var v: Variant = get(f)
+		if v is Array:
+			var plain: Array = []
+			plain.assign(v)
+			v = plain
+		out[f] = (v as Variant).duplicate(true) if (v is Dictionary or v is Array) else v
+	var ds: Array = []
+	for d in disciples:
+		ds.append(d.to_save())
+	out["disciples"] = ds
+	return out
+
+
+## 從存檔還原。版本不對或資料壞掉回傳 false（呼叫端就開新局）。
+func load_save(s: Dictionary) -> bool:
+	if int(s.get("version", 0)) != SAVE_VERSION or not s.has("disciples"):
+		return false
+	for f in SAVE_FIELDS:
+		if not s.has(f):
+			continue
+		var cur: Variant = get(f)
+		if cur is Array:
+			(cur as Array).assign(s[f])
+		else:
+			set(f, s[f])
+	disciples.clear()
+	for ds in s.disciples:
+		var d := Disciple.new()
+		d.load_save(ds)
+		disciples.append(d)
+	rng.seed = int(s.rng_seed)
+	rng.state = int(s.rng_state)
+	# 新版加的建築，舊存檔沒有的話補上初始等級
+	for loc in data.buildings.plots:
+		if not levels.has(loc):
+			levels[loc] = int(data.buildings.plots[loc].start)
+	return true
 
 
 # ───────────────────────── 玩家指令 ─────────────────────────
@@ -204,6 +260,174 @@ func _building_mishaps(events: Array[Dictionary]) -> void:
 		return
 
 
+# ───────────────────────── 事件卡 ─────────────────────────
+# 資料在 data/stories.json。每天有機率抽一張符合條件的事件，跳卡等玩家選；選項效果寫在資料檔。
+
+func _maybe_draw_card(events: Array[Dictionary]) -> void:
+	var cfg: Dictionary = data.stories.settings
+	if not pending_card.is_empty() or total_days < int(cfg.first_day):
+		return
+	if total_days - last_card_day < int(cfg.min_gap_days) or rng.randf() >= float(cfg.daily_chance):
+		return
+	var pool: Array = []
+	var weights: Array = []
+	var total := 0.0
+	for id in GameData.entries(data.stories.events):
+		var ev: Dictionary = data.stories.events[id]
+		var cast := _card_cast(ev)
+		if cast.is_empty():
+			continue
+		if card_seen.has(id):
+			if ev.get("once", false) or total_days - int(card_seen[id]) < int(ev.get("cooldown", cfg.default_cooldown)):
+				continue
+		pool.append([id, cast])
+		weights.append(float(ev.get("weight", 10)))
+		total += float(ev.get("weight", 10))
+	if pool.is_empty():
+		return
+	var roll := rng.randf() * total
+	var pick: Array = pool[-1]
+	for i in pool.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			pick = pool[i]
+			break
+	pending_card = {"id": pick[0], "target": pick[1].target, "other": pick[1].other}
+	card_seen[pick[0]] = total_days
+	last_card_day = total_days
+	events.append({"type": "card"})
+
+
+## 檢查事件條件，挑出主角與配角。不符合回傳空字典。
+func _card_cast(ev: Dictionary) -> Dictionary:
+	var need: Dictionary = ev.get("need", {})
+	for loc in need.get("level_min", {}):
+		if building_level(loc) < int(need.level_min[loc]):
+			return {}
+	for loc in need.get("level_max", {}):
+		if building_level(loc) > int(need.level_max[loc]):
+			return {}
+	if need.get("construction", false) and construction.is_empty():
+		return {}
+	for p in need.get("stock_min", {}):
+		if float(stock.get(p, 0.0)) < float(need.stock_min[p]):
+			return {}
+	if need.has("min_day") and total_days < int(need.min_day):
+		return {}
+	var tf: Dictionary = ev.get("target", {})
+	var cands: Array[Disciple] = []
+	for d in disciples:
+		if d.is_away() or d.injured_days > 0:
+			continue
+		if tf.has("trait") and not d.has_trait(tf.trait):
+			continue
+		if tf.has("job") and d.job != tf.job:
+			continue
+		if tf.has("min_align") and d.alignment < int(tf.min_align):
+			continue
+		if tf.has("max_align") and d.alignment > int(tf.max_align):
+			continue
+		if tf.get("enforcer", false) and d.id != enforcer_id:
+			continue
+		if tf.has("enforcer_style") and (d.id != enforcer_id or enforcer_style(d) != tf.enforcer_style):
+			continue
+		cands.append(d)
+	if cands.is_empty():
+		return {}
+	var target: Disciple = cands[rng.randi_range(0, cands.size() - 1)]
+	var other := _random_other(target)
+	if ev.get("needs_other", false) and (other == target or other.is_away()):
+		return {}
+	return {"target": target.id, "other": other.id}
+
+
+## 事件卡上的文字參數：{name}、{other}、{elder}、{overlord}、{loc}（tparams 要再翻譯）。
+func card_params() -> Dictionary:
+	var t := get_disciple(int(pending_card.get("target", -1)))
+	var o := get_disciple(int(pending_card.get("other", -1)))
+	var e := enforcer()
+	return {
+		"name": t.name if t != null else "",
+		"other": o.name if o != null else "",
+		"elder": e.name if e != null else "",
+		"overlord": overlord_name,
+	}
+
+
+func card_tparams() -> Dictionary:
+	var loc := String(construction.get("loc", "hall"))
+	return {"loc": data.map.locations[loc].name_key}
+
+
+## 選項能不能選（錢或庫存不夠就不行）。
+func card_option_ok(i: int) -> bool:
+	var opt: Dictionary = data.stories.events[pending_card.id].options[i]
+	var cost := int(opt.get("cost", 0))
+	if cost > 0 and stones < cost:
+		return false
+	for p in opt.get("need_stock", {}):
+		if float(stock.get(p, 0.0)) < float(opt.need_stock[p]):
+			return false
+	return true
+
+
+## 玩家選了第 i 個選項：結算效果、寫日誌。回傳 {"result": 結果文字 key, "ok": 成功與否}。
+func resolve_card(i: int) -> Dictionary:
+	if pending_card.is_empty():
+		return {}
+	var ev: Dictionary = data.stories.events[pending_card.id]
+	var opt: Dictionary = ev.options[i]
+	stones -= int(opt.get("cost", 0))
+	for p in opt.get("need_stock", {}):
+		stock[p] = float(stock.get(p, 0.0)) - float(opt.need_stock[p])
+	var ok := true
+	if opt.has("chance") or opt.has("chance_stat"):
+		var pct := float(opt.get("chance", 0.5))
+		var t := get_disciple(int(pending_card.target))
+		if opt.has("chance_stat") and t != null:
+			pct = float(t.get(String(opt.chance_stat))) / 100.0
+		ok = rng.randf() < pct
+	var fx: Dictionary = opt.get("effects", {}) if ok else opt.get("fail_effects", {})
+	_apply_card_effects(fx)
+	var result: String = opt.result if ok else String(opt.get("fail_result", opt.result))
+	var params := card_params()
+	_add_log("LOG_CARD", {}, {"title": ev.title}, {"result": {"key": result, "params": params, "tparams": card_tparams()}})
+	pending_card = {}
+	return {"result": result, "ok": ok}
+
+
+func _apply_card_effects(fx: Dictionary) -> void:
+	stones += int(fx.get("stones", 0))
+	for p in fx.get("stock", {}):
+		stock[p] = maxf(float(stock.get(p, 0.0)) + float(fx.stock[p]), 0.0)
+	if fx.has("build") and not construction.is_empty():
+		construction.done = clampf(float(construction.done) + float(fx.build), 0.0, float(construction.need) - 0.01)
+	if fx.get("dismiss_enforcer", false) and enforcer_id >= 0:
+		appoint_enforcer(enforcer_id)
+	var t := get_disciple(int(pending_card.get("target", -1)))
+	var o := get_disciple(int(pending_card.get("other", -1)))
+	for suffix in ["", "_other", "_all"]:
+		var who: Array[Disciple] = []
+		if suffix == "" and t != null:
+			who.append(t)
+		elif suffix == "_other" and o != null and o != t:
+			who.append(o)
+		elif suffix == "_all":
+			who.assign(disciples)
+		for d in who:
+			d.mood = clampf(d.mood + float(fx.get("mood" + suffix, 0)), 0.0, 100.0)
+			d.loyalty = clampf(d.loyalty + float(fx.get("loyalty" + suffix, 0)), 0.0, 100.0)
+			d.alignment = clampi(d.alignment + int(fx.get("align" + suffix, 0)), -100, 100)
+			d.cultivation = maxf(d.cultivation + float(fx.get("cult" + suffix, 0)), 0.0)
+			d.deter_days = maxi(d.deter_days, int(fx.get("deter" + suffix, 0)))
+			if int(fx.get("rest" + suffix, 0)) > 0 and not d.is_away():
+				d.injured_days = maxi(d.injured_days, int(fx.get("rest" + suffix, 0)))
+				_set_activity(d, "rest")
+			if int(fx.get("away" + suffix, 0)) > 0 and not d.is_away():
+				_set_activity(d, "wander")
+				d.away_days = int(fx.get("away" + suffix, 0))
+
+
 func enforcer() -> Disciple:
 	return get_disciple(enforcer_id)
 
@@ -240,6 +464,7 @@ func tick_day() -> Array[Dictionary]:
 	_enforcer_patrol(events)
 	_progress_construction(events)
 	_building_mishaps(events)
+	_maybe_draw_card(events)
 	total_days += 1
 	if day >= int(data.economy.days_per_month):
 		events.append_array(_settle_month())  # 月結日誌蓋在當月最後一天

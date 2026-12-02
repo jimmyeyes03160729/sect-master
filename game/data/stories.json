@@ -1,0 +1,1051 @@
+{
+  "_說明": "事件卡（由 tools/stories_src.py 產生，請改原稿再重新產生，不要直接改這個檔）。",
+  "settings": {
+    "first_day": 6,
+    "min_gap_days": 7,
+    "daily_chance": 0.14,
+    "default_cooldown": 150
+  },
+  "events": {
+    "pill_theft": {
+      "weight": 10,
+      "title": "EV_PILL_THEFT_T",
+      "body": "EV_PILL_THEFT_B",
+      "options": [
+        {
+          "text": "EV_PILL_THEFT_O1",
+          "result": "EV_PILL_THEFT_R1",
+          "effects": {
+            "mood": -8,
+            "loyalty": -3,
+            "deter": 10
+          }
+        },
+        {
+          "text": "EV_PILL_THEFT_O2",
+          "result": "EV_PILL_THEFT_R2",
+          "effects": {
+            "cult": 15,
+            "loyalty": 5
+          }
+        },
+        {
+          "text": "EV_PILL_THEFT_O3",
+          "result": "EV_PILL_THEFT_R3",
+          "effects": {
+            "cult": 25
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "rest": 5,
+            "mood": -4
+          },
+          "fail_result": "EV_PILL_THEFT_F3"
+        }
+      ],
+      "need": {
+        "level_min": {
+          "alchemy": 1
+        }
+      }
+    },
+    "brawl": {
+      "weight": 10,
+      "title": "EV_BRAWL_T",
+      "body": "EV_BRAWL_B",
+      "options": [
+        {
+          "text": "EV_BRAWL_O1",
+          "result": "EV_BRAWL_R1",
+          "effects": {
+            "mood": -5,
+            "mood_other": -5,
+            "deter": 5,
+            "deter_other": 5
+          }
+        },
+        {
+          "text": "EV_BRAWL_O2",
+          "result": "EV_BRAWL_R2",
+          "effects": {
+            "mood": 8,
+            "cult": 8,
+            "mood_other": -5
+          },
+          "cost": 10,
+          "chance": 0.5,
+          "fail_effects": {
+            "mood_other": 8,
+            "cult_other": 8,
+            "mood": -5
+          },
+          "fail_result": "EV_BRAWL_F2"
+        },
+        {
+          "text": "EV_BRAWL_O3",
+          "result": "EV_BRAWL_R3",
+          "effects": {
+            "mood": -2,
+            "mood_other": -2,
+            "loyalty": 3,
+            "loyalty_other": 3
+          }
+        }
+      ],
+      "needs_other": true
+    },
+    "sworn_brothers": {
+      "weight": 10,
+      "title": "EV_SWORN_BROTHERS_T",
+      "body": "EV_SWORN_BROTHERS_B",
+      "options": [
+        {
+          "text": "EV_SWORN_BROTHERS_O1",
+          "result": "EV_SWORN_BROTHERS_R1",
+          "effects": {
+            "mood": 5,
+            "mood_other": 5,
+            "loyalty": 4,
+            "loyalty_other": 4
+          }
+        },
+        {
+          "text": "EV_SWORN_BROTHERS_O2",
+          "result": "EV_SWORN_BROTHERS_R2",
+          "effects": {
+            "stones": 3,
+            "mood": -4,
+            "mood_other": -4
+          }
+        }
+      ],
+      "needs_other": true
+    },
+    "crush": {
+      "weight": 10,
+      "title": "EV_CRUSH_T",
+      "body": "EV_CRUSH_B",
+      "options": [
+        {
+          "text": "EV_CRUSH_O1",
+          "result": "EV_CRUSH_R1",
+          "effects": {
+            "mood": 10,
+            "mood_other": 8
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "mood": -10
+          },
+          "fail_result": "EV_CRUSH_F1"
+        },
+        {
+          "text": "EV_CRUSH_O2",
+          "result": "EV_CRUSH_R2",
+          "effects": {
+            "mood": -6,
+            "align": 3
+          }
+        },
+        {
+          "text": "EV_CRUSH_O3",
+          "result": "EV_CRUSH_R3",
+          "effects": {
+            "mood_all": 2
+          }
+        }
+      ],
+      "needs_other": true
+    },
+    "staring_bet": {
+      "weight": 10,
+      "title": "EV_STARING_BET_T",
+      "body": "EV_STARING_BET_B",
+      "options": [
+        {
+          "text": "EV_STARING_BET_O1",
+          "result": "EV_STARING_BET_R1",
+          "effects": {
+            "mood": -3,
+            "mood_other": -3
+          }
+        },
+        {
+          "text": "EV_STARING_BET_O2",
+          "result": "EV_STARING_BET_R2",
+          "effects": {
+            "stones": 12,
+            "mood_all": 3
+          },
+          "cost": 5,
+          "chance": 0.5,
+          "fail_effects": {
+            "mood_all": 3
+          },
+          "fail_result": "EV_STARING_BET_F2"
+        }
+      ],
+      "needs_other": true
+    },
+    "cooking": {
+      "weight": 10,
+      "title": "EV_COOKING_T",
+      "body": "EV_COOKING_B",
+      "options": [
+        {
+          "text": "EV_COOKING_O1",
+          "result": "EV_COOKING_R1",
+          "effects": {
+            "mood": -2,
+            "mood_all": 2
+          }
+        },
+        {
+          "text": "EV_COOKING_O2",
+          "result": "EV_COOKING_R2",
+          "effects": {
+            "cult_all": 4,
+            "mood_all": -5
+          }
+        },
+        {
+          "text": "EV_COOKING_O3",
+          "result": "EV_COOKING_R3",
+          "effects": {
+            "mood_all": 6
+          },
+          "chance": 0.6,
+          "fail_effects": {
+            "mood_all": -6,
+            "rest": 2
+          },
+          "fail_result": "EV_COOKING_F3"
+        }
+      ]
+    },
+    "rumor_master": {
+      "weight": 10,
+      "title": "EV_RUMOR_MASTER_T",
+      "body": "EV_RUMOR_MASTER_B",
+      "options": [
+        {
+          "text": "EV_RUMOR_MASTER_O1",
+          "result": "EV_RUMOR_MASTER_R1",
+          "effects": {
+            "mood_all": -3,
+            "deter_all": 3
+          }
+        },
+        {
+          "text": "EV_RUMOR_MASTER_O2",
+          "result": "EV_RUMOR_MASTER_R2",
+          "effects": {
+            "mood_all": 5
+          }
+        },
+        {
+          "text": "EV_RUMOR_MASTER_O3",
+          "result": "EV_RUMOR_MASTER_R3",
+          "effects": {
+            "loyalty_all": 3,
+            "deter_all": 4
+          }
+        }
+      ]
+    },
+    "ghost_backhill": {
+      "weight": 10,
+      "title": "EV_GHOST_BACKHILL_T",
+      "body": "EV_GHOST_BACKHILL_B",
+      "options": [
+        {
+          "text": "EV_GHOST_BACKHILL_O1",
+          "result": "EV_GHOST_BACKHILL_R1",
+          "effects": {
+            "cult_other": 10,
+            "mood": 3
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "mood": -8
+          },
+          "fail_result": "EV_GHOST_BACKHILL_F1"
+        },
+        {
+          "text": "EV_GHOST_BACKHILL_O2",
+          "result": "EV_GHOST_BACKHILL_R2",
+          "effects": {
+            "mood_all": 2
+          },
+          "cost": 5
+        },
+        {
+          "text": "EV_GHOST_BACKHILL_O3",
+          "result": "EV_GHOST_BACKHILL_R3",
+          "effects": {
+            "stones": 40,
+            "mood_all": 3
+          },
+          "chance": 0.3,
+          "fail_effects": {
+            "mood_all": -2
+          },
+          "fail_result": "EV_GHOST_BACKHILL_F3"
+        }
+      ],
+      "needs_other": true
+    },
+    "lazy_genius": {
+      "weight": 8,
+      "title": "EV_LAZY_GENIUS_T",
+      "body": "EV_LAZY_GENIUS_B",
+      "options": [
+        {
+          "text": "EV_LAZY_GENIUS_O1",
+          "result": "EV_LAZY_GENIUS_R1",
+          "effects": {
+            "cult": 40,
+            "mood": 5
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "mood": 5
+          },
+          "fail_result": "EV_LAZY_GENIUS_F1"
+        },
+        {
+          "text": "EV_LAZY_GENIUS_O2",
+          "result": "EV_LAZY_GENIUS_R2",
+          "effects": {
+            "mood": -5,
+            "loyalty": -2
+          }
+        }
+      ],
+      "target": {
+        "trait": "lazy"
+      }
+    },
+    "burnout": {
+      "weight": 8,
+      "title": "EV_BURNOUT_T",
+      "body": "EV_BURNOUT_B",
+      "options": [
+        {
+          "text": "EV_BURNOUT_O1",
+          "result": "EV_BURNOUT_R1",
+          "effects": {
+            "rest": 3,
+            "mood": 12
+          }
+        },
+        {
+          "text": "EV_BURNOUT_O2",
+          "result": "EV_BURNOUT_R2",
+          "effects": {
+            "mood": 4,
+            "loyalty": 6
+          }
+        }
+      ],
+      "target": {
+        "trait": "diligent"
+      }
+    },
+    "side_business": {
+      "weight": 8,
+      "title": "EV_SIDE_BUSINESS_T",
+      "body": "EV_SIDE_BUSINESS_B",
+      "options": [
+        {
+          "text": "EV_SIDE_BUSINESS_O1",
+          "result": "EV_SIDE_BUSINESS_R1",
+          "effects": {
+            "stones": 15,
+            "mood": -6
+          }
+        },
+        {
+          "text": "EV_SIDE_BUSINESS_O2",
+          "result": "EV_SIDE_BUSINESS_R2",
+          "effects": {
+            "stones": 6,
+            "align": -3,
+            "loyalty": 3
+          }
+        },
+        {
+          "text": "EV_SIDE_BUSINESS_O3",
+          "result": "EV_SIDE_BUSINESS_R3",
+          "effects": {
+            "align": 3,
+            "mood": -4
+          }
+        }
+      ],
+      "target": {
+        "trait": "greedy"
+      }
+    },
+    "timid_ghost": {
+      "weight": 8,
+      "title": "EV_TIMID_GHOST_T",
+      "body": "EV_TIMID_GHOST_B",
+      "options": [
+        {
+          "text": "EV_TIMID_GHOST_O1",
+          "result": "EV_TIMID_GHOST_R1",
+          "effects": {
+            "mood": 8,
+            "loyalty": 6
+          }
+        },
+        {
+          "text": "EV_TIMID_GHOST_O2",
+          "result": "EV_TIMID_GHOST_R2",
+          "effects": {
+            "deter": 7,
+            "mood": -2
+          }
+        }
+      ],
+      "target": {
+        "trait": "timid"
+      }
+    },
+    "demonic_book": {
+      "weight": 7,
+      "title": "EV_DEMONIC_BOOK_T",
+      "body": "EV_DEMONIC_BOOK_B",
+      "options": [
+        {
+          "text": "EV_DEMONIC_BOOK_O1",
+          "result": "EV_DEMONIC_BOOK_R1",
+          "effects": {
+            "align": 6,
+            "mood": -6
+          }
+        },
+        {
+          "text": "EV_DEMONIC_BOOK_O2",
+          "result": "EV_DEMONIC_BOOK_R2",
+          "effects": {
+            "cult": 30,
+            "align": -15,
+            "loyalty": 5
+          }
+        },
+        {
+          "text": "EV_DEMONIC_BOOK_O3",
+          "result": "EV_DEMONIC_BOOK_R3",
+          "effects": {
+            "align_all": -2
+          }
+        }
+      ],
+      "cooldown": 300,
+      "target": {
+        "max_align": 10
+      }
+    },
+    "righteous_banner": {
+      "weight": 7,
+      "title": "EV_RIGHTEOUS_BANNER_T",
+      "body": "EV_RIGHTEOUS_BANNER_B",
+      "options": [
+        {
+          "text": "EV_RIGHTEOUS_BANNER_O1",
+          "result": "EV_RIGHTEOUS_BANNER_R1",
+          "effects": {
+            "align_all": 3,
+            "mood_all": 3
+          }
+        },
+        {
+          "text": "EV_RIGHTEOUS_BANNER_O2",
+          "result": "EV_RIGHTEOUS_BANNER_R2",
+          "effects": {
+            "stones": 8,
+            "align_all": -2
+          }
+        }
+      ],
+      "target": {
+        "min_align": 15
+      }
+    },
+    "strange_egg": {
+      "weight": 7,
+      "title": "EV_STRANGE_EGG_T",
+      "body": "EV_STRANGE_EGG_B",
+      "options": [
+        {
+          "text": "EV_STRANGE_EGG_O1",
+          "result": "EV_STRANGE_EGG_R1",
+          "effects": {
+            "mood_all": 6
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "mood_all": -1
+          },
+          "fail_result": "EV_STRANGE_EGG_F1"
+        },
+        {
+          "text": "EV_STRANGE_EGG_O2",
+          "result": "EV_STRANGE_EGG_R2",
+          "effects": {
+            "mood_all": 3,
+            "cult": 5
+          }
+        }
+      ]
+    },
+    "master_birthday": {
+      "weight": 10,
+      "title": "EV_MASTER_BIRTHDAY_T",
+      "body": "EV_MASTER_BIRTHDAY_B",
+      "options": [
+        {
+          "text": "EV_MASTER_BIRTHDAY_O1",
+          "result": "EV_MASTER_BIRTHDAY_R1",
+          "effects": {
+            "mood_all": 6,
+            "loyalty_all": 3
+          }
+        },
+        {
+          "text": "EV_MASTER_BIRTHDAY_O2",
+          "result": "EV_MASTER_BIRTHDAY_R2",
+          "effects": {
+            "loyalty_all": -3,
+            "mood_all": -3
+          }
+        }
+      ],
+      "once": true,
+      "need": {
+        "min_day": 60
+      }
+    },
+    "alchemy_explosion": {
+      "weight": 10,
+      "title": "EV_ALCHEMY_EXPLOSION_T",
+      "body": "EV_ALCHEMY_EXPLOSION_B",
+      "options": [
+        {
+          "text": "EV_ALCHEMY_EXPLOSION_O1",
+          "result": "EV_ALCHEMY_EXPLOSION_R1",
+          "effects": {
+            "mood": 3,
+            "loyalty": 3
+          },
+          "cost": 8
+        },
+        {
+          "text": "EV_ALCHEMY_EXPLOSION_O2",
+          "result": "EV_ALCHEMY_EXPLOSION_R2",
+          "effects": {
+            "stock": {
+              "pill": 4
+            },
+            "mood": 4
+          },
+          "chance": 0.4,
+          "fail_effects": {
+            "rest": 6,
+            "mood": -6
+          },
+          "fail_result": "EV_ALCHEMY_EXPLOSION_F2"
+        },
+        {
+          "text": "EV_ALCHEMY_EXPLOSION_O3",
+          "result": "EV_ALCHEMY_EXPLOSION_R3",
+          "effects": {
+            "mood": -3
+          }
+        }
+      ],
+      "need": {
+        "level_min": {
+          "alchemy": 1
+        }
+      },
+      "target": {
+        "job": "alchemist"
+      }
+    },
+    "field_pests": {
+      "weight": 10,
+      "title": "EV_FIELD_PESTS_T",
+      "body": "EV_FIELD_PESTS_B",
+      "options": [
+        {
+          "text": "EV_FIELD_PESTS_O1",
+          "result": "EV_FIELD_PESTS_R1",
+          "effects": {
+            "mood_all": -3,
+            "stock": {
+              "herb": 3
+            }
+          }
+        },
+        {
+          "text": "EV_FIELD_PESTS_O2",
+          "result": "EV_FIELD_PESTS_R2",
+          "effects": {
+            "stock": {
+              "pill": 3
+            }
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "mood_all": -1
+          },
+          "fail_result": "EV_FIELD_PESTS_F2"
+        },
+        {
+          "text": "EV_FIELD_PESTS_O3",
+          "result": "EV_FIELD_PESTS_R3",
+          "effects": {
+            "stock": {
+              "herb": -5
+            }
+          }
+        }
+      ],
+      "need": {
+        "level_min": {
+          "field": 1
+        }
+      }
+    },
+    "fish_spirit": {
+      "weight": 10,
+      "title": "EV_FISH_SPIRIT_T",
+      "body": "EV_FISH_SPIRIT_B",
+      "options": [
+        {
+          "text": "EV_FISH_SPIRIT_O1",
+          "result": "EV_FISH_SPIRIT_R1",
+          "effects": {
+            "mood_all": 5,
+            "stock": {
+              "pill": -1
+            }
+          }
+        },
+        {
+          "text": "EV_FISH_SPIRIT_O2",
+          "result": "EV_FISH_SPIRIT_R2",
+          "effects": {
+            "cult": 20,
+            "align": -3,
+            "mood_all": -2
+          }
+        },
+        {
+          "text": "EV_FISH_SPIRIT_O3",
+          "result": "EV_FISH_SPIRIT_R3",
+          "effects": {
+            "deter_all": 5,
+            "mood_all": -2
+          }
+        }
+      ],
+      "once": true,
+      "need": {
+        "min_day": 90
+      }
+    },
+    "leaky_roof": {
+      "weight": 8,
+      "title": "EV_LEAKY_ROOF_T",
+      "body": "EV_LEAKY_ROOF_B",
+      "options": [
+        {
+          "text": "EV_LEAKY_ROOF_O1",
+          "result": "EV_LEAKY_ROOF_R1",
+          "effects": {
+            "mood_all": 3
+          },
+          "cost": 15
+        },
+        {
+          "text": "EV_LEAKY_ROOF_O2",
+          "result": "EV_LEAKY_ROOF_R2",
+          "effects": {
+            "mood_all": -2
+          }
+        },
+        {
+          "text": "EV_LEAKY_ROOF_O3",
+          "result": "EV_LEAKY_ROOF_R3",
+          "effects": {
+            "cult_all": 3,
+            "mood_all": -4
+          }
+        }
+      ],
+      "need": {
+        "level_max": {
+          "hall": 1
+        }
+      }
+    },
+    "mouse_plague": {
+      "weight": 8,
+      "title": "EV_MOUSE_PLAGUE_T",
+      "body": "EV_MOUSE_PLAGUE_B",
+      "options": [
+        {
+          "text": "EV_MOUSE_PLAGUE_O1",
+          "result": "EV_MOUSE_PLAGUE_R1",
+          "effects": {
+            "mood_all": 3
+          },
+          "cost": 6
+        },
+        {
+          "text": "EV_MOUSE_PLAGUE_O2",
+          "result": "EV_MOUSE_PLAGUE_R2",
+          "effects": {
+            "mood_all": 1
+          }
+        }
+      ],
+      "need": {
+        "level_min": {
+          "dorm": 1
+        },
+        "level_max": {
+          "dorm": 1
+        }
+      }
+    },
+    "scaffold_rod": {
+      "weight": 10,
+      "title": "EV_SCAFFOLD_ROD_T",
+      "body": "EV_SCAFFOLD_ROD_B",
+      "options": [
+        {
+          "text": "EV_SCAFFOLD_ROD_O1",
+          "result": "EV_SCAFFOLD_ROD_R1",
+          "effects": {
+            "mood": -2,
+            "build": 1
+          }
+        },
+        {
+          "text": "EV_SCAFFOLD_ROD_O2",
+          "result": "EV_SCAFFOLD_ROD_R2",
+          "effects": {
+            "mood": 2,
+            "build": -2,
+            "deter": 4
+          }
+        }
+      ],
+      "need": {
+        "construction": true
+      }
+    },
+    "spirit_rain": {
+      "weight": 6,
+      "title": "EV_SPIRIT_RAIN_T",
+      "body": "EV_SPIRIT_RAIN_B",
+      "options": [
+        {
+          "text": "EV_SPIRIT_RAIN_O1",
+          "result": "EV_SPIRIT_RAIN_R1",
+          "effects": {
+            "cult_all": 8,
+            "mood_all": -1
+          }
+        },
+        {
+          "text": "EV_SPIRIT_RAIN_O2",
+          "result": "EV_SPIRIT_RAIN_R2",
+          "effects": {
+            "stones": 12
+          }
+        }
+      ]
+    },
+    "scam_salesman": {
+      "weight": 10,
+      "title": "EV_SCAM_SALESMAN_T",
+      "body": "EV_SCAM_SALESMAN_B",
+      "options": [
+        {
+          "text": "EV_SCAM_SALESMAN_O1",
+          "result": "EV_SCAM_SALESMAN_R1",
+          "effects": {
+            "cult_all": 15
+          },
+          "cost": 30,
+          "chance": 0.2,
+          "fail_effects": {
+            "mood_all": -2
+          },
+          "fail_result": "EV_SCAM_SALESMAN_F1"
+        },
+        {
+          "text": "EV_SCAM_SALESMAN_O2",
+          "result": "EV_SCAM_SALESMAN_R2",
+          "effects": {
+            "mood_all": 1
+          },
+          "cost": 5
+        },
+        {
+          "text": "EV_SCAM_SALESMAN_O3",
+          "result": "EV_SCAM_SALESMAN_R3",
+          "effects": {}
+        }
+      ]
+    },
+    "challenger": {
+      "weight": 10,
+      "title": "EV_CHALLENGER_T",
+      "body": "EV_CHALLENGER_B",
+      "options": [
+        {
+          "text": "EV_CHALLENGER_O1",
+          "result": "EV_CHALLENGER_R1",
+          "effects": {
+            "stones": 15,
+            "mood": 8,
+            "align": 2
+          },
+          "chance": 0.55,
+          "fail_effects": {
+            "rest": 6,
+            "mood_all": -3
+          },
+          "fail_result": "EV_CHALLENGER_F1"
+        },
+        {
+          "text": "EV_CHALLENGER_O2",
+          "result": "EV_CHALLENGER_R2",
+          "effects": {
+            "mood_all": 4,
+            "loyalty_all": 2
+          }
+        },
+        {
+          "text": "EV_CHALLENGER_O3",
+          "result": "EV_CHALLENGER_R3",
+          "effects": {
+            "mood_all": -2
+          }
+        }
+      ],
+      "target": {
+        "job": "guard"
+      }
+    },
+    "beggar_master": {
+      "weight": 10,
+      "title": "EV_BEGGAR_MASTER_T",
+      "body": "EV_BEGGAR_MASTER_B",
+      "options": [
+        {
+          "text": "EV_BEGGAR_MASTER_O1",
+          "result": "EV_BEGGAR_MASTER_R1",
+          "effects": {
+            "cult": 40,
+            "align_all": 2
+          },
+          "cost": 3,
+          "chance": 0.3,
+          "fail_effects": {
+            "align_all": 2
+          },
+          "fail_result": "EV_BEGGAR_MASTER_F1"
+        },
+        {
+          "text": "EV_BEGGAR_MASTER_O2",
+          "result": "EV_BEGGAR_MASTER_R2",
+          "effects": {
+            "align_all": -2
+          }
+        }
+      ]
+    },
+    "debt_collector": {
+      "weight": 10,
+      "title": "EV_DEBT_COLLECTOR_T",
+      "body": "EV_DEBT_COLLECTOR_B",
+      "options": [
+        {
+          "text": "EV_DEBT_COLLECTOR_O1",
+          "result": "EV_DEBT_COLLECTOR_R1",
+          "effects": {
+            "loyalty": 6,
+            "mood": 5
+          },
+          "cost": 20
+        },
+        {
+          "text": "EV_DEBT_COLLECTOR_O2",
+          "result": "EV_DEBT_COLLECTOR_R2",
+          "effects": {
+            "mood": -6,
+            "loyalty": -4,
+            "deter": 5
+          }
+        },
+        {
+          "text": "EV_DEBT_COLLECTOR_O3",
+          "result": "EV_DEBT_COLLECTOR_R3",
+          "effects": {
+            "align_all": -2,
+            "mood": 2
+          }
+        }
+      ]
+    },
+    "overlord_birthday": {
+      "weight": 10,
+      "title": "EV_OVERLORD_BIRTHDAY_T",
+      "body": "EV_OVERLORD_BIRTHDAY_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_BIRTHDAY_O1",
+          "result": "EV_OVERLORD_BIRTHDAY_R1",
+          "effects": {},
+          "cost": 20
+        },
+        {
+          "text": "EV_OVERLORD_BIRTHDAY_O2",
+          "result": "EV_OVERLORD_BIRTHDAY_R2",
+          "effects": {},
+          "need_stock": {
+            "pill": 3
+          }
+        },
+        {
+          "text": "EV_OVERLORD_BIRTHDAY_O3",
+          "result": "EV_OVERLORD_BIRTHDAY_R3",
+          "effects": {
+            "stones": -10
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "stones": -30,
+            "mood_all": -3
+          },
+          "fail_result": "EV_OVERLORD_BIRTHDAY_F3"
+        }
+      ],
+      "cooldown": 360,
+      "need": {
+        "min_day": 45
+      }
+    },
+    "overlord_inspection": {
+      "weight": 10,
+      "title": "EV_OVERLORD_INSPECTION_T",
+      "body": "EV_OVERLORD_INSPECTION_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_INSPECTION_O1",
+          "result": "EV_OVERLORD_INSPECTION_R1",
+          "effects": {
+            "mood_all": -4
+          }
+        },
+        {
+          "text": "EV_OVERLORD_INSPECTION_O2",
+          "result": "EV_OVERLORD_INSPECTION_R2",
+          "effects": {
+            "mood_all": 3
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "stones": -10
+          },
+          "fail_result": "EV_OVERLORD_INSPECTION_F2"
+        },
+        {
+          "text": "EV_OVERLORD_INSPECTION_O3",
+          "result": "EV_OVERLORD_INSPECTION_R3",
+          "effects": {
+            "loyalty_all": 1
+          },
+          "cost": 12
+        }
+      ],
+      "need": {
+        "min_day": 30
+      }
+    },
+    "overlord_poach": {
+      "weight": 6,
+      "title": "EV_OVERLORD_POACH_T",
+      "body": "EV_OVERLORD_POACH_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_POACH_O1",
+          "result": "EV_OVERLORD_POACH_R1",
+          "effects": {
+            "stones": -15,
+            "loyalty": 8
+          }
+        },
+        {
+          "text": "EV_OVERLORD_POACH_O2",
+          "result": "EV_OVERLORD_POACH_R2",
+          "effects": {
+            "loyalty": 10,
+            "mood": 5
+          },
+          "chance_stat": "loyalty",
+          "fail_effects": {
+            "away": 15,
+            "mood": 5
+          },
+          "fail_result": "EV_OVERLORD_POACH_F2"
+        }
+      ],
+      "cooldown": 360,
+      "need": {
+        "min_day": 120
+      }
+    },
+    "elder_red_envelopes": {
+      "weight": 12,
+      "title": "EV_ELDER_RED_ENVELOPES_T",
+      "body": "EV_ELDER_RED_ENVELOPES_B",
+      "options": [
+        {
+          "text": "EV_ELDER_RED_ENVELOPES_O1",
+          "result": "EV_ELDER_RED_ENVELOPES_R1",
+          "effects": {
+            "stones": 12,
+            "mood": -10
+          }
+        },
+        {
+          "text": "EV_ELDER_RED_ENVELOPES_O2",
+          "result": "EV_ELDER_RED_ENVELOPES_R2",
+          "effects": {
+            "mood_all": 2
+          }
+        },
+        {
+          "text": "EV_ELDER_RED_ENVELOPES_O3",
+          "result": "EV_ELDER_RED_ENVELOPES_R3",
+          "effects": {
+            "dismiss_enforcer": true,
+            "stones": 5
+          }
+        }
+      ],
+      "target": {
+        "enforcer_style": "greedy"
+      }
+    }
+  }
+}

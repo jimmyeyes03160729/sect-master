@@ -41,3 +41,31 @@ func alignment_key() -> String:
 	if alignment <= -25:
 		return "ALIGN_DEMONIC"
 	return "ALIGN_NEUTRAL"
+
+
+## 存檔用：把所有欄位轉成純字典（陣列轉成一般 Array，存檔格式才穩定）。
+func to_save() -> Dictionary:
+	var out := {}
+	for p in get_property_list():
+		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var v: Variant = get(p.name)
+		if v is Array:
+			var plain: Array = []
+			plain.assign(v)
+			v = plain
+		out[p.name] = v
+	return out
+
+
+## 讀檔用：只讀認得的欄位，舊存檔少的欄位維持預設值。
+func load_save(s: Dictionary) -> void:
+	for p in get_property_list():
+		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or not s.has(p.name):
+			continue
+		var cur: Variant = get(p.name)
+		if cur is Array:
+			(cur as Array).assign(s[p.name])
+		else:
+			set(p.name, s[p.name])
+

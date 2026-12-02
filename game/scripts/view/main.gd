@@ -57,6 +57,11 @@ var _toast_time: float = 0.0
 var _fx: Array[Dictionary] = []    ## 進行中的「抓到了」演出
 var _map_base := Vector2.ZERO      ## 地圖沒震動時的位置
 var _shake: float = 0.0            ## 畫面震動剩下的秒數
+var _restart_btn: Button
+var _event_dim: ColorRect
+var _event_panel: PanelContainer
+var _event_box: VBoxContainer
+var _restart_armed := false
 
 
 func _ready() -> void:
@@ -67,11 +72,41 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	rng.randomize()
 	sim = SectSim.new()
+	var loaded := SectSim.new()
+	if SaveGame.load_into(loaded):
+		sim = loaded
+		sim._add_log("LOG_LOADED", {})
 	_build_ui()
 	_spawn_sprites()
 	for ev in sim.history:
 		_append_log(ev)
 	_refresh_all()
+	if not sim.pending_card.is_empty():
+		_show_event_card()  # 上次離開時卡片還沒選
+
+
+# ───────────────────────── 存檔 ─────────────────────────
+
+## 單一存檔、自動覆寫：月結、重大事件、玩家下指令、App 切到背景時都存。
+func _autosave() -> void:
+	SaveGame.save(sim)
+
+
+func _notification(what: int) -> void:
+	if sim == null:
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_autosave()
+
+
+## 放棄宗門重開：要連按兩次（第一次按鈕變成「確定？」），刪存檔後整個畫面重來。
+func _on_restart_pressed() -> void:
+	if not _restart_armed:
+		_restart_armed = true
+		_restart_btn.text = tr("UI_RESTART_CONFIRM")
+		return
+	SaveGame.delete()
+	get_tree().reload_current_scene()
 
 
 # ───────────────────────── 時間推進 ─────────────────────────
@@ -80,7 +115,7 @@ func _process(delta: float) -> void:
 	var mult: int = SPEEDS[speed]
 	for s in _sprites.values():
 		s.time_scale = maxf(float(mult), 0.0)
-	if mult > 0:
+	if mult > 0 and sim.pending_card.is_empty():  # 事件卡跳出來時時間暫停
 		_day_acc += delta * mult
 		while _day_acc >= DAY_SECONDS:
 			_day_acc -= DAY_SECONDS
@@ -101,6 +136,11 @@ func _advance_day() -> void:
 			_append_log(ev)
 		elif ev.type == "month":
 			_show_month_toast(ev)
+			_autosave()
+		elif ev.type == "building":
+			_autosave()
+		elif ev.type == "card":
+			_show_event_card()
 	_move_sprites()
 	for ev in events:
 		if ev.type == "fx" and ev.fx == "caught":
@@ -192,7 +232,10 @@ func render_event(ev: Dictionary) -> String:
 		p[k] = tr(ev.tparams[k])
 	for k in ev.nested:
 		var n: Dictionary = ev.nested[k]
-		p[k] = t(n.key, n.params)
+		var np: Dictionary = n.params.duplicate()
+		for tk in n.get("tparams", {}):
+			np[tk] = tr(n.tparams[tk])
+		p[k] = t(n.key, np)
 	return t(ev.key, p)
 
 
@@ -225,6 +268,7 @@ func _build_ui() -> void:
 	_build_sheet()
 	_build_card()
 	_build_toast()
+	_build_event_panel()
 
 
 ## 地圖鋪滿全畫面，空白處用草地貼圖補滿。
@@ -404,6 +448,15 @@ func _build_sheet() -> void:
 	_log_view.add_theme_font_size_override("normal_font_size", 14)
 	_log_view.add_theme_constant_override("line_separation", 4)
 	box.add_child(_log_view)
+	_restart_btn = Button.new()
+	_restart_btn.text = tr("UI_RESTART")
+	_restart_btn.focus_mode = Control.FOCUS_NONE
+	_restart_btn.flat = true
+	_restart_btn.add_theme_font_size_override("font_size", 13)
+	_restart_btn.add_theme_color_override("font_color", C_MUTED)
+	_restart_btn.add_theme_color_override("font_hover_color", C_RED)
+	_restart_btn.pressed.connect(_on_restart_pressed)
+	box.add_child(_restart_btn)
 
 
 ## 名冊的一行：頭像、名字與職司、正在做什麼、心情。
@@ -566,6 +619,9 @@ func _set_tab(i: int) -> void:
 	_sheet_title.text = tr(["UI_TAB_DISCIPLES", "UI_TAB_LOG"][i])
 	_list_scroll.visible = i == 0
 	_log_view.visible = i == 1
+	_restart_btn.visible = i == 1
+	_restart_armed = false
+	_restart_btn.text = tr("UI_RESTART")
 
 
 # ───────────────────────── 角色卡 ─────────────────────────
@@ -729,6 +785,121 @@ func _refresh_card() -> void:
 	_card.position.y = maxf(_card.position.y - 20.0, HUD_H)
 
 
+# ───────────────────────── 事件卡 ─────────────────────────
+
+func _build_event_panel() -> void:
+	_event_dim = ColorRect.new()
+	_event_dim.color = Color(0.1, 0.06, 0.03, 0.55)
+	_event_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_event_dim.mouse_filter = Control.MOUSE_FILTER_STOP  # 擋住後面的點擊，一定要選
+	_event_dim.visible = false
+	add_child(_event_dim)
+	_event_panel = PanelContainer.new()
+	_event_panel.add_theme_stylebox_override("panel", _styles.scroll)
+	_event_panel.custom_minimum_size = Vector2(330, 0)
+	_event_panel.visible = false
+	add_child(_event_panel)
+	_event_box = VBoxContainer.new()
+	_event_box.add_theme_constant_override("separation", 8)
+	_event_panel.add_child(_event_box)
+
+
+func _card_text(key: String) -> String:
+	var p := sim.card_params()
+	var tp := sim.card_tparams()
+	for k in tp:
+		p[k] = tr(tp[k])
+	return t(key, p)
+
+
+func _clear_event_box() -> void:
+	for c in _event_box.get_children():
+		_event_box.remove_child(c)
+		c.queue_free()
+
+
+func _wrap_label(text: String, color: Color, font_size: int) -> Label:
+	var l := _label(text, color, font_size)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 290
+	return l
+
+
+func _show_event_card() -> void:
+	if sim.pending_card.is_empty():
+		return
+	_select(-1)
+	_set_tab(-1)
+	var card: Dictionary = sim.data.stories.events[sim.pending_card.id]
+	_clear_event_box()
+	_event_box.add_child(_label(tr(card.title), C_RED, 22))
+	_event_box.add_child(_wrap_label(_card_text(card.body), C_INK, 16))
+	for i in card.options.size():
+		var o: Dictionary = card.options[i]
+		var b := Button.new()
+		var text := _card_text(o.text)
+		if int(o.get("cost", 0)) > 0:
+			text += t("UI_COST", {"s": int(o.cost)})
+		if o.has("need_stock"):
+			text += tr("UI_NEED_STOCK")
+		b.text = text
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(290, 42)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 15)
+		_style_button(b, "btn_yellow", "btn_yellow")
+		b.disabled = not sim.card_option_ok(i)
+		b.pressed.connect(_on_card_option.bind(i))
+		_event_box.add_child(b)
+	_place_event_panel()
+
+
+func _on_card_option(i: int) -> void:
+	var before := sim.history.size()
+	var res := sim.resolve_card(i)
+	for j in range(before, sim.history.size()):
+		_append_log(sim.history[j])
+	_autosave()
+	# 換成結果畫面（這時 pending_card 已清掉，參數用剛剛那張的）
+	var last: Dictionary = sim.history[-1]
+	_clear_event_box()
+	_event_box.add_child(_label(tr(last.tparams.title), C_RED, 22))
+	_event_box.add_child(_wrap_label(t(last.nested.result.key, last.nested.result.params.merged(_tr_dict(last.nested.result.get("tparams", {})))), C_INK, 16))
+	var ok := Button.new()
+	ok.text = tr("UI_CARD_OK")
+	ok.custom_minimum_size = Vector2(290, 44)
+	ok.focus_mode = Control.FOCUS_NONE
+	ok.add_theme_font_size_override("font_size", 17)
+	_style_button(ok, "btn_green", "btn_green")
+	ok.add_theme_color_override("font_color", Color.WHITE)
+	ok.add_theme_color_override("font_hover_color", Color.WHITE)
+	ok.pressed.connect(_close_event_card)
+	_event_box.add_child(ok)
+	_place_event_panel()
+	_move_sprites()
+	_refresh_all()
+
+
+func _tr_dict(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		out[k] = tr(d[k])
+	return out
+
+
+func _close_event_card() -> void:
+	_event_panel.visible = false
+	_event_dim.visible = false
+
+
+func _place_event_panel() -> void:
+	_event_dim.visible = true
+	_event_panel.visible = true
+	_event_panel.size = Vector2.ZERO
+	_event_panel.reset_size()
+	_event_panel.position = ((size - _event_panel.size) / 2.0).floor()
+
+
 # ───────────────────────── 建築卡 ─────────────────────────
 
 func _refresh_building_card() -> void:
@@ -868,6 +1039,7 @@ func _run_command(cmd: Callable) -> void:
 	for i in range(before, sim.history.size()):
 		_append_log(sim.history[i])
 	_refresh_all()
+	_autosave()
 
 
 # ───────────────────────── 地圖互動與疊圖 ─────────────────────────
