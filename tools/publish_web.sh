@@ -30,4 +30,4 @@ cp -R "$OUT"/. "$PAGES_DIR"/
 git -C "$PAGES_DIR" add -A
 git -C "$PAGES_DIR" commit -q -m "網頁版更新：sect-master $COMMIT" || echo "（沒有變更）"
 git -C "$PAGES_DIR" push -u origin main
-echo "✔ 完成：https://jimmyeyes03160729.github.io/sect-master-web/"
+echo "✔ 完成：https://jimmyeyes.com/sect-master-web/"
