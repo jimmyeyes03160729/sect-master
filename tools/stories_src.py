@@ -13,7 +13,7 @@
            chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
            以及失敗時的 fail_result / fail_effects
   candidate：這張卡附一位候選人（fair / walkin / orphan / bought，見 economy.json 的 recruit.profiles），文字用 {cand}
-效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
+效果 key：duel（"spar"／"death"，主角和配角上演武場比武）、stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
           fortune（氣運）、faith（信仰）、technique（功法 id，或 "random:最高品階"），
           以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
           後面加 _other 是配角、加 _all 是全宗。
@@ -52,11 +52,15 @@ ev("pill_theft", "丹藥失竊", "煉丹房少了三顆丹藥。{name}的嘴角�
 
 ev("brawl", "為了茅廁大打出手", "{name}和{other}為了誰先用茅廁，在廣場上打成一團，圍觀的人比幹活的多。", [
     opt("各打五十大板", "兩人揉著屁股回去幹活，三天不敢坐下。", effects={"mood": -5, "mood_other": -5, "deter": 5, "deter_other": 5}),
-    opt("讓他們正式比試，贏的有賞", "{name}贏了，領了賞，從此走路都用跳的。", cost=10, chance=0.5,
-        effects={"mood": 8, "cult": 8, "mood_other": -5},
-        fail_result="{other}贏了，{name}發誓下次要早起十分鐘搶茅廁。", fail_effects={"mood_other": 8, "cult_other": 8, "mood": -5}),
+    opt("上演武場比劃比劃（點到為止）", "兩人擺開架勢，圍觀的人搬來了板凳和瓜子。", effects={"duel": "spar"}),
     opt("罰他們一起掃茅廁", "掃完之後兩人成了好兄弟，因為只有對方懂那種痛。", effects={"mood": -2, "mood_other": -2, "loyalty": 3, "loyalty_other": 3}),
 ], needs_other=True)
+
+ev("death_pact", "生死狀", "{name}和{other}積怨已深，兩人拿著一張寫好的生死狀來找掌門蓋印，墨跡還沒乾。", [
+    opt("准了，生死各安天命", "全宗門的人都來了，沒有人帶瓜子。", effects={"duel": "death"}),
+    opt("改成點到為止", "兩人都不太甘心，但還是上了演武場。", effects={"duel": "spar"}),
+    opt("當場撕掉生死狀", "兩人瞪著對方走了，聽說晚飯都坐在桌子的兩頭。", effects={"mood": -4, "mood_other": -4, "loyalty": -3, "loyalty_other": -3}),
+], weight=4, cooldown=240, needs_other=True, target={"trait": "brawler"}, need={"min_day": 90})
 
 ev("sworn_brothers", "半夜結拜", "{name}和{other}半夜在後山結拜，點的香是從議事大廳偷來的。", [
     opt("祝福他們", "兩人感動地發誓要一起為宗門賣命，然後一起去摸魚。", effects={"mood": 5, "mood_other": 5, "loyalty": 4, "loyalty_other": 4}),

@@ -80,6 +80,11 @@ var _event_dim: ColorRect
 var _event_panel: PanelContainer
 var _event_box: VBoxContainer
 var _restart_armed := false
+var _duel_view: DuelView
+var _duel_pick: Array = []        ## 比武設定：選了哪兩位弟子
+var _duel_mode := "spar"
+var _duel_tal := 0
+var _duel_confirm := false        ## 生死格鬥要按第二次確認
 
 
 func _ready() -> void:
@@ -103,6 +108,8 @@ func _ready() -> void:
 		_show_event_card()  # 上次離開時卡片還沒選
 	elif not sim.fair_candidates.is_empty():
 		_show_fair()
+	elif not sim.pending_duel.is_empty():
+		_close_event_card()  # 上次事件卡選了上演武場，還沒開打
 
 
 # ───────────────────────── 存檔 ─────────────────────────
@@ -145,7 +152,7 @@ func _process(delta: float) -> void:
 	var mult: int = SPEEDS[speed]
 	for s in _sprites.values():
 		s.time_scale = maxf(float(mult), 0.0)
-	if mult > 0 and not _event_panel.visible:  # 事件卡、收徒大會、派人選單開著時時間暫停
+	if mult > 0 and not _event_panel.visible and not _duel_view.visible:  # 事件卡、收徒大會、派人選單、比武時時間暫停
 		_day_acc += delta * mult
 		while _day_acc >= DAY_SECONDS:
 			_day_acc -= DAY_SECONDS
@@ -342,6 +349,12 @@ func _build_ui() -> void:
 	_build_card()
 	_build_toast()
 	_build_event_panel()
+	_duel_view = DuelView.new()
+	_duel_view.font = _font
+	_duel_view.style_button = _style_button
+	_duel_view.on_over = _on_duel_over
+	_duel_view.on_close = _on_duel_close
+	add_child(_duel_view)
 
 
 ## 地圖鋪滿全畫面，空白處用草地貼圖補滿。
@@ -763,6 +776,13 @@ func _show_month_toast(ev: Dictionary) -> void:
 	_toast.visible = true
 	_toast.modulate.a = 1.0
 	_toast_time = 3.5
+
+
+func _show_toast(text: String) -> void:
+	_toast_label.text = text
+	_toast.visible = true
+	_toast.modulate.a = 1.0
+	_toast_time = 3.0
 
 
 func _set_speed(i: int) -> void:
@@ -1190,6 +1210,16 @@ func _tr_dict(d: Dictionary) -> Dictionary:
 func _close_event_card() -> void:
 	_event_panel.visible = false
 	_event_dim.visible = false
+	# 事件卡選了「上演武場」
+	if not sim.pending_duel.is_empty():
+		var pd: Dictionary = sim.pending_duel
+		sim.pending_duel = {}
+		var duel := sim.start_duel(int(pd.a), int(pd.b), String(pd.mode), 0, 0, true)
+		if duel == null:
+			var why := sim.duel_block_reason(sim.get_disciple(int(pd.a)), sim.get_disciple(int(pd.b)), String(pd.mode), true)
+			_show_toast(t("UI_DUEL_FAILED", {"why": tr(why)}))
+		else:
+			_open_duel(duel)
 
 
 func _place_event_panel() -> void:
@@ -1635,6 +1665,9 @@ func _refresh_building_card() -> void:
 			_run_command(func() -> void: sim.hold_ritual()), why_r != ""))
 		if why_r != "":
 			_card_box.add_child(_label(t(why_r, {"n": sim.ritual_days_left()}), C_MUTED, 13))
+	# 演武場：比武
+	if loc == "training" and lv >= 1:
+		_card_box.add_child(_card_button(tr("UI_DUEL"), "btn_red", _show_duel_setup))
 	# 議事大廳：人數與收徒大會
 	if loc == "hall":
 		_card_box.add_child(_sect_status_row())
@@ -2122,3 +2155,169 @@ func _make_theme() -> Theme:
 	th.set_color("default_color", "RichTextLabel", C_INK)
 	th.set_constant("scroll_bar_width", "VScrollBar", 4)
 	return th
+
+
+# ───────────────────────── 比武 ─────────────────────────
+
+func _show_duel_setup() -> void:
+	_select(-1)
+	_duel_pick = []
+	_duel_mode = "spar"
+	_duel_tal = 0
+	_duel_confirm = false
+	_refresh_duel_setup()
+
+
+func _refresh_duel_setup() -> void:
+	_clear_event_box()
+	var head := HBoxContainer.new()
+	var title := _label(tr("UI_DUEL_TITLE"), C_RED, 22)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_close_button(_close_event_card))
+	_event_box.add_child(head)
+	# 點到為止／生死格鬥
+	var modes := HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 8)
+	for m in ["spar", "death"]:
+		var mb := _card_button(tr("UI_DUEL_SPAR" if m == "spar" else "UI_DUEL_DEATH"),
+			("btn_red" if m == "death" else "btn_green") if _duel_mode == m else "btn_yellow",
+			func() -> void:
+				_duel_mode = m
+				_duel_confirm = false
+				_duel_tal = mini(_duel_tal, sim.duel_talisman_max(m))
+				_refresh_duel_setup())
+		mb.custom_minimum_size = Vector2(140, 36)
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		modes.add_child(mb)
+	_event_box.add_child(modes)
+	_event_box.add_child(_wrap_label(tr("UI_DUEL_SPAR_DESC" if _duel_mode == "spar" else "UI_DUEL_DEATH_DESC"), C_MUTED, 13))
+	# 選人
+	_event_box.add_child(_label(tr("UI_DUEL_PICK"), C_INK, 14))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for d in sim.disciples:
+		if d.is_away():
+			continue
+		var idx := _duel_pick.find(d.id)
+		var b := Button.new()
+		b.text = d.name + ("（%s）" % tr("UI_DUEL_SIDE_%d" % idx) if idx >= 0 else "")
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(142, 34)
+		b.add_theme_font_size_override("font_size", 14)
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_style_button(b, "btn_red" if idx == 0 else ("btn_green" if idx == 1 else "btn_yellow"), "btn_yellow")
+		b.disabled = d.injured_days > 0 or d.punish_days > 0
+		var did := d.id
+		b.pressed.connect(func() -> void:
+			if _duel_pick.has(did):
+				_duel_pick.erase(did)
+			elif _duel_pick.size() < 2:
+				_duel_pick.append(did)
+			_duel_confirm = false
+			_refresh_duel_setup())
+		grid.add_child(b)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(296, mini(int(ceil(sim.disciples.size() / 2.0)), 4) * 40)
+	scroll.add_child(grid)
+	_event_box.add_child(scroll)
+	# 帶符
+	var have := int(floor(float(sim.stock.get("talisman", 0.0))))
+	var cap := mini(sim.duel_talisman_max(_duel_mode), have / 2)
+	_duel_tal = clampi(_duel_tal, 0, maxi(cap, 0))
+	var tal := HBoxContainer.new()
+	tal.add_theme_constant_override("separation", 6)
+	var minus := _card_button("-", "btn_yellow", func() -> void:
+		_duel_tal = maxi(_duel_tal - 1, 0)
+		_refresh_duel_setup(), _duel_tal <= 0)
+	minus.custom_minimum_size = Vector2(40, 32)
+	tal.add_child(minus)
+	var tl := _label(t("UI_DUEL_TAL", {"n": _duel_tal, "have": have}), Color("#9a5a2a"), 14)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tal.add_child(tl)
+	var plus := _card_button("+", "btn_yellow", func() -> void:
+		_duel_tal = mini(_duel_tal + 1, cap)
+		_refresh_duel_setup(), _duel_tal >= cap)
+	plus.custom_minimum_size = Vector2(40, 32)
+	tal.add_child(plus)
+	_event_box.add_child(tal)
+	# 開打
+	var why := ""
+	if _duel_pick.size() < 2:
+		why = "DUEL_NO_PAIR"
+	else:
+		why = sim.duel_block_reason(sim.get_disciple(_duel_pick[0]), sim.get_disciple(_duel_pick[1]), _duel_mode)
+	if _duel_confirm:
+		_event_box.add_child(_wrap_label(tr("UI_DUEL_DEATH_WARN"), C_RED, 14))
+	var go := _card_button(tr("UI_DUEL_CONFIRM" if _duel_confirm else "UI_DUEL_START"), "btn_red", _on_duel_start, why != "")
+	go.custom_minimum_size = Vector2(0, 42)
+	_event_box.add_child(go)
+	if why != "" and _duel_pick.size() == 2:
+		_event_box.add_child(_label(tr(why), C_MUTED, 13))
+	_place_event_panel()
+
+
+func _on_duel_start() -> void:
+	if _duel_mode == "death" and not _duel_confirm:
+		_duel_confirm = true
+		_refresh_duel_setup()
+		return
+	var duel := sim.start_duel(int(_duel_pick[0]), int(_duel_pick[1]), _duel_mode, _duel_tal, _duel_tal)
+	if duel == null:
+		return
+	_close_event_card()
+	_open_duel(duel)
+
+
+func _open_duel(duel: DuelSim) -> void:
+	_select(-1)
+	_set_tab(-1)
+	var used := {}
+	for i in 2:
+		var d := sim.get_disciple(int(duel.fighters[i].id))
+		_duel_view.skins[i] = ArtLibrary.skin_for_job(d.job, d.look_index())
+		_duel_view.realm_texts[i] = _realm_text(d)
+		used[d.id] = true
+	var watchers: Array = []
+	for d in sim.disciples:
+		if not used.has(d.id) and not d.is_away() and watchers.size() < 8:
+			watchers.append(ArtLibrary.skin_for_job(d.job, d.look_index()))
+	_duel_view.spectators = watchers
+	_duel_view.floor_level = maxi(sim.building_level("training"), 0)
+	_duel_view.set_meta("result_line", "")
+	_duel_view.open(duel)
+
+
+## 比武結束（只會呼叫一次）：結算、寫日誌、戰死的人從地圖和名冊拿掉。
+func _on_duel_over(duel: DuelSim) -> void:
+	var before := sim.history.size()
+	var res := sim.finish_duel(duel)
+	for j in range(before, sim.history.size()):
+		_append_log(sim.history[j])
+	if sim.history.size() > before:
+		_duel_view.set_meta("result_line", render_event(sim.history[-1]))
+	if int(res.dead) >= 0:
+		_remove_disciple_view(int(res.dead))
+	_autosave()
+
+
+func _on_duel_close() -> void:
+	_move_sprites()
+	_refresh_all()
+
+
+func _remove_disciple_view(id: int) -> void:
+	if _sprites.has(id):
+		_sprites[id].queue_free()
+		_sprites.erase(id)
+	_last_location.erase(id)
+	for b in _list_box.get_children():
+		if b.has_meta("id") and int(b.get_meta("id")) == id:
+			_list_box.remove_child(b)
+			b.queue_free()
+	if _selected_id == id:
+		_select(-1)

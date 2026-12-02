@@ -13,7 +13,7 @@
 - 階段：**第 1 階段「核心原型」完成（等手機實測）；第 2 階段「經營閉環」進行中**
 - 第 1 階段範圍：宗門地圖與建築、5 名弟子 AI 走動、即時時間與月結算、指派與偷懶
 - 過關條件：弟子自己行動，而且看起來好笑
-- 已完成：宗門地圖（手繪素材）、5 名弟子效用 AI（幹活／摸魚／睡覺／偷練／八卦／下山）、尋路走動、月結與納貢、指派職司、「盯著他」、執法長老（自動巡邏抓偷懶、作風、門規罰法、「抓到了」演出）、宗門建築（開局只有破議事大廳、點地基建造／升級、四級外觀、雜役施工、等級加成、破爛建築出事）、日誌、時間暫停與 1/2/4 倍速、自動存檔（單一存檔，月結／事件／指令／切到背景時覆寫，「設定」頁可「放棄宗門，重開一局」）、弟子腳下名牌（設定頁可關）、事件卡（34 個，跳卡時暫停，部分有插圖）、招收弟子（弟子房等級決定人數；上門拜師／撿孤兒／人牙子事件；議事大廳辦收徒大會）、經營頁（倉庫、兩個城鎮價格、賣給收貨商人或派行商、任務榜的接案與黑道委託、黑道結仇的報復事件、書鋪）、大地圖（拖曳捲動、雙指／滾輪縮放）與 7 種新設施（藏經閣、祖師堂、聚靈陣、演武場、煉器房、靈獸園、符籙堂，四級圖都已套用）、弟子屬性（根骨、五行靈根、技藝熟練度、志向）、掌門（數值、地圖上走動、掌門卡）、功法與藏經閣（15 本功法、書鋪、任務與事件取得）、香火信仰（只給掌門用）、宗門氣運、龍脈
+- 已完成：宗門地圖（手繪素材）、5 名弟子效用 AI（幹活／摸魚／睡覺／偷練／八卦／下山）、尋路走動、月結與納貢、指派職司、「盯著他」、執法長老（自動巡邏抓偷懶、作風、門規罰法、「抓到了」演出）、宗門建築（開局只有破議事大廳、點地基建造／升級、四級外觀、雜役施工、等級加成、破爛建築出事）、日誌、時間暫停與 1/2/4 倍速、自動存檔（單一存檔，月結／事件／指令／切到背景時覆寫，「設定」頁可「放棄宗門，重開一局」）、弟子腳下名牌（設定頁可關）、事件卡（34 個，跳卡時暫停，部分有插圖）、招收弟子（弟子房等級決定人數；上門拜師／撿孤兒／人牙子事件；議事大廳辦收徒大會）、經營頁（倉庫、兩個城鎮價格、賣給收貨商人或派行商、任務榜的接案與黑道委託、黑道結仇的報復事件、書鋪）、大地圖（拖曳捲動、雙指／滾輪縮放）與 7 種新設施（藏經閣、祖師堂、聚靈陣、演武場、煉器房、靈獸園、符籙堂，四級圖都已套用）、弟子屬性（根骨、五行靈根、技藝熟練度、志向）、掌門（數值、地圖上走動、掌門卡）、功法與藏經閣（15 本功法、書鋪、任務與事件取得）、香火信仰（只給掌門用）、宗門氣運、龍脈、比武（演武場一對一自動戰鬥：點到為止／生死格鬥）
 - 網頁試玩版：https://jimmyeyes.com/sect-master-web/ （公開 repo `sect-master-web` 只放匯出結果）
 - 還沒做：手機實機回饋
 - 第 2 階段接下來：手機實測後調數值 → 事件補到更多 → 臥底 → 其餘長老職位
@@ -30,10 +30,10 @@
 
 ## 程式架構
 
-- `game/scripts/sim/`：模擬層（`SectSim`、`Disciple`），不碰任何畫面節點，只回傳事件與翻譯 key。
-- `game/scripts/view/`：表現層（`main.gd` 主畫面、`SectMap` 地圖與尋路、`DiscipleSprite` 小人、`NineStyle` 手繪 UI 九宮格樣式、`ArtLibrary` 素材索引、`PixelArt` 佔位像素圖）。
+- `game/scripts/sim/`：模擬層（`SectSim`、`Disciple`、`DuelSim` 比武），不碰任何畫面節點，只回傳事件與翻譯 key。
+- `game/scripts/view/`：表現層（`main.gd` 主畫面、`SectMap` 地圖與尋路、`DiscipleSprite` 小人、`NineStyle` 手繪 UI 九宮格樣式、`DuelView` 比武畫面、`ArtLibrary` 素材索引、`PixelArt` 佔位像素圖）。
 - `game/scripts/core/game_data.gd`：讀 `game/data/*.json`。`settings.gd`：顯示設定（`user://settings.cfg`，跟存檔分開）。`save_game.gd`：單一存檔（`user://sect_save.dat`，Godot store_var 格式），`SectSim.to_save()／load_save()` 負責內容；新增模擬層欄位要加進 `SAVE_FIELDS`。
-- 平衡數值全部在 `game/data/`：`activities.json`（弟子 AI 打分）、`traits.json`（個性）、`jobs.json`（職司產出）、`economy.json`（價格、月俸、納貢、AI 參數、執法長老）、`buildings.json`（建築造價、施工量、等級加成）、`stories.json`（事件卡，由 `tools/stories_src.py` 產生，改文案請改原稿）、`market.json`（城鎮、價格、行商風險、書鋪）、`missions.json`（任務榜委託）、`talents.json`（五行、技藝、志向）、`techniques.json`（功法）、`events.json`（日誌文案與下山結果）、`map.json`（宗門地圖）。
+- 平衡數值全部在 `game/data/`：`activities.json`（弟子 AI 打分）、`traits.json`（個性）、`jobs.json`（職司產出）、`economy.json`（價格、月俸、納貢、AI 參數、執法長老）、`buildings.json`（建築造價、施工量、等級加成）、`stories.json`（事件卡，由 `tools/stories_src.py` 產生，改文案請改原稿）、`market.json`（城鎮、價格、行商風險、書鋪）、`missions.json`（任務榜委託）、`talents.json`（五行、技藝、志向）、`techniques.json`（功法，戰鬥類有 `duel` 招式）、`duel.json`（比武）、`events.json`（日誌文案與下山結果）、`map.json`（宗門地圖）。
 - 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key，不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
 - 美術：Gemini 原圖放 `art_src/`，用 `python tools/process_art.py` 去背切圖到 `game/assets/art/hand/`，再登記在 `game/data/art.json`（由 `ArtLibrary` 讀取，沒登記的退回 `PixelArt` 程式佔位圖）。規格見 `docs/ART_SPEC.md`。
 - 字型：`game/assets/fonts/jf-openhuninn-2.1.ttf`（jf open 粉圓，SIL OFL 1.1，可商用，授權見同資料夾）。
@@ -99,3 +99,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-02 Claude：使用者要求「設施多一點、地圖大一點、弟子數值多元、藏經閣、掌門也有數值、氣運龍脈、香火信仰」，選擇：拖曳＋雙指縮放、7 種新設施全做、信仰只給掌門、弟子加根骨＋五行＋技藝＋志向。GDD 補了掌門數值、「功法與藏經閣」「宗門氣運與龍脈」「香火與信仰」三節、新設施表（本地與線上版都改）；ART_SPEC 第八批。實作：地圖 11×15→19×26（`map.json` 重排）、`main.gd` 相機（`_zoom`／`_pan`、`_apply_camera`、`_zoom_at`，放開手指沒拖動才算點擊）、建築沒有該等級圖時畫空地基＋名牌（空地基也標名字）；`Disciple` 新欄位 constitution／element／skills／ambition／technique／tech_levels／tech_progress；`SectSim` 新增 master、library、book_offers、faith、fortune、vein_element（都在 SAVE_FIELDS）；新職司 煉器師／馴獸師／符師／演武、新活動「練武」、新產品 法器／靈獸／符籙；4 個新事件（洞府奇遇、落魄書生換書、錦鯉躍龍門、天狗食日），魔功秘笈與老乞丐事件會給功法。
 - 2026-12-02 Claude：套用 Gemini 第八批：7 種新設施四級圖（`process_art.py` 的 LEVELS；原圖檔名 arena→training、shrine→temple、beast_garden→beast）、新版掌門角色表（sect_master_v2）、介面小圖示（香火、氣運、龍脈、四階功法書；HUD 靈石旁顯示信仰、掌門卡與議事大廳卡的氣運龍脈、功法清單與書鋪的書本圖示）。
 - 2026-12-02 Claude：掌門卡功法清單：按鈕移到功法名稱下一行、文字縮短（「升第 N 層・X 信仰」）、不換行，修正按鈕文字擠成兩行。
+- 2026-12-02 Claude：比武（GDD 新增「比武」一節；「總覽」戰鬥列改成一對一用畫面、多人戰爭仍是文字戰報）：`DuelSim`（模擬層，固定 0.1 秒一步，可無畫面跑完）、`DuelView`（俯視擂台、紅青兩方狀態列、法術飛彈、符咒爆炸、落雷、護盾、刀光、傷害數字、圍觀弟子、戰況文字、1x/2x、跳到結果、掌門叫停、求饒選擇），數值在 `duel.json`，戰鬥功法招式在 `techniques.json` 的 `duel`。點到為止：傷害 ×0.75、半血認輸、最多帶 2 張符、不准魔功、好鬥或偏魔的人可能下黑手、同一人 10 天一次；生死格鬥：全力、殘血拼命、最多 5 張符、膽小的人會求饒、輸的人戰死除名（`remove_disciple`）、全宗心情下降。入口：演武場卡片「比武」、事件「為了茅廁大打出手」改成上台比劃、新事件「生死狀」。測試加比武檢查（點到為止不死人、強者勝率、除名、冷卻）。ART_SPEC 第九批（擂台、出招姿勢、法術特效）。

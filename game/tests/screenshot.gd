@@ -134,6 +134,39 @@ func _process(_delta: float) -> bool:
 		_main._zoom_at(Vector2(180, 320), 0.1)
 	if _frames == 474:
 		_save("20_zoomed_out.png")
+		_main._zoom_at(Vector2(180, 320), 2.0)
+		_main.sim.levels["training"] = 2
+		_main.sim.stock["talisman"] = 6.0
+		_main._select_building("training")
+	if _frames == 478:
+		_save("21_training_card.png")
+		_main._show_duel_setup()
+		_main._duel_pick = [_main.sim.disciples[1].id, _main.sim.disciples[2].id]
+		_main._duel_tal = 2
+		_main._refresh_duel_setup()
+	if _frames == 482:
+		_save("22_duel_setup.png")
+		_main.sim.disciples[1].tech_levels["lieyan"] = 2
+		_main.sim.disciples[2].tech_levels["jingang"] = 2
+		_main._on_duel_start()
+	if _frames == 560:
+		_save("23_duel_fight.png")
+	if _frames == 700:
+		_save("24_duel_fight2.png")
+		_main._duel_view._on_skip()
+	if _frames == 790:
+		_save("25_duel_result.png")
+		_main._duel_view._on_back()
+		_main.sim.disciples[3].injured_days = 0
+		_main.sim.disciples[4].injured_days = 0
+		var duel: DuelSim = _main.sim.start_duel(_main.sim.disciples[3].id, _main.sim.disciples[4].id, "death", 0, 0)
+		_main._open_duel(duel)
+		_main._duel_view._speed = 2
+	if _frames == 1100:
+		_save("26_death_match.png")
+		_main._duel_view._on_skip()
+	if _frames == 1180:
+		_save("27_death_result.png")
 		return true
 	return false
 

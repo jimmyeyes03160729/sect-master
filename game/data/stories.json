@@ -68,18 +68,8 @@
           "text": "EV_BRAWL_O2",
           "result": "EV_BRAWL_R2",
           "effects": {
-            "mood": 8,
-            "cult": 8,
-            "mood_other": -5
-          },
-          "cost": 10,
-          "chance": 0.5,
-          "fail_effects": {
-            "mood_other": 8,
-            "cult_other": 8,
-            "mood": -5
-          },
-          "fail_result": "EV_BRAWL_F2"
+            "duel": "spar"
+          }
         },
         {
           "text": "EV_BRAWL_O3",
@@ -92,6 +82,45 @@
           }
         }
       ],
+      "needs_other": true
+    },
+    "death_pact": {
+      "weight": 4,
+      "title": "EV_DEATH_PACT_T",
+      "body": "EV_DEATH_PACT_B",
+      "options": [
+        {
+          "text": "EV_DEATH_PACT_O1",
+          "result": "EV_DEATH_PACT_R1",
+          "effects": {
+            "duel": "death"
+          }
+        },
+        {
+          "text": "EV_DEATH_PACT_O2",
+          "result": "EV_DEATH_PACT_R2",
+          "effects": {
+            "duel": "spar"
+          }
+        },
+        {
+          "text": "EV_DEATH_PACT_O3",
+          "result": "EV_DEATH_PACT_R3",
+          "effects": {
+            "mood": -4,
+            "mood_other": -4,
+            "loyalty": -3,
+            "loyalty_other": -3
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "min_day": 90
+      },
+      "target": {
+        "trait": "brawler"
+      },
       "needs_other": true
     },
     "sworn_brothers": {

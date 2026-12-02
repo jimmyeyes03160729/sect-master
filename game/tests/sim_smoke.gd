@@ -220,6 +220,54 @@ func _init() -> void:
 		else:
 			print("── 存檔讀回後再跑半年，結果一致 ✓")
 
+	# 比武：點到為止不能死人、生死格鬥一定分出生死（或饒命／叫停）、強的人大多會贏、結算後人數正確
+	for mode in ["spar", "death"]:
+		var outcomes := {}
+		var stronger_wins := 0
+		var total_time := 0.0
+		var n := 200
+		for i in n:
+			var ds := SectSim.new(5000 + i, 6)
+			var a: Disciple = ds.disciples[0]
+			var b: Disciple = ds.disciples[1]
+			a.realm = 1
+			b.realm = 1
+			if i % 2 == 0:
+				a.realm = 6
+				a.tech_levels["lieyan"] = 3
+			else:
+				b.realm = 6
+				b.tech_levels["leiting"] = 2
+			ds.stock["talisman"] = 4.0
+			var duel := ds.start_duel(a.id, b.id, mode, 2, 2)
+			if duel == null:
+				failures.append("比武開不起來")
+				break
+			if ds.stock["talisman"] != 0.0:
+				failures.append("比武沒有扣符")
+			duel.run_to_end(i % 3 == 0)
+			total_time += float(duel.result.time)
+			outcomes[duel.result.outcome] = int(outcomes.get(duel.result.outcome, 0)) + 1
+			var strong := 0 if i % 2 == 0 else 1
+			if int(duel.result.winner) == strong:
+				stronger_wins += 1
+			var before := ds.disciples.size()
+			var res := ds.finish_duel(duel)
+			var _ev := ds.history[-1]
+			if not _csv_has(String(_ev.key)):
+				failures.append("比武日誌 key 不在翻譯表：" + String(_ev.key))
+			if mode == "spar" and (int(res.dead) >= 0 or ds.disciples.size() != before):
+				failures.append("點到為止死人了")
+			if mode == "death" and duel.result.outcome == "ko" and ds.disciples.size() != before - 1:
+				failures.append("生死格鬥輸的人沒有除名")
+			a.injured_days = 0
+			ds.disciples[2].injured_days = 0
+			if mode == "spar" and ds.duel_block_reason(a, ds.disciples[2], "spar") != "DUEL_COOLDOWN":
+				failures.append("點到為止沒有冷卻")
+		print("── 比武（%s）：平均 %.1f 秒，強者勝 %d／%d，結局 %s" % [mode, total_time / n, stronger_wins, n, outcomes])
+		if stronger_wins < n * 0.75:
+			failures.append("比武強弱差太多還常輸（%s）" % mode)
+
 	var all_ids: Array = GameData.entries(GameData.get_all().stories.events)
 	var never: Array = all_ids.filter(func(i: String) -> bool: return not card_count.has(i))
 	var total_cards := 0

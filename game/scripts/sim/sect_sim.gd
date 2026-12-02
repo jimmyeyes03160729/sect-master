@@ -20,6 +20,7 @@ const SAVE_FIELDS := [
 	"pending_card", "last_card_day", "card_seen", "fair_candidates", "last_fair_day",
 	"demand", "saturation", "mission_board", "grudge",
 	"library", "book_offers", "faith", "fortune", "vein_element", "last_ritual_day",
+	"last_duel", "pending_duel",
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -57,6 +58,8 @@ var faith: float = 0.0              ## 信仰（香火），只給掌門用
 var fortune: float = 50.0           ## 宗門氣運 0~100
 var vein_element: String = ""       ## 龍脈屬性
 var last_ritual_day: int = -9999
+var last_duel: Dictionary = {}      ## 弟子 id → 上次比武（點到為止）是第幾天
+var pending_duel: Dictionary = {}   ## 事件卡選了「上演武場」：{"a", "b", "mode"}；表現層看到就開比武畫面
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -472,6 +475,8 @@ func _apply_card_effects(fx: Dictionary) -> void:
 			tid = random_technique(int(tid.get_slice(":", 1)))
 		if tid != "":
 			add_technique(tid, "SRC_EVENT")
+	if fx.has("duel") and pending_card.has("other"):
+		pending_duel = {"a": int(pending_card.target), "b": int(pending_card.other), "mode": String(fx.duel)}
 	if fx.get("recruit", false) and pending_card.has("cand"):
 		recruit(pending_card.cand, float(fx.get("recruit_loyalty", 0)))
 	var t := get_disciple(int(pending_card.get("target", -1)))
@@ -1633,3 +1638,159 @@ func _add_log(key: String, params: Dictionary, tparams: Dictionary = {}, nested:
 	if history.size() > MAX_LOG:
 		history.pop_front()
 	return ev
+
+
+# ───────────────────────── 比武 ─────────────────────────
+
+## 把弟子（或掌門）變成比武用的鬥士字典（DuelSim 用）。
+func duel_fighter(d: Disciple, talismans: int) -> Dictionary:
+	var c: Dictionary = data.duel
+	var techs: Dictionary = data.techniques.techniques
+	var cult_levels := 0
+	var spells: Array = []
+	var basic: Dictionary = c.basic
+	spells.append({"id": "basic", "kind": "bolt", "name_key": basic.name_key, "element": d.element,
+		"damage": float(basic.damage) + d.realm * float(basic.per_realm), "cost": float(basic.cost),
+		"cooldown": float(basic.cooldown), "speed": float(basic.speed), "radius": float(basic.radius)})
+	for tid in d.tech_levels:
+		if not techs.has(tid):
+			continue
+		var t: Dictionary = techs[tid]
+		var lv := d.tech_level(tid)
+		if t.kind == "cultivate":
+			cult_levels += lv
+		if not t.has("duel") or lv <= 0:
+			continue
+		var du: Dictionary = t.duel
+		var sp := {"id": tid, "kind": du.kind, "name_key": t.name_key,
+			"element": String(t.element) if String(t.element) != "" else d.element,
+			"cost": float(du.cost), "cooldown": float(du.cooldown), "evil": bool(du.get("evil", false)),
+			"speed": float(du.get("speed", 0)), "radius": float(du.get("radius", 6)), "drain": float(du.get("drain", 0)),
+			"damage": float(du.get("damage", 0)) + float(du.get("per_level", 0)) * lv * (1.0 if du.kind != "shield" else 0.0),
+			"shield": float(du.get("shield", 0)) + float(du.get("per_level", 0)) * lv * (1.0 if du.kind == "shield" else 0.0)}
+		spells.append(sp)
+	var hp := float(c.hp.base) + d.constitution * float(c.hp.per_constitution) + d.realm * float(c.hp.per_realm)
+	var mp := float(c.mp.base) + d.root * float(c.mp.per_root) + d.realm * float(c.mp.per_realm) + cult_levels * float(c.mp.per_cultivate_level)
+	var ml: Dictionary = c.melee
+	var dg: Dictionary = c.dodge
+	return {
+		"id": d.id, "name": d.name, "hp": hp, "max_hp": hp, "mp": mp, "max_mp": mp, "talismans": talismans,
+		"element": d.element, "spells": spells,
+		"melee_dmg": float(ml.base) + d.constitution * float(ml.per_constitution) + d.skill("combat") * float(ml.per_combat_skill) + d.realm * float(ml.per_realm),
+		"dodge": minf(float(dg.max), float(dg.base) + d.comprehension * float(dg.per_comprehension)),
+		"foul_prone": d.has_trait("brawler") or d.alignment <= -30,
+		"timid": d.has_trait("timid"),
+	}
+
+
+## 能不能上台比武；可以回傳空字串，不行回傳原因 key。
+func duel_block_reason(a: Disciple, b: Disciple, mode: String, ignore_cooldown: bool = false) -> String:
+	if a == null or b == null or a == b:
+		return "DUEL_NO_PAIR"
+	for d in [a, b]:
+		if d.is_away() or d.injured_days > 0 or d.punish_days > 0:
+			return "DUEL_BUSY"
+		if mode == "spar" and not ignore_cooldown and total_days - int(last_duel.get(d.id, -9999)) < int(data.duel.modes.spar.cooldown_days):
+			return "DUEL_COOLDOWN"
+	return ""
+
+
+func duel_talisman_max(mode: String) -> int:
+	return int(data.duel.modes[mode].talisman_max)
+
+
+## 開打：從倉庫扣符，回傳 DuelSim（表現層自己逐步推進；無畫面用 run_to_end）。
+func start_duel(a_id: int, b_id: int, mode: String, tal_a: int = 0, tal_b: int = 0, from_event: bool = false) -> DuelSim:
+	var a := get_disciple(a_id)
+	var b := get_disciple(b_id)
+	if duel_block_reason(a, b, mode, from_event) != "":
+		return null
+	var have := int(floor(float(stock.get("talisman", 0.0))))
+	var cap := duel_talisman_max(mode)
+	tal_a = clampi(tal_a, 0, cap)
+	tal_b = clampi(tal_b, 0, cap)
+	tal_a = mini(tal_a, have)
+	tal_b = mini(tal_b, have - tal_a)
+	stock["talisman"] = float(stock.get("talisman", 0.0)) - tal_a - tal_b
+	pending_duel = {}
+	return DuelSim.new(duel_fighter(a, tal_a), duel_fighter(b, tal_b), mode, rng.randi(), data)
+
+
+## 比武結束：結算心情、熟練度、受傷或死亡，寫日誌。回傳 {"dead": 死掉的弟子 id 或 -1}。
+func finish_duel(duel: DuelSim) -> Dictionary:
+	var m: Dictionary = duel.mcfg
+	var r: Dictionary = duel.result
+	var w := get_disciple(int(duel.fighters[int(r.winner)].id))
+	var l := get_disciple(int(duel.fighters[int(r.loser)].id))
+	var out := {"dead": -1}
+	if w == null or l == null:
+		return out
+	var lf: Dictionary = duel.fighters[int(r.loser)]
+	var p := {"winner": w.name, "loser": l.name}
+	var outcome := String(r.outcome)
+	if duel.mode == "spar":
+		last_duel[w.id] = total_days
+		last_duel[l.id] = total_days
+		_add_skill(w, "combat", float(m.skill_win))
+		_add_skill(l, "combat", float(m.skill_lose))
+		w.mood = clampf(w.mood + float(m.mood_win) + (4.0 if w.has_trait("brawler") else 0.0), 0.0, 100.0)
+		l.mood = clampf(l.mood + float(m.mood_lose), 0.0, 100.0)
+		if bool(r.get("foul", false)):
+			l.injured_days = maxi(l.injured_days, injury_days(l, int(m.foul_injury_days)))
+			_set_activity(l, "rest")
+			w.mood = clampf(w.mood + float(m.foul_mood), 0.0, 100.0)
+			w.loyalty = clampf(w.loyalty + float(m.foul_loyalty), 0.0, 100.0)
+			w.alignment = clampi(w.alignment - 3, -100, 100)
+			_add_log("LOG_DUEL_FOUL", p)
+		else:
+			if float(lf.hp) / float(lf.max_hp) < float(m.injury_below):
+				l.injured_days = maxi(l.injured_days, injury_days(l, int(m.injury_days)))
+				_set_activity(l, "rest")
+			_add_log("LOG_DUEL_TIMEOUT" if outcome == "timeout" else "LOG_DUEL_SPAR", p)
+		return out
+	# 生死格鬥
+	match outcome:
+		"stopped":
+			for d in [w, l]:
+				d.loyalty = clampf(d.loyalty + float(m.stop_loyalty), 0.0, 100.0)
+			for i in 2:
+				var f: Dictionary = duel.fighters[i]
+				var d := get_disciple(int(f.id))
+				if float(f.hp) / float(f.max_hp) < 0.5:
+					d.injured_days = maxi(d.injured_days, injury_days(d, int(m.stop_injury_days)))
+					_set_activity(d, "rest")
+			_add_log("LOG_DUEL_STOPPED", p)
+		"spared":
+			l.injured_days = maxi(l.injured_days, injury_days(l, int(m.spare_injury_days)))
+			_set_activity(l, "rest")
+			l.loyalty = clampf(l.loyalty + float(m.spare_loyalty_loser), 0.0, 100.0)
+			w.mood = clampf(w.mood + float(m.spare_mood_winner), 0.0, 100.0)
+			_add_skill(w, "combat", float(m.skill_win) * 0.5)
+			_add_log("LOG_DUEL_SPARED", p)
+		_:
+			_add_skill(w, "combat", float(m.skill_win))
+			w.alignment = clampi(w.alignment + int(m.align_win), -100, 100)
+			_add_log("LOG_DUEL_DEATH", p)
+			remove_disciple(l)
+			for d in disciples:
+				d.mood = clampf(d.mood + float(m.mood_all), 0.0, 100.0)
+				if d.has_trait("loyal") and d != w:
+					d.loyalty = clampf(d.loyalty + float(m.loyalty_loyal), 0.0, 100.0)
+			out.dead = l.id
+	return out
+
+
+func _add_skill(d: Disciple, id: String, amount: float) -> void:
+	d.skills[id] = clampf(d.skill(id) + amount, 0.0, 100.0)
+
+
+## 弟子離開宗門（戰死）。職位、事件卡、比武紀錄一併清掉。
+func remove_disciple(d: Disciple) -> void:
+	if d == null:
+		return
+	if enforcer_id == d.id:
+		enforcer_id = -1
+	if int(pending_card.get("target", -2)) == d.id or int(pending_card.get("other", -2)) == d.id:
+		pending_card = {}
+	last_duel.erase(d.id)
+	disciples.erase(d)

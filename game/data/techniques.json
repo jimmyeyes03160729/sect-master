@@ -1,5 +1,5 @@
 {
-  "_說明": "功法。grade 1~4 = 黃玄地天；kind：cultivate 修煉（修為倍率）、combat 戰鬥（出任務戰力）、craft 技藝（對應技藝的職司產量）。per_level：每層效果（cultivate/craft 是比例、combat 是戰力點數）。align_drift：每修練 10 天正魔指數變化（魔功是負的）。進度：每個修練天 +1×(0.5+悟性/100)×屬性相同 1.3；升下一層需要 level_base×下一層×品階倍率。",
+  "_說明": "功法。grade 1~4 = 黃玄地天；kind：cultivate 修煉（修為倍率）、combat 戰鬥（出任務戰力）、craft 技藝（對應技藝的職司產量）。per_level：每層效果（cultivate/craft 是比例、combat 是戰力點數）。align_drift：每修練 10 天正魔指數變化（魔功是負的）。進度：每個修練天 +1×(0.5+悟性/100)×屬性相同 1.3；升下一層需要 level_base×下一層×品階倍率。 duel：戰鬥類功法在比武時的招式（見 duel.json）。",
   "grades": {
     "1": {
       "name_key": "TG_1",
@@ -80,7 +80,16 @@
       "grade": 1,
       "element": "fire",
       "kind": "combat",
-      "per_level": 4
+      "per_level": 4,
+      "duel": {
+        "kind": "bolt",
+        "damage": 9,
+        "per_level": 2.0,
+        "cost": 10,
+        "cooldown": 2.0,
+        "speed": 110,
+        "radius": 9
+      }
     },
     "jingang": {
       "name_key": "TQ_JINGANG",
@@ -88,7 +97,14 @@
       "grade": 2,
       "element": "metal",
       "kind": "combat",
-      "per_level": 6
+      "per_level": 6,
+      "duel": {
+        "kind": "shield",
+        "shield": 14,
+        "per_level": 4.0,
+        "cost": 12,
+        "cooldown": 7.0
+      }
     },
     "leiting": {
       "name_key": "TQ_LEITING",
@@ -96,7 +112,14 @@
       "grade": 3,
       "element": "thunder",
       "kind": "combat",
-      "per_level": 10
+      "per_level": 10,
+      "duel": {
+        "kind": "lightning",
+        "damage": 12,
+        "per_level": 2.5,
+        "cost": 16,
+        "cooldown": 3.0
+      }
     },
     "duohun": {
       "name_key": "TQ_DUOHUN",
@@ -105,7 +128,18 @@
       "element": "",
       "kind": "combat",
       "per_level": 12,
-      "align_drift": -3
+      "align_drift": -3,
+      "duel": {
+        "kind": "drain",
+        "damage": 10,
+        "per_level": 2.0,
+        "cost": 14,
+        "cooldown": 3.0,
+        "speed": 130,
+        "radius": 7,
+        "drain": 0.5,
+        "evil": true
+      }
     },
     "danjing": {
       "name_key": "TQ_DANJING",
