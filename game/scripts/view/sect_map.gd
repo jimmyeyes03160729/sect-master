@@ -13,6 +13,7 @@ var _tree_cells: Dictionary = {}
 var _path_cells: Dictionary = {}
 var levels: Dictionary = {}        ## 建築等級（地點 id → 0~4），由主畫面從模擬層同步
 var building_loc: String = ""      ## 正在施工的地點
+var _front: Dictionary = {}         ## front 建築：地點 id → 跟弟子一起 y 排序的子節點
 var _water_frame: int = 0
 var _water_timer: float = 0.0
 
@@ -26,6 +27,14 @@ func setup(map_data: Dictionary) -> void:
 	for c in map.paths:
 		_path_cells[Vector2i(c[0], c[1])] = true
 	_build_astar()
+	for loc_id in map.locations:
+		if map.locations[loc_id].get("front", false):
+			var n := Node2D.new()
+			var r := _rect_of(map.locations[loc_id].rect)
+			n.position = Vector2(0, r.end.y * T)  # y 排序看底邊
+			n.draw.connect(_draw_front.bind(n, loc_id))
+			add_child(n)
+			_front[loc_id] = n
 	# 手繪素材是高解析圖縮放顯示，要用平滑濾鏡；沒有正式素材時維持像素風的最近鄰
 	if ArtLibrary.data().has("ppu"):
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -39,6 +48,8 @@ func set_buildings(new_levels: Dictionary, construction_loc: String) -> void:
 	levels = new_levels.duplicate()
 	building_loc = construction_loc
 	queue_redraw()
+	for n in _front.values():
+		n.queue_redraw()
 
 
 ## 點擊判定用：建築在地圖上佔的範圍（單位：地圖像素），包含往上長的屋頂。
@@ -151,6 +162,8 @@ func _draw() -> void:
 	for loc_id in map.locations:
 		var loc: Dictionary = map.locations[loc_id]
 		var r := _rect_of(loc.rect)
+		if _front.has(loc_id):
+			continue
 		if levels.has(loc_id):
 			var key := _building_key(loc_id)
 			var lv_art: Variant = ArtLibrary.prop("buildings", key)
@@ -240,6 +253,23 @@ func _draw_anchored(art: Dictionary, r: Rect2i) -> void:
 	var size: Vector2 = art.size
 	var pos: Vector2 = Vector2((r.position.x + r.size.x / 2.0) * T - size.x / 2.0, r.end.y * T - size.y) + art.offset
 	draw_texture_rect(art.texture, Rect2(pos, size), false)
+
+
+## front 建築：畫在自己的子節點上（原點在建築底邊），讓弟子能走到它後面。
+func _draw_front(n: Node2D, loc_id: String) -> void:
+	var r := _rect_of(map.locations[loc_id].rect)
+	var key := _building_key(loc_id) if levels.has(loc_id) else loc_id
+	var art: Variant = ArtLibrary.prop("buildings", key)
+	if art == null:
+		return
+	var w: float = art.size.x
+	var size: Vector2 = art.size
+	if key == "plot" or key == "construction":
+		size = art.size * ((r.size.x * T + 4.0) / w)
+	var pos := Vector2((r.position.x + r.size.x / 2.0) * T - size.x / 2.0, -size.y)
+	if key != "plot" and key != "construction":
+		pos += art.offset
+	n.draw_texture_rect(art.texture, Rect2(pos, size), false)
 
 
 ## 空地基、鷹架：縮放到跟地點一樣寬，底部對齊。

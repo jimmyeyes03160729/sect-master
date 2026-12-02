@@ -123,6 +123,7 @@
         "labor_location": "plaza"
       }
     },
-    "default_punishment": "lecture"
+    "default_punishment": "lecture",
+    "elder_self_discipline": 25
   }
 }

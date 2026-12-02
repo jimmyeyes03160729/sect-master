@@ -4,7 +4,7 @@
     "name_key": "ACT_WORK",
     "short_key": "ACT_SHORT_WORK",
     "location": "job",
-    "base": 38,
+    "base": 44,
     "mood_weight": -0.6,
     "watched": 45,
     "unpaid": -25
@@ -13,7 +13,7 @@
     "name_key": "ACT_SLACK",
     "short_key": "ACT_SHORT_SLACK",
     "location": "pond",
-    "base": 26,
+    "base": 22,
     "mood_weight": 0.9,
     "watched": -35,
     "unpaid": 15,

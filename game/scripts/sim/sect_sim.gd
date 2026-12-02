@@ -162,6 +162,13 @@ func building_mult(table: String, loc: String) -> float:
 	return float(arr[clampi(building_level(loc), 0, arr.size() - 1)])
 
 
+## 實際在做的職司：上班地點還沒蓋的人，先去打雜（有工地就去幫忙蓋）。
+func effective_job(d: Disciple) -> String:
+	if d.job != "" and not _job_location_ready(d.job):
+		return "chores"
+	return d.job
+
+
 func _job_location_ready(job_id: String) -> bool:
 	var loc: String = data.jobs[job_id].location
 	return not levels.has(loc) or building_level(loc) > 0
@@ -301,7 +308,7 @@ func choose_activity(d: Disciple) -> String:
 	var pivot := float(ai.mood_pivot)
 	for act_id in GameData.entries(acts):
 		var a: Dictionary = acts[act_id]
-		if act_id == "work" and (d.job == "" or not _job_location_ready(d.job)):
+		if act_id == "work" and d.job == "":
 			continue
 		if a.get("forced", false):
 			continue
@@ -314,8 +321,11 @@ func choose_activity(d: Disciple) -> String:
 			score += float(a.get("watched", 0))
 		elif d.deter_days > 0:
 			score += float(a.get("watched", 0)) * 0.6
-		if enforcer_id >= 0 and d.id != enforcer_id and data.economy.enforcer.catchable.has(act_id):
-			score -= float(data.economy.enforcer.deter)
+		if enforcer_id >= 0 and data.economy.enforcer.catchable.has(act_id):
+			if d.id != enforcer_id:
+				score -= float(data.economy.enforcer.deter)
+			elif enforcer_style(d) != "lazy":
+				score -= float(data.economy.enforcer.elder_self_discipline)  # 長老要以身作則（懶散的除外）
 		if unpaid:
 			score += float(a.get("unpaid", 0))
 		if d.cultivation >= breakthrough_threshold(d) * 0.8:
@@ -331,7 +341,10 @@ func _set_activity(d: Disciple, act_id: String) -> void:
 	d.activity = act_id
 	var loc: String = data.activities[act_id].location
 	if loc == "job":
-		loc = data.jobs[d.job].location
+		var job_id := effective_job(d)
+		loc = data.jobs[job_id].location
+		if job_id == "chores" and not construction.is_empty():
+			loc = String(construction.loc)  # 雜役到工地上工
 	elif loc == "punish":
 		loc = d.punish_loc
 	d.location = loc
@@ -346,7 +359,8 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 	var cult_gain := float(a.get("cultivation", 0.0))
 
 	if act_id == "work":
-		var job: Dictionary = data.jobs[d.job]
+		var job_id := effective_job(d)
+		var job: Dictionary = data.jobs[job_id]
 		var mult := 1.0
 		for t in d.traits:
 			mult *= float(data.traits[t].get("work_mult", 1.0))
@@ -359,7 +373,7 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 		elif levels.has(loc):
 			mult *= building_mult("job_mult", loc)
 		var product: String = job.get("product", "")
-		if d.job == "chores" and not construction.is_empty():
+		if job_id == "chores" and not construction.is_empty():
 			_build_units += mult  # 有工地時，雜役去蓋房子（不產出雜役收入）
 		elif product != "":
 			stock[product] = float(stock.get(product, 0.0)) + float(job.daily_output) * mult
