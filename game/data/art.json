@@ -1,1 +1,503 @@
-{ "_說明": "正式美術素材索引。找不到的 key 會退回程式畫的佔位圖。" }
+{
+ "_說明": "正式美術素材索引。rect=[x,y,寬,高]（像素）；rects=多個變化隨機挑。找不到的 key 會退回程式畫的佔位圖。目前素材來自 Ninja Adventure（CC0）。",
+ "tiles": {
+  "grass": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rects": [
+    [
+     0,
+     192,
+     16,
+     16
+    ],
+    [
+     0,
+     192,
+     16,
+     16
+    ],
+    [
+     0,
+     192,
+     16,
+     16
+    ],
+    [
+     0,
+     192,
+     16,
+     16
+    ],
+    [
+     0,
+     192,
+     16,
+     16
+    ],
+    [
+     0,
+     192,
+     16,
+     16
+    ],
+    [
+     16,
+     192,
+     16,
+     16
+    ],
+    [
+     32,
+     192,
+     16,
+     16
+    ],
+    [
+     48,
+     192,
+     16,
+     16
+    ],
+    [
+     64,
+     192,
+     16,
+     16
+    ]
+   ]
+  },
+  "path_single": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    48,
+    160,
+    16,
+    16
+   ]
+  },
+  "path_v_top": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    48,
+    112,
+    16,
+    16
+   ]
+  },
+  "path_v_mid": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    48,
+    128,
+    16,
+    16
+   ]
+  },
+  "path_v_bottom": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    48,
+    144,
+    16,
+    16
+   ]
+  },
+  "path_h_left": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    0,
+    160,
+    16,
+    16
+   ]
+  },
+  "path_h_mid": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    16,
+    160,
+    16,
+    16
+   ]
+  },
+  "path_h_right": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    32,
+    160,
+    16,
+    16
+   ]
+  },
+  "path_tl": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    0,
+    112,
+    16,
+    16
+   ]
+  },
+  "path_t": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    16,
+    112,
+    16,
+    16
+   ]
+  },
+  "path_tr": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    32,
+    112,
+    16,
+    16
+   ]
+  },
+  "path_l": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    0,
+    128,
+    16,
+    16
+   ]
+  },
+  "path_c": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    16,
+    128,
+    16,
+    16
+   ]
+  },
+  "path_r": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    32,
+    128,
+    16,
+    16
+   ]
+  },
+  "path_bl": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    0,
+    144,
+    16,
+    16
+   ]
+  },
+  "path_b": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    16,
+    144,
+    16,
+    16
+   ]
+  },
+  "path_br": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "rect": [
+    32,
+    144,
+    16,
+    16
+   ]
+  }
+ },
+ "buildings": {
+  "hall": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
+   "rect": [
+    192,
+    0,
+    64,
+    48
+   ]
+  },
+  "meditation": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
+   "rect": [
+    465,
+    209,
+    30,
+    29
+   ]
+  },
+  "alchemy": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
+   "rect": [
+    498,
+    199,
+    28,
+    39
+   ]
+  },
+  "dorm": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
+   "rect": [
+    466,
+    178,
+    28,
+    28
+   ]
+  },
+  "gate": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
+   "rect": [
+    7,
+    82,
+    34,
+    29
+   ]
+  },
+  "pond": {
+   "sheet": "res://assets/art/ninja_adventure/composed.png",
+   "rect": [
+    0,
+    0,
+    48,
+    32
+   ]
+  },
+  "field": {
+   "sheet": "res://assets/art/ninja_adventure/composed.png",
+   "rect": [
+    48,
+    0,
+    48,
+    32
+   ]
+  },
+  "plaza": {
+   "sheet": "res://assets/art/ninja_adventure/plaza.png",
+   "rect": [
+    0,
+    0,
+    48,
+    48
+   ]
+  }
+ },
+ "props": {
+  "tree": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetNature.png",
+   "rects": [
+    [
+     0,
+     0,
+     32,
+     32
+    ],
+    [
+     112,
+     128,
+     32,
+     32
+    ]
+   ],
+   "offset": [
+    0,
+    4
+   ]
+  },
+  "bush": {
+   "sheet": "res://assets/art/ninja_adventure/TilesetNature.png",
+   "rect": [
+    16,
+    160,
+    16,
+    16
+   ]
+  }
+ },
+ "characters": {
+  "Monk": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Monk.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Monk2": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Monk2.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Boy": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Boy.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Princess": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Princess.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Villager5": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Villager5.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Woman": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Woman.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Villager3": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Villager3.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Hunter": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Hunter.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Child": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Child.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  },
+  "Master": {
+   "sheet": "res://assets/art/ninja_adventure/chars/Master.png",
+   "cell": 16,
+   "dirs": {
+    "down": 0,
+    "up": 1,
+    "left": 2,
+    "right": 3
+   },
+   "walk_rows": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "idle_row": 0
+  }
+ },
+ "disciple_skins": [
+  "Monk",
+  "Monk2",
+  "Boy",
+  "Princess",
+  "Villager5",
+  "Woman",
+  "Villager3",
+  "Hunter",
+  "Child"
+ ]
+}

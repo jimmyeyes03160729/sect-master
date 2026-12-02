@@ -36,14 +36,17 @@ static func tile(key: String, variant: int = 0) -> Texture2D:
 
 
 ## 建築、樹木等大物件：回傳 {"texture": Texture2D, "size": Vector2}，沒有則 null。
-static func prop(group: String, key: String) -> Variant:
+static func prop(group: String, key: String, variant: int = 0) -> Variant:
 	var entry: Variant = data().get(group, {}).get(key)
 	if entry == null:
 		return null
-	var tex := _region(entry.sheet, entry.rect)
+	var rects: Array = entry.rects if entry.has("rects") else [entry.rect]
+	var r: Array = rects[absi(variant) % rects.size()]
+	var tex := _region(entry.sheet, r)
 	if tex == null:
 		return null
-	return {"texture": tex, "size": Vector2(entry.rect[2], entry.rect[3]), "offset": Vector2(entry.get("offset", [0, 0])[0], entry.get("offset", [0, 0])[1])}
+	var off: Array = entry.get("offset", [0, 0])
+	return {"texture": tex, "size": Vector2(r[2], r[3]), "offset": Vector2(off[0], off[1])}
 
 
 ## 角色某方向、某一幀的圖。frame 0..n-1 是走路；idle=true 時回傳站立幀。

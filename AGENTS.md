@@ -80,3 +80,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-02 Claude：第 1 階段核心原型第一版（Godot 4.3）。資料檔改放在 `game/data/`（Godot 只能讀專案資料夾內的檔案）。原型的 1 倍速暫定 1 天 = 3 秒（`main.gd` 的 `DAY_SECONDS`），讓弟子走得到目的地；企劃書原本建議 1 天 ≈ 1 秒，實測後再定。
 - 2026-12-02 Claude：加入 Web 匯出設定（`game/export_presets.cfg`）與 `tools/publish_web.sh`，網頁試玩版放在公開 repo `sect-master-web` 的 GitHub Pages。
 - 2026-12-02 Claude：加入美術素材系統（`data/art.json` + `ArtLibrary`，可逐張替換）、`tools/pixelize.py`、`docs/ART_SPEC.md`。美術方向：以 CC0 素材包 Ninja Adventure 為基底，修仙特有素材由 Gemini 生成。
+- 2026-12-02 Claude：套用 Ninja Adventure 素材（地面、小路自動拼接、樹、建築、9 種弟子外觀）；調色盤改由素材包統計產生。

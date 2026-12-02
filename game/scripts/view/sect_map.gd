@@ -112,11 +112,18 @@ func _draw() -> void:
 		for x in cols:
 			var cell := Vector2i(x, y)
 			var v := absi(hash(cell))
-			_draw_tile("path" if _path_cells.has(cell) else "grass", v, Vector2(x * T, y * T))
-	# 2) 地點
+			if _path_cells.has(cell):
+				_draw_tile(_path_key(cell), v, Vector2(x * T, y * T))
+			else:
+				_draw_tile("grass", v, Vector2(x * T, y * T))
+	# 2) 地點：art.json 有整張圖就直接用，否則用程式畫
 	for loc_id in map.locations:
 		var loc: Dictionary = map.locations[loc_id]
 		var r := _rect_of(loc.rect)
+		var art: Variant = ArtLibrary.prop("buildings", loc_id)
+		if art != null:
+			_draw_anchored(art, r)
+			continue
 		match String(loc.kind):
 			"plaza":
 				_fill_tiles(r, "plaza")
@@ -130,10 +137,7 @@ func _draw() -> void:
 				for x in range(r.position.x, r.end.x):
 					_draw_prop_or("props", "bush", Vector2i(x, r.end.y - 1), "bush")
 			"building", "gate":
-				var art: Variant = ArtLibrary.prop("buildings", loc_id)
-				if art != null:
-					_draw_anchored(art, r)
-				elif loc.kind == "gate":
+				if loc.kind == "gate":
 					_draw_gate(r, Color(loc.roof), Color(loc.wall))
 				else:
 					_draw_building(r, Color(loc.roof), Color(loc.wall))
@@ -141,7 +145,26 @@ func _draw() -> void:
 	var cells: Array = _tree_cells.keys()
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y)
 	for cell in cells:
-		_draw_prop_or("props", "tree", cell, "tree")
+		_draw_prop_or("props", "tree", cell, "tree", absi(hash(cell)))
+
+
+## 小路自動拼接：依上下左右有沒有路，挑對應的路面圖。
+func _path_key(cell: Vector2i) -> String:
+	var n := _path_cells.has(cell + Vector2i.UP)
+	var s := _path_cells.has(cell + Vector2i.DOWN)
+	var w := _path_cells.has(cell + Vector2i.LEFT)
+	var e := _path_cells.has(cell + Vector2i.RIGHT)
+	if not (n or s or w or e):
+		return "path_single"
+	if not (w or e):
+		return "path_v_top" if not n else ("path_v_bottom" if not s else "path_v_mid")
+	if not (n or s):
+		return "path_h_left" if not w else ("path_h_right" if not e else "path_h_mid")
+	var row := "t" if not n else ("b" if not s else "")
+	var col := "l" if not w else ("r" if not e else "")
+	if row == "" and col == "":
+		return "path_c"
+	return "path_" + row + col
 
 
 ## 地塊：優先用 art.json 的正式素材，沒有就用程式畫的佔位圖。
@@ -151,6 +174,8 @@ func _draw_tile(key: String, variant: int, pos: Vector2) -> void:
 		var fallback := key
 		if key == "grass":
 			fallback = "grass_%d" % (variant % 3)
+		elif key.begins_with("path"):
+			fallback = "path"
 		elif key == "water":
 			fallback = "water_%d" % (variant % 2)
 		tex = PixelArt.tex(fallback)
@@ -158,8 +183,8 @@ func _draw_tile(key: String, variant: int, pos: Vector2) -> void:
 
 
 ## 大物件（樹、草叢）：底部中央對齊格子底部中央，可以比 16×16 大。
-func _draw_prop_or(group: String, key: String, cell: Vector2i, fallback: String) -> void:
-	var art: Variant = ArtLibrary.prop(group, key)
+func _draw_prop_or(group: String, key: String, cell: Vector2i, fallback: String, variant: int = 0) -> void:
+	var art: Variant = ArtLibrary.prop(group, key, variant)
 	if art == null:
 		draw_texture(PixelArt.tex(fallback), Vector2(cell.x * T, cell.y * T))
 		return

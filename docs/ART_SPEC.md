@@ -17,7 +17,7 @@
 | 單格大小 | 16×16 像素（角色、地塊）；建築可以是 16 的倍數，例如 48×48、80×64 |
 | 視角 | 俯視（略帶 3/4 斜角），與 Ninja Adventure 相同 |
 | 外框 | 1 像素深色外框 |
-| 顏色 | 只用 `tools/palette.hex` 裡的顏色（約 46 色）；一張圖不超過 16 色 |
+| 顏色 | 只用 `tools/palette.hex` 裡的顏色（約 60 色，取自 Ninja Adventure）；一張圖不超過 16 色 |
 | 背景 | 純色、和角色差很多的顏色（例如洋紅 #FF00FF），方便去背；**地塊**例外，要畫滿整格 |
 | 光源 | 左上方 |
 | 生圖尺寸 | 請 AI 畫成「每個像素是一個清楚的方塊」的放大圖，例如 16×16 放大 32 倍 = 512×512。格子要整齊、不要模糊 |
@@ -76,7 +76,13 @@ Exactly 48x48 pixels, drawn as a crisp upscaled grid (each pixel = 16x16 block),
 3. 看 `_preview.png` 檢查，沒問題就在 `game/data/art.json` 登記（格式見檔案內範例），遊戲就會改用新圖。
 4. 不滿意就請 Gemini 重畫，不要手動在遊戲裡調色。
 
-## 6. 授權
+## 6. 目前已套用的 Ninja Adventure 素材
+
+- 完整素材包放在 Mac mini：`/Users/jimmy/Projects/_assets/NinjaAdventure/`（不進 git，89MB）。
+- 用到的部分由 `tools/import_ninja_adventure.py <素材包資料夾>` 複製到 `game/assets/art/ninja_adventure/`，並組出池塘、靈田、廣場。
+- 對應關係在 `game/data/art.json`：大殿＝紅瓦廟、靜室＝石屋、煉丹房＝窯爐、弟子房＝土屋、山門＝鳥居（之後由 Gemini 換成修仙風牌坊）；弟子外觀 9 種，`Master`（白鬍子老者）保留給掌門。
+
+## 7. 授權
 
 - Ninja Adventure：CC0，可商用、免署名（仍會在製作名單致謝 pixel-boy）。
 - Gemini 生成的圖：使用前確認 Google 當時的服務條款允許商業使用。
