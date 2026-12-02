@@ -6,14 +6,14 @@
 
 每個事件：
   id, title, body, weight（越大越常出現）, cooldown（天）, once（只出一次）
-  need：level_min / level_max {地點: 等級}、construction（施工中才會出）、stock_min、min_day、room（弟子房還有空位）
+  need：level_min / level_max {地點: 等級}、construction（施工中才會出）、stock_min、min_day、room（弟子房還有空位）、grudge_min（黑道結的仇）
   target：主角條件 trait / job / min_align / max_align / enforcer / enforcer_style
   needs_other：要有第二位弟子在宗門
   options：text、result、effects；可加 cost（花靈石，不夠就不能選）、need_stock、
            chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
            以及失敗時的 fail_result / fail_effects
   candidate：這張卡附一位候選人（fair / walkin / orphan / bought，見 economy.json 的 recruit.profiles），文字用 {cand}
-效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠），
+效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減），
           以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
           後面加 _other 是配角、加 _all 是全宗。
 文字參數：{name} 主角、{other} 配角、{elder} 執法長老、{overlord} 上級宗門、{loc} 工地。
@@ -262,6 +262,26 @@ ev("slave_trader", "人牙子上門", "一個人牙子帶著{cand}上山，開�
         fail_result="人牙子翻了個白眼，帶著{cand}走了。", fail_effects={}),
     opt("把人牙子趕走", "人牙子罵罵咧咧地下山了，{cand}回頭看了宗門好幾眼。", effects={"align_all": 2}),
 ], candidate="bought", need={"room": True, "min_day": 30}, weight=7, cooldown=90)
+
+
+# ───────────── 黑道的代價 ─────────────
+ev("revenge_thugs", "苦主找上門", "之前被劫的商隊請了一群打手，堵在山門口要討個說法。", [
+    opt("賠錢了事", "打手們數完錢，心滿意足地下山了。帶頭的還說下次有生意可以找他。", cost=30, effects={"grudge": -1}),
+    opt("派{name}把他們打出去", "{name}一個人把打手全打跑了。這下仇算是了結……或是更深了。", chance=0.5,
+        effects={"grudge": -1, "mood_all": 3, "align_all": -1},
+        fail_result="{name}寡不敵眾，被抬回來的。打手們砸了山門才走。", fail_effects={"rest": 6, "mood_all": -4}),
+    opt("說是隔壁宗門幹的", "打手們半信半疑地去了隔壁宗門。那邊傳來好大的打鬥聲。", chance=0.5,
+        effects={"grudge": -1, "align_all": -3},
+        fail_result="打手們不信，在山門口罵了三天三夜，全宗都沒睡好。", fail_effects={"mood_all": -5}),
+], target={"job": "guard"}, need={"grudge_min": 1}, weight=14, cooldown=45)
+
+ev("constable", "捕快查案", "山下官府派了個捕快上山，說最近的劫案「線索都指向貴宗」。", [
+    opt("塞點茶水錢", "捕快收下茶水錢，在冊子上寫：「查無實據」。", cost=20, effects={"grudge": -1}),
+    opt("請他喝酒，順便套話", "捕快喝醉了，說出苦主是誰，還說他其實也看那商隊不順眼。", chance=0.6,
+        effects={"grudge": -1, "mood_all": 2},
+        fail_result="捕快酒量太好，反而把{name}灌醉，問出了一堆不該說的。", fail_effects={"align_all": -2, "stones": -15}),
+    opt("全宗裝傻", "大家異口同聲：「什麼劫案？我們在修仙。」捕快臉都綠了。", effects={"align_all": -1}),
+], need={"grudge_min": 1}, weight=10, cooldown=60)
 
 
 # ───────────────────────── 產生檔案 ─────────────────────────

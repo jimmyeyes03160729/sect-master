@@ -53,5 +53,14 @@
     "mood": -0.3,
     "robe": "#7a2e2e",
     "elder": true
+  },
+  "merchant": {
+    "name_key": "JOB_MERCHANT",
+    "location": "gate",
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 0.3,
+    "mood": -0.2,
+    "robe": "#8a6a3a"
   }
 }

@@ -75,6 +75,20 @@ func _process(_delta: float) -> bool:
 	if _frames == 380:
 		_save("03_log.png")
 		_main._set_tab(0)
+	if _frames == 380:
+		_main.sim.pending_card = {}
+		_main._close_event_card()
+		_main.speed = 0
+		_main.sim.assign_job(4, "merchant")
+		_main.sim.stock["pill"] = 14.0
+		_main.sim.stock["herb"] = 23.0
+		_main._set_tab(3)
+	if _frames == 384:
+		_save("16_business.png")
+		_main._show_mission_picker(0)
+	if _frames == 387:
+		_save("17_mission_pick.png")
+		_main._close_event_card()
 	if _frames == 390:
 		_main._set_tab(2)
 	if _frames == 393:

@@ -18,6 +18,7 @@ const SAVE_FIELDS := [
 	"day", "month", "year", "total_days", "stones", "stock", "overlord_name", "unpaid",
 	"history", "enforcer_id", "punishment", "levels", "construction", "_recent_lines",
 	"pending_card", "last_card_day", "card_seen", "fair_candidates", "last_fair_day",
+	"demand", "saturation", "mission_board", "grudge",
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -44,6 +45,10 @@ var last_card_day: int = -999       ## 上一張事件卡是第幾天
 var card_seen: Dictionary = {}      ## 事件 id → 上次出現是第幾天（冷卻、只出現一次用）
 var fair_candidates: Array = []     ## 收徒大會正在挑的候選人（弟子存檔字典）；空 = 沒在辦
 var last_fair_day: int = -9999
+var demand: Dictionary = {}         ## 城鎮 → 產品 → 需求倍率（每月起伏）
+var saturation: Dictionary = {}     ## 城鎮 → 產品 → 最近賣太多壓低的比例
+var mission_board: Array = []       ## 任務榜上的委託 id
+var grudge: int = 0                 ## 黑道委託結下的仇（報復事件會消耗）
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -60,6 +65,8 @@ func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
 	overlord_name = _pick(data.names.sect_names)
 	for loc in data.buildings.plots:
 		levels[loc] = int(data.buildings.plots[loc].start)
+	_init_market()
+	_refresh_missions()
 	for i in disciple_count:
 		disciples.append(_make_disciple(i))
 	_give_starting_jobs()
@@ -108,6 +115,10 @@ func load_save(s: Dictionary) -> bool:
 		disciples.append(d)
 	rng.seed = int(s.rng_seed)
 	rng.state = int(s.rng_state)
+	if demand.is_empty():
+		_init_market()
+	if mission_board.is_empty():
+		_refresh_missions()
 	# 新版加的建築，舊存檔沒有的話補上初始等級
 	for loc in data.buildings.plots:
 		if not levels.has(loc):
@@ -322,6 +333,8 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 		return {}
 	if need.get("room", false) and not has_room():
 		return {}
+	if need.has("grudge_min") and grudge < int(need.grudge_min):
+		return {}
 	var tf: Dictionary = ev.get("target", {})
 	var cands: Array[Disciple] = []
 	for d in disciples:
@@ -415,6 +428,7 @@ func _apply_card_effects(fx: Dictionary) -> void:
 		construction.done = clampf(float(construction.done) + float(fx.build), 0.0, float(construction.need) - 0.01)
 	if fx.get("dismiss_enforcer", false) and enforcer_id >= 0:
 		appoint_enforcer(enforcer_id)
+	grudge = maxi(grudge + int(fx.get("grudge", 0)), 0)
 	if fx.get("recruit", false) and pending_card.has("cand"):
 		recruit(pending_card.cand, float(fx.get("recruit_loyalty", 0)))
 	var t := get_disciple(int(pending_card.get("target", -1)))
@@ -540,6 +554,205 @@ func fair_close() -> void:
 	fair_candidates.clear()
 
 
+# ───────────────────────── 市集 ─────────────────────────
+
+func _init_market() -> void:
+	for town in data.market.towns:
+		demand[town] = {}
+		saturation[town] = {}
+		for p in data.market.products:
+			demand[town][p] = 1.0
+			saturation[town][p] = 0.0
+
+
+func _market_month() -> void:
+	var m: Dictionary = data.market
+	for town in demand:
+		for p in demand[town]:
+			var v := float(demand[town][p]) + rng.randf_range(-float(m.demand_walk), float(m.demand_walk))
+			demand[town][p] = clampf(v, float(m.demand_min), float(m.demand_max))
+			saturation[town][p] = float(saturation[town][p]) * (1.0 - float(m.recover_per_month))
+
+
+## 某城鎮某產品現在一單位賣多少靈石。
+func price(town: String, product: String) -> float:
+	var m: Dictionary = data.market
+	var base := float(m.products[product].base) * float(m.towns[town].mult.get(product, 1.0))
+	return base * float(demand[town][product]) * (1.0 - float(saturation[town][product]))
+
+
+func trader_price(product: String) -> float:
+	return price(String(data.market.trader_town), product) * float(data.market.trader_ratio)
+
+
+## 倉庫裡能賣的東西（整數單位）。
+func sellable_stock() -> Dictionary:
+	var out := {}
+	for p in data.market.products:
+		var q := int(floor(float(stock.get(p, 0.0))))
+		if q > 0:
+			out[p] = q
+	return out
+
+
+## 在某城鎮賣掉一批貨：照單位逐一算價（越賣越便宜），回傳靈石。
+func _sell_goods(town: String, goods: Dictionary, ratio: float = 1.0) -> int:
+	var m: Dictionary = data.market
+	var total := 0.0
+	for p in goods:
+		for i in int(goods[p]):
+			total += price(town, p) * ratio
+			saturation[town][p] = minf(float(saturation[town][p]) + float(m.saturation_per_unit), float(m.saturation_max))
+	return int(round(total))
+
+
+## 賣給上門收貨的商人：立刻拿錢，價格打折。
+func sell_to_trader() -> int:
+	var goods := sellable_stock()
+	if goods.is_empty():
+		return 0
+	for p in goods:
+		stock[p] = float(stock[p]) - int(goods[p])
+	var got := _sell_goods(String(data.market.trader_town), goods, float(data.market.trader_ratio))
+	stones += got
+	_add_log("LOG_SOLD_TRADER", {"amount": got})
+	return got
+
+
+## 能出門的行商。
+func available_merchants() -> Array[Disciple]:
+	var out: Array[Disciple] = []
+	for d in disciples:
+		if d.job == "merchant" and not d.is_away() and d.injured_days == 0 and d.punish_days == 0:
+			out.append(d)
+	return out
+
+
+## 派行商帶著倉庫裡所有能賣的貨去某城鎮。
+func send_caravan(disciple_id: int, town: String) -> bool:
+	var d := get_disciple(disciple_id)
+	var goods := sellable_stock()
+	if d == null or goods.is_empty() or not available_merchants().has(d):
+		return false
+	for p in goods:
+		stock[p] = float(stock[p]) - int(goods[p])
+	d.errand = {"kind": "caravan", "town": town, "goods": goods}
+	d.away_days = int(data.market.towns[town].days)
+	_set_activity(d, "wander")
+	_add_log("LOG_CARAVAN_GO", {"name": d.name}, {"town": data.market.towns[town].name_key})
+	return true
+
+
+func _resolve_caravan(d: Disciple, events: Array[Dictionary]) -> void:
+	var m: Dictionary = data.market
+	var town: String = d.errand.town
+	var town_key: String = m.towns[town].name_key
+	_set_activity(d, "rest")
+	if rng.randf() < float(m.towns[town].rob_chance):
+		d.injured_days = int(m.robbed_injury_days)
+		events.append(_add_log("LOG_CARAVAN_ROBBED", {"name": d.name}, {"town": town_key}))
+		return
+	var got := _sell_goods(town, d.errand.goods)
+	if d.has_trait(String(m.skim_trait)) and rng.randf() < float(m.skim_chance):
+		var skim := int(round(got * float(m.skim_ratio)))
+		stones += got - skim
+		d.mood = clampf(d.mood + 5.0, 0.0, 100.0)
+		events.append(_add_log("LOG_CARAVAN_SKIM", {"name": d.name, "amount": got - skim, "skim": skim}, {"town": town_key}))
+		return
+	stones += got
+	events.append(_add_log("LOG_CARAVAN_BACK", {"name": d.name, "amount": got}, {"town": town_key}))
+
+
+# ───────────────────────── 任務榜 ─────────────────────────
+
+func _refresh_missions() -> void:
+	var ms: Dictionary = data.missions
+	var dark_mult := 1.0 + maxf(-sect_alignment(), 0.0) / 100.0 * float(ms.dark_bias)
+	var pool: Array = GameData.entries(ms.missions)
+	mission_board.clear()
+	for k in int(ms.board_size):
+		var total := 0.0
+		for id in pool:
+			total += _mission_weight(id, dark_mult)
+		var roll := rng.randf() * total
+		for id in pool:
+			roll -= _mission_weight(id, dark_mult)
+			if roll <= 0.0:
+				mission_board.append(id)
+				pool.erase(id)
+				break
+
+
+func _mission_weight(id: String, dark_mult: float) -> float:
+	var m: Dictionary = data.missions.missions[id]
+	return float(m.weight) * (dark_mult if m.kind == "dark" else 1.0)
+
+
+## 弟子出任務的戰力。
+func mission_power(d: Disciple) -> float:
+	var pw: Dictionary = data.missions.power
+	var p := d.realm * float(pw.per_realm) + d.root * float(pw.per_root)
+	for t in d.traits:
+		p += float(pw.traits.get(t, 0))
+	p += float(pw.jobs.get(d.job, 0))
+	return p
+
+
+func mission_chance(d: Disciple, mission_id: String) -> float:
+	var ms: Dictionary = data.missions
+	var diff := float(ms.missions[mission_id].difficulty)
+	return clampf(0.5 + (mission_power(d) - diff) / float(ms.chance_scale), float(ms.chance_min), float(ms.chance_max))
+
+
+## 能派出去的人：在宗門、沒受傷、沒在受罰、不是執法長老。
+func available_for_mission() -> Array[Disciple]:
+	var out: Array[Disciple] = []
+	for d in disciples:
+		if not d.is_away() and d.injured_days == 0 and d.punish_days == 0 and d.id != enforcer_id:
+			out.append(d)
+	return out
+
+
+func send_mission(disciple_id: int, board_index: int) -> bool:
+	var d := get_disciple(disciple_id)
+	if d == null or board_index < 0 or board_index >= mission_board.size() or not available_for_mission().has(d):
+		return false
+	var id: String = mission_board[board_index]
+	var m: Dictionary = data.missions.missions[id]
+	mission_board.remove_at(board_index)
+	d.errand = {"kind": "mission", "id": id, "chance": mission_chance(d, id)}
+	d.away_days = int(m.days)
+	_set_activity(d, "wander")
+	_add_log("LOG_MISSION_GO", {"name": d.name}, {"title": m.title})
+	return true
+
+
+func _resolve_mission(d: Disciple, events: Array[Dictionary]) -> void:
+	var ms: Dictionary = data.missions
+	var id: String = d.errand.id
+	var m: Dictionary = ms.missions[id]
+	_set_activity(d, "rest")
+	if rng.randf() >= float(d.errand.chance):
+		d.injured_days = int(m.injury_days)
+		d.mood = clampf(d.mood - 6.0, 0.0, 100.0)
+		events.append(_add_log("LOG_MISSION_FAIL", {"name": d.name}, {"title": m.title}))
+		return
+	var spread := float(ms.reward_spread)
+	var reward := int(round(float(m.reward) * rng.randf_range(1.0 - spread, 1.0 + spread)))
+	stones += reward
+	for p in m.get("reward_stock", {}):
+		stock[p] = float(stock.get(p, 0.0)) + float(m.reward_stock[p])
+	d.alignment = clampi(d.alignment + int(m.align), -100, 100)
+	d.cultivation += 5.0
+	d.mood = clampf(d.mood + 4.0, 0.0, 100.0)
+	if m.get("grudge", false):
+		grudge += 1
+	var key := "LOG_MISSION_OK_DARK" if m.kind == "dark" else "LOG_MISSION_OK"
+	if reward <= 0:
+		key = "LOG_MISSION_OK_GOODS"
+	events.append(_add_log(key, {"name": d.name, "amount": reward}, {"title": m.title}))
+
+
 func enforcer() -> Disciple:
 	return get_disciple(enforcer_id)
 
@@ -595,7 +808,13 @@ func _update_disciple(d: Disciple, events: Array[Dictionary]) -> void:
 	if d.away_days > 0:
 		d.away_days -= 1
 		if d.away_days == 0:
-			_resolve_wander(d, events)
+			if d.errand.get("kind", "") == "caravan":
+				_resolve_caravan(d, events)
+			elif d.errand.get("kind", "") == "mission":
+				_resolve_mission(d, events)
+			else:
+				_resolve_wander(d, events)
+			d.errand = {}
 		return
 
 	# 受傷：只能待在弟子房養傷
@@ -849,6 +1068,8 @@ func _settle_month() -> Array[Dictionary]:
 	var eco: Dictionary = data.economy
 	var income := 0
 	for product in stock.keys():
+		if not eco.products.has(product) or not eco.products[product].get("auto_sell", false):
+			continue  # 丹藥、靈草要自己拿去賣（市集）
 		var qty := int(floor(float(stock[product])))
 		income += qty * int(eco.products[product].price)
 		stock[product] = float(stock[product]) - qty
@@ -884,6 +1105,8 @@ func _settle_month() -> Array[Dictionary]:
 		d.month_work_days = 0
 		d.month_slack_days = 0
 
+	_market_month()
+	_refresh_missions()
 	events.append({"type": "month", "income": income, "cost": salary + tribute, "stones": stones, "unpaid": unpaid})
 	return events
 

@@ -1152,6 +1152,96 @@
         "min_day": 30
       },
       "candidate": "bought"
+    },
+    "revenge_thugs": {
+      "weight": 14,
+      "title": "EV_REVENGE_THUGS_T",
+      "body": "EV_REVENGE_THUGS_B",
+      "options": [
+        {
+          "text": "EV_REVENGE_THUGS_O1",
+          "result": "EV_REVENGE_THUGS_R1",
+          "effects": {
+            "grudge": -1
+          },
+          "cost": 30
+        },
+        {
+          "text": "EV_REVENGE_THUGS_O2",
+          "result": "EV_REVENGE_THUGS_R2",
+          "effects": {
+            "grudge": -1,
+            "mood_all": 3,
+            "align_all": -1
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "rest": 6,
+            "mood_all": -4
+          },
+          "fail_result": "EV_REVENGE_THUGS_F2"
+        },
+        {
+          "text": "EV_REVENGE_THUGS_O3",
+          "result": "EV_REVENGE_THUGS_R3",
+          "effects": {
+            "grudge": -1,
+            "align_all": -3
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "mood_all": -5
+          },
+          "fail_result": "EV_REVENGE_THUGS_F3"
+        }
+      ],
+      "cooldown": 45,
+      "need": {
+        "grudge_min": 1
+      },
+      "target": {
+        "job": "guard"
+      }
+    },
+    "constable": {
+      "weight": 10,
+      "title": "EV_CONSTABLE_T",
+      "body": "EV_CONSTABLE_B",
+      "options": [
+        {
+          "text": "EV_CONSTABLE_O1",
+          "result": "EV_CONSTABLE_R1",
+          "effects": {
+            "grudge": -1
+          },
+          "cost": 20
+        },
+        {
+          "text": "EV_CONSTABLE_O2",
+          "result": "EV_CONSTABLE_R2",
+          "effects": {
+            "grudge": -1,
+            "mood_all": 2
+          },
+          "chance": 0.6,
+          "fail_effects": {
+            "align_all": -2,
+            "stones": -15
+          },
+          "fail_result": "EV_CONSTABLE_F2"
+        },
+        {
+          "text": "EV_CONSTABLE_O3",
+          "result": "EV_CONSTABLE_R3",
+          "effects": {
+            "align_all": -1
+          }
+        }
+      ],
+      "cooldown": 60,
+      "need": {
+        "grudge_min": 1
+      }
     }
   }
 }

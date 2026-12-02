@@ -59,6 +59,9 @@ var _map_base := Vector2.ZERO      ## 地圖沒震動時的位置
 var _shake: float = 0.0            ## 畫面震動剩下的秒數
 var _restart_btn: Button
 var _settings_view: VBoxContainer
+var _biz_scroll: ScrollContainer
+var _biz_box: VBoxContainer
+var _biz_sig := ""   ## 經營頁內容摘要，有變才重建（避免每天整頁重畫）
 var _event_dim: ColorRect
 var _event_panel: PanelContainer
 var _event_box: VBoxContainer
@@ -125,7 +128,7 @@ func _process(delta: float) -> void:
 	var mult: int = SPEEDS[speed]
 	for s in _sprites.values():
 		s.time_scale = maxf(float(mult), 0.0)
-	if mult > 0 and sim.pending_card.is_empty() and sim.fair_candidates.is_empty():  # 事件卡、收徒大會時時間暫停
+	if mult > 0 and not _event_panel.visible:  # 事件卡、收徒大會、派人選單開著時時間暫停
 		_day_acc += delta * mult
 		while _day_acc >= DAY_SECONDS:
 			_day_acc -= DAY_SECONDS
@@ -416,28 +419,30 @@ func _build_dock() -> void:
 	dock.offset_right = -10
 	dock.offset_top = -DOCK_H + 6
 	dock.offset_bottom = -10
-	dock.add_theme_constant_override("separation", 10)
+	dock.add_theme_constant_override("separation", 6)
 	add_child(dock)
-	var defs := [["UI_TAB_DISCIPLES", "btn_green", "dock_disciples"], ["UI_TAB_LOG", "btn_yellow", "dock_log"]]
+	# [文字, 樣式, 圖示, 對應的面板分頁]
+	var defs := [["UI_TAB_DISCIPLES", "btn_green", "dock_disciples", 0], ["UI_TAB_BUSINESS", "btn_green", "", 3], ["UI_TAB_LOG", "btn_yellow", "dock_log", 1]]
 	for i in defs.size():
 		var b := Button.new()
 		b.text = tr(defs[i][0])
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 16)
 		_style_button(b, defs[i][1], defs[i][1])
 		var ic: Variant = ArtLibrary.get_art("icons", defs[i][2])
 		if ic != null:
 			b.icon = ic.texture
 			b.expand_icon = false
-			b.add_theme_constant_override("icon_max_width", 34)
-		b.pressed.connect(func() -> void: _set_tab(-1 if _tab == i else i))
+			b.add_theme_constant_override("icon_max_width", 28)
+		var tab_i: int = defs[i][3]
+		b.pressed.connect(func() -> void: _set_tab(-1 if _tab == tab_i else tab_i))
 		dock.add_child(b)
 		_dock_buttons.append(b)
 	var gear := Button.new()
 	gear.text = tr("UI_TAB_SETTINGS")
 	gear.focus_mode = Control.FOCUS_NONE
-	gear.custom_minimum_size = Vector2(64, 0)
+	gear.custom_minimum_size = Vector2(56, 0)
 	gear.add_theme_font_size_override("font_size", 15)
 	_style_button(gear, "btn_yellow", "btn_yellow")
 	gear.pressed.connect(func() -> void: _set_tab(-1 if _tab == 2 else 2))
@@ -484,6 +489,15 @@ func _build_sheet() -> void:
 	_log_view.add_theme_font_size_override("normal_font_size", 14)
 	_log_view.add_theme_constant_override("line_separation", 4)
 	box.add_child(_log_view)
+	_biz_scroll = ScrollContainer.new()
+	_biz_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_biz_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_biz_scroll)
+	_biz_box = VBoxContainer.new()
+	_biz_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_biz_box.add_theme_constant_override("separation", 6)
+	_biz_scroll.add_child(_biz_box)
+
 	_settings_view = VBoxContainer.new()
 	_settings_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_settings_view.add_theme_constant_override("separation", 12)
@@ -632,6 +646,8 @@ func _refresh_all() -> void:
 		doing.add_child(l)
 		(row.get_node("Mood") as ProgressBar).value = d.mood
 	_map.set_buildings(sim.levels, String(sim.construction.get("loc", "")))
+	if _tab == 3:
+		_refresh_business()
 	if _card.visible:
 		_refresh_card()
 
@@ -670,10 +686,14 @@ func _set_tab(i: int) -> void:
 	_ticker.visible = i < 0
 	if i < 0:
 		return
-	_sheet_title.text = tr(["UI_TAB_DISCIPLES", "UI_TAB_LOG", "UI_TAB_SETTINGS"][i])
+	_sheet_title.text = tr(["UI_TAB_DISCIPLES", "UI_TAB_LOG", "UI_TAB_SETTINGS", "UI_TAB_BUSINESS"][i])
 	_list_scroll.visible = i == 0
 	_log_view.visible = i == 1
 	_settings_view.visible = i == 2
+	_biz_scroll.visible = i == 3
+	if i == 3:
+		_biz_sig = ""
+		_refresh_business()
 	_restart_armed = false
 	_restart_btn.text = tr("UI_RESTART")
 
@@ -1057,6 +1077,167 @@ func _place_event_panel() -> void:
 	_event_panel.size = Vector2.ZERO
 	_event_panel.reset_size()
 	_event_panel.position = ((size - _event_panel.size) / 2.0).floor()
+
+
+# ───────────────────────── 經營頁：倉庫、市集、任務榜 ─────────────────────────
+
+func _biz_signature() -> String:
+	var parts := [sim.sellable_stock(), sim.mission_board, sim.month, sim.stones]
+	for d in sim.disciples:
+		parts.append([d.id, d.job, d.away_days, d.errand.get("kind", ""), d.injured_days])
+	return var_to_str(parts)
+
+
+func _refresh_business() -> void:
+	var sig := _biz_signature()
+	if sig == _biz_sig:
+		return
+	_biz_sig = sig
+	for c in _biz_box.get_children():
+		_biz_box.remove_child(c)
+		c.queue_free()
+	var m: Dictionary = sim.data.market
+
+	# 倉庫
+	_biz_box.add_child(_label(tr("UI_WAREHOUSE"), C_INK, 18))
+	var goods := sim.sellable_stock()
+	if goods.is_empty():
+		_biz_box.add_child(_label(tr("UI_EMPTY_STOCK"), C_MUTED, 14))
+	else:
+		var parts: Array = []
+		for p in goods:
+			parts.append(t("UI_STOCK_LINE", {"p": tr(m.products[p].name_key), "n": goods[p]}))
+		_biz_box.add_child(_label("　".join(parts), C_INK, 15))
+	var towns: Array = GameData.entries(m.towns)
+	_biz_box.add_child(_label(t("UI_PRICE_HEAD", {"t1": tr(m.towns[towns[0]].name_key), "t2": tr(m.towns[towns[1]].name_key)}), C_MUTED, 12))
+	for p in m.products:
+		_biz_box.add_child(_label(t("UI_PRICE_LINE", {"p": tr(m.products[p].name_key), "a": "%.1f" % sim.trader_price(p), "b": "%.1f" % sim.price(towns[0], p), "c": "%.1f" % sim.price(towns[1], p)}), C_MUTED, 13))
+	if not goods.is_empty():
+		var est := 0.0
+		for p in goods:
+			est += sim.trader_price(p) * int(goods[p])
+		_biz_box.add_child(_biz_button(t("UI_SELL_TRADER", {"s": int(est)}), "btn_yellow", _on_sell_trader))
+		var merchants := sim.available_merchants()
+		if merchants.is_empty():
+			_biz_box.add_child(_label(tr("UI_NO_MERCHANT"), C_MUTED, 13))
+		else:
+			var mer: Disciple = merchants[0]
+			for town in towns:
+				var tv := 0.0
+				for p in goods:
+					tv += sim.price(town, p) * int(goods[p])
+				_biz_box.add_child(_biz_button(t("UI_SEND_CARAVAN", {"name": mer.name, "town": tr(m.towns[town].name_key), "s": int(tv), "d": int(m.towns[town].days)}), "btn_green", _on_send_caravan.bind(mer.id, town)))
+
+	# 在外面的人
+	for d in sim.disciples:
+		if not d.is_away() or d.errand.is_empty():
+			continue
+		var what := ""
+		if d.errand.kind == "caravan":
+			what = t("UI_ON_CARAVAN", {"town": tr(m.towns[d.errand.town].name_key)})
+		else:
+			what = t("UI_ON_MISSION", {"title": tr(sim.data.missions.missions[d.errand.id].title)})
+		_biz_box.add_child(_label(t("UI_ON_ROAD", {"name": d.name, "what": what, "d": d.away_days}), C_JADE, 13))
+
+	# 任務榜
+	var sep := HSeparator.new()
+	_biz_box.add_child(sep)
+	_biz_box.add_child(_label(tr("UI_MISSIONS"), C_INK, 18))
+	if sim.mission_board.is_empty():
+		_biz_box.add_child(_label(tr("UI_MISSION_EMPTY"), C_MUTED, 14))
+	for i in sim.mission_board.size():
+		var ms: Dictionary = sim.data.missions.missions[sim.mission_board[i]]
+		var row := HBoxContainer.new()
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		var title := tr(ms.title)
+		if ms.kind == "dark":
+			title += "（" + tr("UI_MISSION_DARK") + "）"
+		col.add_child(_label(title, C_RED if ms.kind == "dark" else C_INK, 16))
+		var desc := _label(tr(ms.desc), C_MUTED, 12)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size.x = 220
+		col.add_child(desc)
+		var reward := str(int(ms.reward)) if int(ms.reward) > 0 else tr("UI_MISSION_REWARD_GOODS")
+		col.add_child(_label(t("UI_MISSION_LINE", {"diff": int(ms.difficulty), "d": int(ms.days), "r": reward}), C_JADE, 12))
+		row.add_child(col)
+		var b := Button.new()
+		b.text = tr("UI_MISSION_SEND")
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(56, 38)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_button(b, "btn_green", "btn_green")
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.pressed.connect(_show_mission_picker.bind(i))
+		row.add_child(b)
+		_biz_box.add_child(row)
+
+
+func _biz_button(text: String, style: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size = Vector2(290, 38)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 14)
+	_style_button(b, style, style)
+	if style == "btn_green":
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.pressed.connect(cb)
+	return b
+
+
+func _on_sell_trader() -> void:
+	_run_command(func() -> void: sim.sell_to_trader())
+	_biz_sig = ""
+	_refresh_business()
+
+
+func _on_send_caravan(id: int, town: String) -> void:
+	_run_command(func() -> void: sim.send_caravan(id, town))
+	_move_sprites()
+	_biz_sig = ""
+	_refresh_business()
+
+
+## 派人選單：列出能出門的弟子與成功率，最有把握的排前面。
+func _show_mission_picker(board_i: int) -> void:
+	var mid: String = sim.mission_board[board_i]
+	var ms: Dictionary = sim.data.missions.missions[mid]
+	_clear_event_box()
+	_event_box.add_child(_label(tr("UI_PICK_TITLE"), C_RED, 22))
+	_event_box.add_child(_wrap_label(tr(ms.title) + "：" + tr(ms.desc), C_INK, 14))
+	var people := sim.available_for_mission()
+	people.sort_custom(func(a: Disciple, b: Disciple) -> bool: return sim.mission_chance(a, mid) > sim.mission_chance(b, mid))
+	for d in people:
+		var job_text := tr(sim.data.jobs[d.job].name_key) if d.job != "" else tr("UI_NO_JOB")
+		var b := Button.new()
+		b.text = t("UI_PICK_LINE", {"name": d.name, "job": job_text, "p": int(round(sim.mission_chance(d, mid) * 100.0))})
+		b.custom_minimum_size = Vector2(290, 38)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 14)
+		_style_button(b, "btn_yellow", "btn_yellow")
+		b.pressed.connect(_on_send_mission.bind(d.id, board_i))
+		_event_box.add_child(b)
+	var cancel := Button.new()
+	cancel.text = tr("UI_CANCEL")
+	cancel.custom_minimum_size = Vector2(290, 38)
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.flat = true
+	cancel.add_theme_color_override("font_color", C_MUTED)
+	cancel.pressed.connect(_close_event_card)
+	_event_box.add_child(cancel)
+	_place_event_panel()
+
+
+func _on_send_mission(id: int, board_i: int) -> void:
+	_close_event_card()
+	_run_command(func() -> void: sim.send_mission(id, board_i))
+	_move_sprites()
+	_biz_sig = ""
+	_refresh_business()
 
 
 # ───────────────────────── 建築卡 ─────────────────────────

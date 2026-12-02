@@ -59,7 +59,7 @@ LOC_BACKHILL,後山,后山,Back Hill
 LOC_GATE,山門,山门,Gate
 LOC_AWAY,山下,山下,Downhill
 PRODUCT_PILL,丹藥,丹药,Pills
-PRODUCT_HERB,靈藥,灵药,Herbs
+PRODUCT_HERB,靈草,灵草,Herbs
 PRODUCT_LABOR,雜役工錢,杂役工钱,Odd jobs
 TRAIT_DILIGENT,勤奮,勤奋,Diligent
 TRAIT_LAZY,懶散,懒散,Lazy
@@ -179,6 +179,26 @@ UI_COST,（{s} 靈石）,（{s} 灵石）, ({s} stones)
 UI_NEED_STOCK,（需要庫存）,（需要库存）, (needs stock)
 UI_TAB_SETTINGS,設定,设置,Settings
 UI_SHOW_NAMES,地圖上顯示弟子名字,地图上显示弟子名字,Show disciple names on map
+SRC_FAIR,收徒大會,收徒大会,
+SRC_WALKIN,上門拜師,上门拜师,
+SRC_ORPHAN,撿來的孤兒,捡来的孤儿,
+SRC_BOUGHT,向人牙子買來,向人牙子买来,
+LOG_RECRUIT,{name}入門了（{src}）。師兄師姐們開始思考要怎麼使喚他。,{name}入门了（{src}）。师兄师姐们开始思考要怎么使唤他。,
+LOG_FAIR,收徒大會開始了！山門口來了 {n} 個想拜師的人，還有一群來看熱鬧的。,收徒大会开始了！山门口来了 {n} 个想拜师的人，还有一群来看热闹的。,
+UI_FAIR,舉辦收徒大會（{s} 靈石）,举办收徒大会（{s} 灵石）,Hold a recruitment fair ({s} stones)
+UI_FAIR_TITLE,收徒大會,收徒大会,Recruitment fair
+UI_FAIR_HINT,挑你看得上的收下，弟子房還能住 {n} 人。,挑你看得上的收下，弟子房还能住 {n} 人。,
+UI_FAIR_PICK,收下,收下,Accept
+UI_FAIR_DONE,散會,散会,Close
+UI_FAIR_RUNNING,收徒大會正在進行。,收徒大会正在进行。,
+UI_FAIR_COOLDOWN,收徒大會剛辦過，{n} 天後才能再辦。,收徒大会刚办过，{n} 天后才能再办。,
+UI_DORM_FULL,弟子房住滿了，先升級弟子房。,弟子房住满了，先升级弟子房。,
+UI_HEADCOUNT,弟子 {n}／{cap} 人,弟子 {n}／{cap} 人,Disciples {n}/{cap}
+BLD_FX_DORM_CAP,弟子睡得越好，每天心情越好。最多住 {n} 人（下一級 {m} 人）。,弟子睡得越好，每天心情越好。最多住 {n} 人（下一级 {m} 人）。,
+UI_CAND_LINE,{traits}｜靈根 {root}（{grade}）・悟性 {comp}・{align},{traits}｜灵根 {root}（{grade}）・悟性 {comp}・{align},
+GRADE_HIGH,上等,上等,High
+GRADE_MID,中等,中等,Mid
+GRADE_LOW,下等,下等,Low
 EV_PILL_THEFT_T,丹藥失竊,丹药失窃,
 EV_PILL_THEFT_B,煉丹房少了三顆丹藥。{name}的嘴角還沾著藥粉，打嗝都是丹香。,炼丹房少了三颗丹药。{name}的嘴角还沾著药粉，打嗝都是丹香。,
 EV_PILL_THEFT_O1,罰他掃一個月茅廁,罚他扫一个月茅厕,
@@ -442,23 +462,70 @@ EV_SLAVE_TRADER_R2,人牙子嘟囔了半天，還是收了錢。,人牙子嘟囔
 EV_SLAVE_TRADER_F2,人牙子翻了個白眼，帶著{cand}走了。,人牙子翻了个白眼，带著{cand}走了。,
 EV_SLAVE_TRADER_O3,把人牙子趕走,把人牙子赶走,
 EV_SLAVE_TRADER_R3,人牙子罵罵咧咧地下山了，{cand}回頭看了宗門好幾眼。,人牙子骂骂咧咧地下山了，{cand}回头看了宗门好几眼。,
-SRC_FAIR,收徒大會,收徒大会,
-SRC_WALKIN,上門拜師,上门拜师,
-SRC_ORPHAN,撿來的孤兒,捡来的孤儿,
-SRC_BOUGHT,向人牙子買來,向人牙子买来,
-LOG_RECRUIT,{name}入門了（{src}）。師兄師姐們開始思考要怎麼使喚他。,{name}入门了（{src}）。师兄师姐们开始思考要怎么使唤他。,
-LOG_FAIR,收徒大會開始了！山門口來了 {n} 個想拜師的人，還有一群來看熱鬧的。,收徒大会开始了！山门口来了 {n} 个想拜师的人，还有一群来看热闹的。,
-UI_FAIR,舉辦收徒大會（{s} 靈石）,举办收徒大会（{s} 灵石）,Hold a recruitment fair ({s} stones)
-UI_FAIR_TITLE,收徒大會,收徒大会,Recruitment fair
-UI_FAIR_HINT,挑你看得上的收下，弟子房還能住 {n} 人。,挑你看得上的收下，弟子房还能住 {n} 人。,
-UI_FAIR_PICK,收下,收下,Accept
-UI_FAIR_DONE,散會,散会,Close
-UI_FAIR_RUNNING,收徒大會正在進行。,收徒大会正在进行。,
-UI_FAIR_COOLDOWN,收徒大會剛辦過，{n} 天後才能再辦。,收徒大会刚办过，{n} 天后才能再办。,
-UI_DORM_FULL,弟子房住滿了，先升級弟子房。,弟子房住满了，先升级弟子房。,
-UI_HEADCOUNT,弟子 {n}／{cap} 人,弟子 {n}／{cap} 人,Disciples {n}/{cap}
-BLD_FX_DORM_CAP,弟子睡得越好，每天心情越好。最多住 {n} 人（下一級 {m} 人）。,弟子睡得越好，每天心情越好。最多住 {n} 人（下一级 {m} 人）。,
-UI_CAND_LINE,{traits}｜靈根 {root}（{grade}）・悟性 {comp}・{align},{traits}｜灵根 {root}（{grade}）・悟性 {comp}・{align},
-GRADE_HIGH,上等,上等,High
-GRADE_MID,中等,中等,Mid
-GRADE_LOW,下等,下等,Low
+EV_REVENGE_THUGS_T,苦主找上門,苦主找上门,
+EV_REVENGE_THUGS_B,之前被劫的商隊請了一群打手，堵在山門口要討個說法。,之前被劫的商队请了一群打手，堵在山门口要讨个说法。,
+EV_REVENGE_THUGS_O1,賠錢了事,赔钱了事,
+EV_REVENGE_THUGS_R1,打手們數完錢，心滿意足地下山了。帶頭的還說下次有生意可以找他。,打手们数完钱，心满意足地下山了。带头的还说下次有生意可以找他。,
+EV_REVENGE_THUGS_O2,派{name}把他們打出去,派{name}把他们打出去,
+EV_REVENGE_THUGS_R2,{name}一個人把打手全打跑了。這下仇算是了結……或是更深了。,{name}一个人把打手全打跑了。这下仇算是了结……或是更深了。,
+EV_REVENGE_THUGS_F2,{name}寡不敵眾，被抬回來的。打手們砸了山門才走。,{name}寡不敌众，被抬回来的。打手们砸了山门才走。,
+EV_REVENGE_THUGS_O3,說是隔壁宗門幹的,说是隔壁宗门干的,
+EV_REVENGE_THUGS_R3,打手們半信半疑地去了隔壁宗門。那邊傳來好大的打鬥聲。,打手们半信半疑地去了隔壁宗门。那边传来好大的打斗声。,
+EV_REVENGE_THUGS_F3,打手們不信，在山門口罵了三天三夜，全宗都沒睡好。,打手们不信，在山门口骂了三天三夜，全宗都没睡好。,
+EV_CONSTABLE_T,捕快查案,捕快查案,
+EV_CONSTABLE_B,山下官府派了個捕快上山，說最近的劫案「線索都指向貴宗」。,山下官府派了个捕快上山，说最近的劫案「线索都指向贵宗」。,
+EV_CONSTABLE_O1,塞點茶水錢,塞点茶水钱,
+EV_CONSTABLE_R1,捕快收下茶水錢，在冊子上寫：「查無實據」。,捕快收下茶水钱，在册子上写：「查无实据」。,
+EV_CONSTABLE_O2,請他喝酒，順便套話,请他喝酒，顺便套话,
+EV_CONSTABLE_R2,捕快喝醉了，說出苦主是誰，還說他其實也看那商隊不順眼。,捕快喝醉了，说出苦主是谁，还说他其实也看那商队不顺眼。,
+EV_CONSTABLE_F2,捕快酒量太好，反而把{name}灌醉，問出了一堆不該說的。,捕快酒量太好，反而把{name}灌醉，问出了一堆不该说的。,
+EV_CONSTABLE_O3,全宗裝傻,全宗装傻,
+EV_CONSTABLE_R3,大家異口同聲：「什麼劫案？我們在修仙。」捕快臉都綠了。,大家异口同声：「什么劫案？我们在修仙。」捕快脸都绿了。,
+JOB_MERCHANT,行商,行商,Merchant
+TOWN_SMALL,山下小鎮,山下小镇,Foothill Town
+TOWN_CITY,青石城,青石城,Bluestone City
+UI_TAB_BUSINESS,經營,经营,Business
+UI_WAREHOUSE,倉庫,仓库,Warehouse
+UI_STOCK_LINE,{p}　{n},{p}　{n},{p} {n}
+UI_PRICE_HEAD,每單位價格：收貨商人／{t1}／{t2},每单位价格：收货商人／{t1}／{t2},
+UI_PRICE_LINE,{p}：{a}／{b}／{c} 靈石,{p}：{a}／{b}／{c} 灵石,
+UI_EMPTY_STOCK,倉庫空空的。,仓库空空的。,
+UI_SELL_TRADER,賣給收貨商人（約 {s} 靈石，馬上拿錢）,卖给收货商人（约 {s} 灵石，马上拿钱）,
+UI_SEND_CARAVAN,派{name}去{town}賣（約 {s} 靈石・{d} 天）,派{name}去{town}卖（约 {s} 灵石・{d} 天）,
+UI_NO_MERCHANT,想賣好價錢，要先指派一位弟子當「行商」。,想卖好价钱，要先指派一位弟子当「行商」。,
+UI_ON_ROAD,{name}正在{what}，還要 {d} 天,{name}正在{what}，还要 {d} 天,
+UI_ON_CARAVAN,去{town}賣貨,去{town}卖货,
+UI_ON_MISSION,出任務：{title},出任务：{title},
+UI_MISSIONS,任務榜（每月刷新）,任务榜（每月刷新）,Mission board
+UI_MISSION_LINE,難度 {diff}・{d} 天・報酬 {r},难度 {diff}・{d} 天・报酬 {r},
+UI_MISSION_REWARD_GOODS,靈草一批,灵草一批,
+UI_MISSION_DARK,黑道,黑道,Dark
+UI_MISSION_SEND,派人,派人,Send
+UI_MISSION_EMPTY,這個月的委託都接完了。,这个月的委托都接完了。,
+UI_PICK_TITLE,派誰去？,派谁去？,Who goes?
+UI_PICK_LINE,{name}（{job}）成功率 {p}%,{name}（{job}）成功率 {p}%,
+UI_CANCEL,算了,算了,Cancel
+LOG_SOLD_TRADER,收貨商人把倉庫的貨全收走了，付了 {amount} 靈石，臨走前一直偷笑。,收货商人把仓库的货全收走了，付了 {amount} 灵石，临走前一直偷笑。,
+LOG_CARAVAN_GO,{name}挑著貨下山，要去{town}賣。,{name}挑著货下山，要去{town}卖。,
+LOG_CARAVAN_BACK,{name}從{town}回來了，賣了 {amount} 靈石。,{name}从{town}回来了，卖了 {amount} 灵石。,
+LOG_CARAVAN_SKIM,{name}從{town}回來，交了 {amount} 靈石。他說價錢不好，但他新買了一雙靴子。,{name}从{town}回来，交了 {amount} 灵石。他说价钱不好，但他新买了一双靴子。,
+LOG_CARAVAN_ROBBED,{name}在去{town}的路上被打劫，貨全沒了，人被抬回來。,{name}在去{town}的路上被打劫，货全没了，人被抬回来。,
+LOG_MISSION_GO,{name}接下委託「{title}」，出發了。,{name}接下委托「{title}」，出发了。,
+LOG_MISSION_OK,{name}完成了「{title}」，帶回 {amount} 靈石報酬。,{name}完成了「{title}」，带回 {amount} 灵石报酬。,
+LOG_MISSION_OK_DARK,{name}辦完了「{title}」，帶回 {amount} 靈石，衣服上的血跡說是番茄汁。,{name}办完了「{title}」，带回 {amount} 灵石，衣服上的血迹说是番茄汁。,
+LOG_MISSION_OK_GOODS,{name}完成了「{title}」，背回一大簍靈草。,{name}完成了「{title}」，背回一大篓灵草。,
+LOG_MISSION_FAIL,{name}搞砸了「{title}」，鼻青臉腫地回來了。,{name}搞砸了「{title}」，鼻青脸肿地回来了。,
+MS_DEMON_T,除妖懸賞,除妖悬赏,
+MS_DEMON_D,山下村子鬧妖怪，村長湊了一筆賞金。,山下村子闹妖怪，村长凑了一笔赏金。,
+MS_ESCORT_T,護送商隊,护送商队,
+MS_ESCORT_D,商隊要過黑風嶺，想找個看起來很能打的人。,商队要过黑风岭，想找个看起来很能打的人。,
+MS_GARRISON_T,替凡人坐鎮,替凡人坐镇,
+MS_GARRISON_D,某個縣太爺想請仙人坐鎮半個月，主要是嚇嚇鄰縣。,某个县太爷想请仙人坐镇半个月，主要是吓吓邻县。,
+MS_HERB_T,深山採藥,深山采药,
+MS_HERB_D,藥鋪想要一批野生靈草，報酬直接用靈草付。,药铺想要一批野生灵草，报酬直接用灵草付。,
+MS_RAID_T,劫掠商隊,劫掠商队,
+MS_RAID_D,有一支肥羊商隊明天經過山腳。來源可靠，風險自負。,有一支肥羊商队明天经过山脚。来源可靠，风险自负。,
+MS_SMUGGLE_T,走私靈藥,走私灵药,
+MS_SMUGGLE_D,幫人把一箱「普通草藥」運過關卡，不要問。,帮人把一箱「普通草药」运过关卡，不要问。,
+MS_PROTECT_T,收保護費,收保护费,
+MS_PROTECT_D,鎮上幾家店鋪需要「保護」，他們還不知道。,镇上几家店铺需要「保护」，他们还不知道。,

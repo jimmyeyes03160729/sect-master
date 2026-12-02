@@ -21,6 +21,7 @@ var injured_days: int = 0     ## 養傷還剩幾天
 var deter_days: int = 0       ## 剛被罰過，還有幾天不太敢偷懶
 var punish_days: int = 0      ## 受罰（罰抄、掃茅廁）還剩幾天
 var punish_loc: String = ""   ## 受罰地點（對應 map.json）
+var errand: Dictionary = {}   ## 出門辦事：{"kind": "caravan"/"mission", ...}；空 = 一般下山或在宗門
 var look: int = -1            ## 外觀編號（-1 = 用 id 決定；招收的新弟子會隨機給，候選人預覽才會跟收下後一樣）
 
 ## 本月統計（月結後歸零）

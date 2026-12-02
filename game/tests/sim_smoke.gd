@@ -175,6 +175,31 @@ func _init() -> void:
 	if grown.min() < 10:
 		failures.append("招收一年後人數太少")
 
+	# 行商：派去青石城賣一批貨，看結果分布（賣到錢／被私吞／遇劫）
+	var trade := {}
+	var trade_amounts: Array[int] = []
+	for run in RUNS:
+		var sim := SectSim.new(15000 + run)
+		sim.assign_job(0, "merchant")
+		sim.stock["pill"] = 20.0
+		sim.stock["herb"] = 30.0
+		var before := sim.stones
+		if not sim.send_caravan(0, "city"):
+			failures.append("行商派不出去")
+			continue
+		for i in 10:
+			for ev in sim.tick_day():
+				if ev.type == "log" and String(ev.key).begins_with("LOG_CARAVAN_") and ev.key != "LOG_CARAVAN_GO":
+					trade[ev.key] = trade.get(ev.key, 0) + 1
+					if ev.params.has("amount"):
+						trade_amounts.append(int(ev.params.amount))
+	print("── 行商去青石城（20 丹藥＋30 靈草）：", trade, " 金額 ", trade_amounts.slice(0, 8))
+	var trader_sim := SectSim.new(1)
+	trader_sim.stock["pill"] = 20.0
+	trader_sim.stock["herb"] = 30.0
+	print("   同一批貨直接賣收貨商人：", trader_sim.sell_to_trader(), " 靈石")
+	print("── 任務：派出 ", missions_sent, " 次，結果 ", mission_results)
+
 	# 存檔：跑半年存起來、讀回另一個 sim，兩邊再各跑半年，結果要一模一樣（含亂數）
 	var sa := SectSim.new(777)
 	sa.start_build("field")
@@ -229,9 +254,29 @@ var card_count := {}
 var card_failures: Array[String] = []
 
 
+var missions_sent := 0
+var mission_results := {}
+
+
 ## 推進一天；有事件卡就隨機選一個能選的選項，並檢查文字 key 都在翻譯表裡。
+## 也模擬玩家的基本經營：每 15 天把貨賣給收貨商人；每月中挑最有把握的人接一個委託。
 func _tick(sim: SectSim) -> Array[Dictionary]:
+	if sim.total_days % 15 == 14:
+		sim.sell_to_trader()
+	if sim.total_days % 30 == 12 and not sim.mission_board.is_empty():
+		var best: Disciple = null
+		var best_p := 0.0
+		var mid: String = sim.mission_board[0]
+		for d in sim.available_for_mission():
+			if sim.mission_chance(d, mid) > best_p:
+				best_p = sim.mission_chance(d, mid)
+				best = d
+		if best != null and best_p >= 0.5 and sim.send_mission(best.id, 0):
+			missions_sent += 1
 	var events := sim.tick_day()
+	for ev in events:
+		if ev.type == "log" and String(ev.key).begins_with("LOG_MISSION_"):
+			mission_results[ev.key] = mission_results.get(ev.key, 0) + 1
 	for ev in events:
 		if ev.type != "card":
 			continue

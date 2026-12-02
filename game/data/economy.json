@@ -14,7 +14,8 @@
     },
     "labor": {
       "name_key": "PRODUCT_LABOR",
-      "price": 1
+      "price": 1,
+      "auto_sell": true
     }
   },
   "unpaid_mood_penalty": 12,
