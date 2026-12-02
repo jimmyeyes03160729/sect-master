@@ -13,9 +13,9 @@
 - 階段：**第 1 階段「核心原型」— 第一版可跑，等使用者實測**
 - 第 1 階段範圍：宗門地圖與建築、5 名弟子 AI 走動、即時時間與月結算、指派與偷懶
 - 過關條件：弟子自己行動，而且看起來好笑
-- 已完成：宗門地圖（佔位像素圖）、5 名弟子效用 AI（幹活／摸魚／睡覺／偷練／八卦／下山）、尋路走動、月結與納貢、指派職司、「盯著他」、日誌、時間暫停與 1/2/4 倍速
+- 已完成：宗門地圖（手繪素材）、5 名弟子效用 AI（幹活／摸魚／睡覺／偷練／八卦／下山）、尋路走動、月結與納貢、指派職司、「盯著他」、日誌、時間暫停與 1/2/4 倍速
 - 網頁試玩版：https://jimmyeyes.com/sect-master-web/ （公開 repo `sect-master-web` 只放匯出結果）
-- 還沒做：手機實機回饋、存檔、正式美術素材
+- 還沒做：手機實機回饋、存檔、石板路轉角素材、更多弟子外觀
 
 ## 怎麼跑
 
@@ -34,8 +34,8 @@
 - `game/scripts/core/game_data.gd`：讀 `game/data/*.json`。
 - 平衡數值全部在 `game/data/`：`activities.json`（弟子 AI 打分）、`traits.json`（個性）、`jobs.json`（職司產出）、`economy.json`（價格、月俸、納貢、AI 參數）、`events.json`（日誌文案與下山結果）、`map.json`（宗門地圖）。
 - 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key，不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
-- 美術：正式素材登記在 `game/data/art.json`，由 `ArtLibrary` 讀取；沒登記的部分自動退回 `PixelArt` 程式佔位圖。規格見 `docs/ART_SPEC.md`，AI 生圖一律先用 `tools/pixelize.py` 轉成真像素圖（調色盤 `tools/palette.hex`）。
-- 字型：`game/assets/fonts/cubic_11.ttf`（俐方體11號，像素中文字型，免費可商用，授權見同資料夾）。
+- 美術：Gemini 原圖放 `art_src/`，用 `python tools/process_art.py` 去背切圖到 `game/assets/art/hand/`，再登記在 `game/data/art.json`（由 `ArtLibrary` 讀取，沒登記的退回 `PixelArt` 程式佔位圖）。規格見 `docs/ART_SPEC.md`。
+- 字型：`game/assets/fonts/jf-openhuninn-2.1.ttf`（jf open 粉圓，SIL OFL 1.1，可商用，授權見同資料夾）。
 
 ## 不可違反的已定決策
 
@@ -43,7 +43,7 @@
 - 模擬層與表現層分離：模擬層以「每日 tick」推進、不依賴畫面，要能無畫面高速跑。
 - 事件、功法、法寶、姓名、戰報句型一律放資料檔，不寫死在程式碼。
 - 所有顯示文字走翻譯表：繁體中文為主，預留簡中、英文欄位。
-- 16×16 像素素材，宗門地圖預設放大 2~3 倍顯示。
+- 美術：軟萌厚線 2D 手繪風、正面 3/4 俯視（2026-12-02 由使用者改定，取代原本的 16×16 像素風），規格見 `docs/ART_SPEC.md`。
 - 掌門死亡 = 遊戲結束；但戰敗先走「戰敗緩衝」事件，不直接死。
 - 所有角色都沒有壽命限制。
 - 沒有名聲系統，只有正魔指數（內部 -100~+100，畫面只顯示 偏正／中立／偏魔）。
@@ -69,7 +69,8 @@ sect-master/
    ├─ scenes/                           場景
    └─ tests/                            無畫面測試與截圖腳本
 tools/publish_web.sh                    匯出並發佈網頁試玩版
-tools/pixelize.py, palette.hex          AI 生圖轉真像素圖、專案調色盤
+tools/process_art.py                    Gemini 原圖去背、切圖、縮放
+art_src/                                Gemini 原圖（底稿）
 docs/ART_SPEC.md                        美術規格書（給 Gemini）
 build/                                  匯出暫存（不進 git）
 ```
@@ -81,3 +82,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-02 Claude：加入 Web 匯出設定（`game/export_presets.cfg`）與 `tools/publish_web.sh`，網頁試玩版放在公開 repo `sect-master-web` 的 GitHub Pages。
 - 2026-12-02 Claude：加入美術素材系統（`data/art.json` + `ArtLibrary`，可逐張替換）、`tools/pixelize.py`、`docs/ART_SPEC.md`。美術方向：以 CC0 素材包 Ninja Adventure 為基底，修仙特有素材由 Gemini 生成。
 - 2026-12-02 Claude：套用 Ninja Adventure 素材（地面、小路自動拼接、樹、建築、9 種弟子外觀）；調色盤改由素材包統計產生。
+- 2026-12-02 Claude：美術改為使用者定案的軟萌厚線手繪風（正面 3/4 俯視）：新增 `tools/process_art.py`，套用 Gemini 第一批素材（建築、樹、池塘、靈田、地塊、4 套角色、狀態圖示）；角色會坐下摸魚、躺下睡覺，頭上改用狀態圖示；字型改 jf open 粉圓；移除 Ninja Adventure 與像素工具。資源圖示「宗門令牌」改為貢獻點（沒有名聲系統）。

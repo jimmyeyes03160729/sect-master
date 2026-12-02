@@ -3,9 +3,14 @@ extends RefCounted
 ## 正式美術素材的索引（data/art.json）。
 ## 某個 key 在 art.json 找不到時回傳 null，呼叫端就退回 PixelArt 的程式佔位圖，
 ## 所以素材可以一張一張慢慢換，遊戲隨時都能跑。
+##
+## 每筆素材可以寫：
+##   "sheet": 圖檔路徑, "rect": [x,y,w,h]（省略 = 整張圖）
+##   "rects": [[...], ...] 或 "sheets": [路徑, ...]   多個變化，依 variant 挑
+##   "ppu": 每個遊戲單位幾個像素（預設用 art.json 最上層的 "ppu"，再沒有就是 1）
+##   "offset": [x,y] 畫的時候再位移（遊戲單位）
 
 const ART_PATH := "res://data/art.json"
-const DIRS := ["down", "up", "left", "right"]
 
 static var _data: Dictionary = {}
 static var _loaded := false
@@ -25,51 +30,80 @@ static func data() -> Dictionary:
 	return _data
 
 
-## 地塊（16×16）。可以給多個變化，用 variant 挑。
-static func tile(key: String, variant: int = 0) -> Texture2D:
-	var entry: Variant = data().get("tiles", {}).get(key)
-	if entry == null:
-		return null
-	var rects: Array = entry.rects if entry.has("rects") else [entry.rect]
-	var r: Array = rects[absi(variant) % rects.size()]
-	return _region(entry.sheet, r)
-
-
-## 建築、樹木等大物件：回傳 {"texture": Texture2D, "size": Vector2}，沒有則 null。
-static func prop(group: String, key: String, variant: int = 0) -> Variant:
+## 回傳 {"texture", "size"(遊戲單位), "offset"}，找不到回傳 null。
+static func get_art(group: String, key: String, variant: int = 0) -> Variant:
 	var entry: Variant = data().get(group, {}).get(key)
 	if entry == null:
 		return null
-	var rects: Array = entry.rects if entry.has("rects") else [entry.rect]
-	var r: Array = rects[absi(variant) % rects.size()]
-	var tex := _region(entry.sheet, r)
+	var sheet: String = ""
+	var rect: Variant = null
+	if entry.has("sheets"):
+		var arr: Array = entry.sheets
+		sheet = arr[absi(variant) % arr.size()]
+	else:
+		sheet = entry.sheet
+		if entry.has("rects"):
+			var rs: Array = entry.rects
+			rect = rs[absi(variant) % rs.size()]
+		elif entry.has("rect"):
+			rect = entry.rect
+	var tex := _region(sheet, rect)
 	if tex == null:
 		return null
+	var ppu := float(entry.get("ppu", data().get("ppu", 1)))
 	var off: Array = entry.get("offset", [0, 0])
-	return {"texture": tex, "size": Vector2(r[2], r[3]), "offset": Vector2(off[0], off[1])}
+	return {"texture": tex, "size": tex.get_size() / ppu, "offset": Vector2(off[0], off[1])}
 
 
-## 角色某方向、某一幀的圖。frame 0..n-1 是走路；idle=true 時回傳站立幀。
-static func character_frame(skin: String, dir: String, frame: int, idle: bool) -> Texture2D:
+## 地塊（佔滿一格）。
+static func tile(key: String, variant: int = 0) -> Texture2D:
+	var a: Variant = get_art("tiles", key, variant)
+	return a.texture if a != null else null
+
+
+## 建築、樹木等大物件。
+static func prop(group: String, key: String, variant: int = 0) -> Variant:
+	return get_art(group, key, variant)
+
+
+## 角色某方向、某姿勢的一幀。pose：walk / idle / sit / sleep。回傳 get_art 同格式。
+static func character_frame(skin: String, dir: String, frame: int, pose: String) -> Variant:
 	var entry: Variant = data().get("characters", {}).get(skin)
 	if entry == null:
 		return null
 	var cell := int(entry.get("cell", 16))
 	var col := int(entry.dirs.get(dir, 0))
-	var rows: Array = entry.walk_rows
-	var row := int(entry.get("idle_row", 0)) if idle else int(rows[absi(frame) % rows.size()])
-	return _region(entry.sheet, [col * cell, row * cell, cell, cell])
+	var row := int(entry.get("idle_row", 0))
+	match pose:
+		"walk":
+			var rows: Array = entry.walk_rows
+			row = int(rows[absi(frame) % rows.size()])
+		"sit":
+			row = int(entry.get("sit_row", row))
+		"sleep":
+			row = int(entry.get("sleep_row", row))
+	var tex := _region(entry.sheet, [col * cell, row * cell, cell, cell])
+	if tex == null:
+		return null
+	var ppu := float(entry.get("ppu", data().get("ppu", 1)))
+	return {"texture": tex, "size": Vector2(cell, cell) / ppu, "offset": Vector2.ZERO}
 
 
-static func skins() -> Array:
-	return data().get("disciple_skins", [])
+## 依職司挑弟子外觀。
+static func skin_for_job(job: String, index: int) -> String:
+	var by_job: Dictionary = data().get("job_skins", {})
+	if by_job.has(job):
+		return by_job[job]
+	var skins: Array = data().get("disciple_skins", [])
+	return "" if skins.is_empty() else skins[index % skins.size()]
 
 
-static func has_characters() -> bool:
-	return not skins().is_empty()
+static func status_icon(activity: String) -> Variant:
+	var key: String = data().get("status_icons", {}).get(activity, "")
+	return null if key == "" else get_art("icons", key)
 
 
-static func _region(sheet_path: String, r: Array) -> Texture2D:
+static func _region(sheet_path: String, r: Variant) -> Texture2D:
 	var key := "%s|%s" % [sheet_path, str(r)]
 	if _cache.has(key):
 		return _cache[key]
@@ -79,9 +113,9 @@ static func _region(sheet_path: String, r: Array) -> Texture2D:
 			push_warning("ArtLibrary: 找不到圖 %s" % sheet_path)
 		_sheets[sheet_path] = tex
 	var sheet: Texture2D = _sheets[sheet_path]
-	if sheet == null:
-		_cache[key] = null
-		return null
+	if sheet == null or r == null:
+		_cache[key] = sheet
+		return sheet
 	var atlas := AtlasTexture.new()
 	atlas.atlas = sheet
 	atlas.region = Rect2(r[0], r[1], r[2], r[3])

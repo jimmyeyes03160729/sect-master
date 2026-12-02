@@ -1,326 +1,236 @@
 {
- "_說明": "正式美術素材索引。rect=[x,y,寬,高]（像素）；rects=多個變化隨機挑。找不到的 key 會退回程式畫的佔位圖。目前素材來自 Ninja Adventure（CC0）。",
+ "_說明": "正式美術素材索引（v0.2 軟萌厚線手繪風）。由 tools/process_art.py 從 art_src/ 產生圖檔。ppu=每個遊戲單位幾個像素（地圖一格 = 16 單位）。找不到的 key 會退回程式畫的佔位圖。",
+ "ppu": 4,
  "tiles": {
   "grass": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
-   "rects": [
-    [
-     0,
-     192,
-     16,
-     16
-    ],
-    [
-     0,
-     192,
-     16,
-     16
-    ],
-    [
-     0,
-     192,
-     16,
-     16
-    ],
-    [
-     0,
-     192,
-     16,
-     16
-    ],
-    [
-     0,
-     192,
-     16,
-     16
-    ],
-    [
-     0,
-     192,
-     16,
-     16
-    ],
-    [
-     16,
-     192,
-     16,
-     16
-    ],
-    [
-     32,
-     192,
-     16,
-     16
-    ],
-    [
-     48,
-     192,
-     16,
-     16
-    ],
-    [
-     64,
-     192,
-     16,
-     16
-    ]
-   ]
-  },
-  "path_single": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
-   "rect": [
-    48,
-    160,
-    16,
-    16
+   "sheets": [
+    "res://assets/art/hand/tiles/grass_0.png",
+    "res://assets/art/hand/tiles/grass_0.png",
+    "res://assets/art/hand/tiles/grass_0.png",
+    "res://assets/art/hand/tiles/grass_0.png",
+    "res://assets/art/hand/tiles/grass_0.png",
+    "res://assets/art/hand/tiles/grass_1.png",
+    "res://assets/art/hand/tiles/grass_2.png",
+    "res://assets/art/hand/tiles/grass_3.png"
    ]
   },
   "path_v_top": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
-   "rect": [
-    48,
-    112,
-    16,
-    16
-   ]
+   "sheet": "res://assets/art/hand/tiles/path_v.png"
   },
   "path_v_mid": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
-   "rect": [
-    48,
-    128,
-    16,
-    16
-   ]
+   "sheet": "res://assets/art/hand/tiles/path_v.png"
   },
   "path_v_bottom": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
-   "rect": [
-    48,
-    144,
-    16,
-    16
-   ]
+   "sheet": "res://assets/art/hand/tiles/path_v.png"
   },
   "path_h_left": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
-   "rect": [
-    0,
-    160,
-    16,
-    16
-   ]
+   "sheet": "res://assets/art/hand/tiles/path_h.png"
   },
   "path_h_mid": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
-   "rect": [
-    16,
-    160,
-    16,
-    16
-   ]
+   "sheet": "res://assets/art/hand/tiles/path_h.png"
   },
   "path_h_right": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/path_h.png"
+  },
+  "path_single": {
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
-    32,
-    160,
-    16,
-    16
+    0,
+    0,
+    64,
+    64
    ]
   },
   "path_tl": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
     0,
-    112,
-    16,
-    16
+    0,
+    64,
+    64
    ]
   },
   "path_t": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
-    16,
-    112,
-    16,
-    16
+    0,
+    0,
+    64,
+    64
    ]
   },
   "path_tr": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
-    32,
-    112,
-    16,
-    16
+    0,
+    0,
+    64,
+    64
    ]
   },
   "path_l": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
     0,
-    128,
-    16,
-    16
+    0,
+    64,
+    64
    ]
   },
   "path_c": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
-    16,
-    128,
-    16,
-    16
+    0,
+    0,
+    64,
+    64
    ]
   },
   "path_r": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
-    32,
-    128,
-    16,
-    16
+    0,
+    0,
+    64,
+    64
    ]
   },
   "path_bl": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
     0,
-    144,
-    16,
-    16
+    0,
+    64,
+    64
    ]
   },
   "path_b": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
-    16,
-    144,
-    16,
-    16
+    0,
+    0,
+    64,
+    64
    ]
   },
   "path_br": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetFloor.png",
+   "sheet": "res://assets/art/hand/tiles/plaza.png",
    "rect": [
-    32,
-    144,
-    16,
-    16
+    0,
+    0,
+    64,
+    64
    ]
   }
  },
  "buildings": {
   "hall": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
-   "rect": [
-    192,
-    0,
-    64,
-    48
-   ]
-  },
-  "meditation": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
-   "rect": [
-    465,
-    209,
-    30,
-    29
-   ]
+   "sheet": "res://assets/art/hand/buildings/hall.png"
   },
   "alchemy": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
-   "rect": [
-    498,
-    199,
-    28,
-    39
-   ]
+   "sheet": "res://assets/art/hand/buildings/alchemy.png"
   },
   "dorm": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
-   "rect": [
-    466,
-    178,
-    28,
-    28
-   ]
+   "sheet": "res://assets/art/hand/buildings/dorm.png"
+  },
+  "meditation": {
+   "sheet": "res://assets/art/hand/buildings/meditation.png"
   },
   "gate": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetHouse.png",
-   "rect": [
-    7,
-    82,
-    34,
-    29
+   "sheet": "res://assets/art/hand/buildings/gate.png",
+   "offset": [
+    0,
+    6
    ]
   },
   "pond": {
-   "sheet": "res://assets/art/ninja_adventure/composed.png",
-   "rect": [
+   "sheet": "res://assets/art/hand/props/pond.png",
+   "offset": [
     0,
-    0,
-    48,
-    32
+    6
    ]
   },
   "field": {
-   "sheet": "res://assets/art/ninja_adventure/composed.png",
-   "rect": [
-    48,
-    0,
-    48,
-    32
-   ]
+   "sheet": "res://assets/art/hand/tiles/field_1.png"
   },
   "plaza": {
-   "sheet": "res://assets/art/ninja_adventure/plaza.png",
-   "rect": [
+   "sheet": "res://assets/art/hand/tiles/plaza.png"
+  },
+  "backhill": {
+   "sheet": "res://assets/art/hand/props/shade_tree.png",
+   "offset": [
     0,
-    0,
-    48,
-    48
+    6
    ]
   }
  },
  "props": {
   "tree": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetNature.png",
-   "rects": [
-    [
-     0,
-     0,
-     32,
-     32
-    ],
-    [
-     112,
-     128,
-     32,
-     32
-    ]
+   "sheets": [
+    "res://assets/art/hand/props/pine.png",
+    "res://assets/art/hand/props/pine.png",
+    "res://assets/art/hand/props/cherry.png",
+    "res://assets/art/hand/props/bamboo.png"
    ],
    "offset": [
     0,
     4
    ]
   },
-  "bush": {
-   "sheet": "res://assets/art/ninja_adventure/TilesetNature.png",
-   "rect": [
-    16,
-    160,
-    16,
-    16
-   ]
+  "rock": {
+   "sheet": "res://assets/art/hand/props/rock.png"
+  },
+  "fishing_spot": {
+   "sheet": "res://assets/art/hand/props/fishing_spot.png"
   }
+ },
+ "icons": {
+  "st_slack": {
+   "sheet": "res://assets/art/hand/icons/st_slack.png"
+  },
+  "st_sleep": {
+   "sheet": "res://assets/art/hand/icons/st_sleep.png"
+  },
+  "st_gossip": {
+   "sheet": "res://assets/art/hand/icons/st_gossip.png"
+  },
+  "st_self_cultivate": {
+   "sheet": "res://assets/art/hand/icons/st_self_cultivate.png"
+  },
+  "st_wander": {
+   "sheet": "res://assets/art/hand/icons/st_wander.png"
+  },
+  "res_stone": {
+   "sheet": "res://assets/art/hand/icons/res_stone.png"
+  },
+  "res_herb": {
+   "sheet": "res://assets/art/hand/icons/res_herb.png"
+  },
+  "res_pill": {
+   "sheet": "res://assets/art/hand/icons/res_pill.png"
+  },
+  "res_wood": {
+   "sheet": "res://assets/art/hand/icons/res_wood.png"
+  },
+  "res_token": {
+   "sheet": "res://assets/art/hand/icons/res_token.png"
+  },
+  "res_incense": {
+   "sheet": "res://assets/art/hand/icons/res_incense.png"
+  }
+ },
+ "status_icons": {
+  "slack": "st_slack",
+  "sleep": "st_sleep",
+  "rest": "st_sleep",
+  "gossip": "st_gossip",
+  "self_cultivate": "st_self_cultivate",
+  "wander": "st_wander"
  },
  "characters": {
-  "Monk": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Monk.png",
-   "cell": 16,
+  "disciple_outer": {
+   "sheet": "res://assets/art/hand/chars/disciple_outer.png",
+   "cell": 96,
    "dirs": {
     "down": 0,
     "up": 1,
@@ -333,11 +243,13 @@
     2,
     3
    ],
-   "idle_row": 0
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
   },
-  "Monk2": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Monk2.png",
-   "cell": 16,
+  "disciple_inner": {
+   "sheet": "res://assets/art/hand/chars/disciple_inner.png",
+   "cell": 96,
    "dirs": {
     "down": 0,
     "up": 1,
@@ -350,11 +262,13 @@
     2,
     3
    ],
-   "idle_row": 0
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
   },
-  "Boy": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Boy.png",
-   "cell": 16,
+  "alchemist": {
+   "sheet": "res://assets/art/hand/chars/alchemist.png",
+   "cell": 96,
    "dirs": {
     "down": 0,
     "up": 1,
@@ -367,11 +281,13 @@
     2,
     3
    ],
-   "idle_row": 0
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
   },
-  "Princess": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Princess.png",
-   "cell": 16,
+  "sect_master": {
+   "sheet": "res://assets/art/hand/chars/sect_master.png",
+   "cell": 96,
    "dirs": {
     "down": 0,
     "up": 1,
@@ -384,120 +300,17 @@
     2,
     3
    ],
-   "idle_row": 0
-  },
-  "Villager5": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Villager5.png",
-   "cell": 16,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0
-  },
-  "Woman": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Woman.png",
-   "cell": 16,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0
-  },
-  "Villager3": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Villager3.png",
-   "cell": 16,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0
-  },
-  "Hunter": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Hunter.png",
-   "cell": 16,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0
-  },
-  "Child": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Child.png",
-   "cell": 16,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0
-  },
-  "Master": {
-   "sheet": "res://assets/art/ninja_adventure/chars/Master.png",
-   "cell": 16,
-   "dirs": {
-    "down": 0,
-    "up": 1,
-    "left": 2,
-    "right": 3
-   },
-   "walk_rows": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "idle_row": 0
+   "idle_row": 0,
+   "sit_row": 4,
+   "sleep_row": 5
   }
  },
+ "job_skins": {
+  "alchemist": "alchemist",
+  "cultivate": "disciple_inner"
+ },
  "disciple_skins": [
-  "Monk",
-  "Monk2",
-  "Boy",
-  "Princess",
-  "Villager5",
-  "Woman",
-  "Villager3",
-  "Hunter",
-  "Child"
- ]
+  "disciple_outer"
+ ],
+ "master_skin": "sect_master"
 }

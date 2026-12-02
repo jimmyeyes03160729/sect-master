@@ -11,6 +11,7 @@ var facing: String = "down"
 var cell: Vector2i = Vector2i.ZERO
 var path: PackedVector2Array = PackedVector2Array()
 var sitting: bool = false      ## 到達後是否坐下（摸魚、睡覺、打坐）
+var pose: String = "idle"      ## 到達後的姿勢：idle / sit / sleep
 var time_scale: float = 1.0
 var _anim: float = 0.0
 var _flip: bool = false
@@ -51,17 +52,19 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# 影子
-	draw_rect(Rect2(Vector2(-5, 5), Vector2(10, 2)), Color(0, 0, 0, 0.25))
 	var walking := not path.is_empty()
 	var resting := sitting and not walking
 	if skin != "":
-		# 正式素材：四方向走路；坐著時面朝下、往下沉 2 像素
-		var dir := "down" if resting else facing
-		var art := ArtLibrary.character_frame(skin, dir, int(_anim), not walking)
+		# 正式素材：四方向走路；到達後依姿勢坐下或躺平（面朝下）
+		var p := "walk" if walking else pose
+		var dir := facing if walking else "down"
+		var art: Variant = ArtLibrary.character_frame(skin, dir, int(_anim), p)
 		if art != null:
-			draw_texture(art, Vector2(-8, -9 + (2 if resting else 0)))
+			var size: Vector2 = art.size
+			draw_texture_rect(art.texture, Rect2(Vector2(-size.x / 2.0, 8.0 - size.y), size), false)
 			return
+	# 影子
+	draw_rect(Rect2(Vector2(-5, 5), Vector2(10, 2)), Color(0, 0, 0, 0.25))
 	var frame := 2 if resting else (int(_anim) % 2 if walking else 0)
 	var tex := PixelArt.character(robe, frame)
 	var rect := Rect2(Vector2(-8, -9), Vector2(16, 16))

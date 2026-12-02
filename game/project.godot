@@ -22,7 +22,7 @@ window/handheld/orientation=1
 
 [gui]
 
-theme/custom_font="res://assets/fonts/cubic_11.ttf"
+theme/custom_font="res://assets/fonts/jf-openhuninn-2.1.ttf"
 
 [input_devices]
 

@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""把 art_src/ 的 Gemini 手繪原圖處理成遊戲用的透明 PNG（v0.2 軟萌厚線手繪風）。
+
+做的事：
+  1. 去掉米白底（從圖片邊緣往內找底色，所以建築裡面的米白牆不會被挖掉）
+  2. 地面的米色橢圓影子轉成半透明的黑影，放在草地上才自然
+  3. 依種類切圖、裁邊、縮放到遊戲尺寸（遊戲座標 1 單位 = 4 像素，畫起來在手機上夠清楚）
+  4. 角色表：4×6 均分、每格對齊腳底、統一縮放；朝右那欄若畫錯可在遊戲裡用朝左鏡像
+
+用法：python tools/process_art.py          # 處理全部
+      python tools/process_art.py --only chars   # 只處理某一組（buildings/props/tiles/icons/chars）
+輸出：game/assets/art/hand/   以及 build/art_preview.png（總覽，給人檢查）
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "art_src"
+OUT = ROOT / "game" / "assets" / "art" / "hand"
+PPU = 4  # 每個遊戲座標單位幾個像素（地圖一格 = 16 單位 = 64 像素）
+
+# 建築：輸出寬度（遊戲單位）
+BUILDINGS = {
+    "hall": ("buildings/front/main_hall_front.webp", 82),
+    "alchemy": ("buildings/front/alchemy_hut_front.webp", 46),
+    "dorm": ("buildings/front/dormitory_front.webp", 46),
+    "meditation": ("buildings/front/meditation_room_front.webp", 46),
+    "gate": ("buildings/front/mountain_gate_front.webp", 60),
+}
+HOLES = {"gate"}  # 這些建築中間有鏤空，要連內部的底色一起挖
+# 單一道具：輸出寬度
+PROPS = {
+    "pond": ("props/pond.webp", 58),
+    "shade_tree": ("props/shade_tree.webp", 44),
+    "fishing_spot": ("props/fishing_spot.webp", 22),
+}
+# 一張圖裡有多個物件：依左到右的順序命名，各自的輸出寬度
+SETS = {
+    "props/trees_and_rocks.webp": [("pine", 26), ("bamboo", 22), ("cherry", 28), ("rock", 20)],
+    "icons/status_icons.webp": [("st_slack", 12), ("st_sleep", 12), ("st_gossip", 12), ("st_self_cultivate", 12), ("st_wander", 12)],
+    "icons/resource_icons.webp": [("res_stone", 12), ("res_herb", 12), ("res_pill", 12), ("res_wood", 12), ("res_token", 12), ("res_incense", 12)],
+}
+# 地塊卡片：依「上到下、左到右」的順序命名；輸出 (寬, 高) 遊戲單位
+CARDS = {
+    "tiles/grass_tiles.webp": [("grass_0", (16, 16)), ("grass_1", (16, 16)), ("grass_2", (16, 16)), ("grass_3", (16, 16))],
+    "tiles/stone_paths.webp": [("path_h", (16, 16)), ("path_v", (16, 16)), ("path_corner", (16, 16)), ("plaza", (48, 48))],
+    "tiles/spirit_field_stages.webp": [("field_0", (48, 32)), ("field_1", (48, 32)), ("field_2", (48, 32))],
+}
+CHARS = {
+    "disciple_outer": "chars/disciple_outer.webp",
+    "disciple_inner": "chars/disciple_inner.webp",
+    "alchemist": "chars/alchemist.webp",
+    "sect_master": "chars/sect_master.webp",
+}
+CHAR_CELL = 24  # 角色格子大小（遊戲單位）→ 96×96 像素
+CHAR_HEIGHT = 22  # 站姿的身高（遊戲單位）
+
+
+# ───────────────────────── 去背 ─────────────────────────
+
+def load(path: Path) -> np.ndarray:
+    return np.array(Image.open(path).convert("RGBA")).astype(np.int16)
+
+
+def remove_bg(a: np.ndarray, bg_tol: int = 22, shadow_tol: int = 95, holes: bool = False) -> np.ndarray:
+    """回傳去背後的 RGBA（uint8）。影子 → 半透明黑。
+    holes=True：連被包住的大片底色也挖掉（例如山門兩根柱子中間看得到的背景）。"""
+    rgb = a[..., :3]
+    border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    bg = np.median(border, axis=0)
+    dist = np.abs(rgb - bg).max(axis=2)
+    lum = rgb.mean(axis=2)
+
+    def touching_border(mask: np.ndarray) -> np.ndarray:
+        lab, _ = ndimage.label(mask)
+        ids = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+        return np.isin(lab, list(ids))
+
+    bg_mask = touching_border(dist < bg_tol)
+    if holes:
+        lab, n = ndimage.label(dist < bg_tol)
+        areas = ndimage.sum(np.ones_like(dist), lab, range(1, n + 1))
+        big = [i + 1 for i, ar in enumerate(areas) if ar > dist.size * 0.004]
+        bg_mask |= np.isin(lab, big)
+    # 影子：比底色暗、但偏亮、低彩度，而且和外面的底色連在一起（被粗外框擋住的就不會被吃掉）
+    sat = rgb.max(axis=2) - rgb.min(axis=2)
+    shadow_like = (dist < shadow_tol) & (lum > 110) & (sat < 70)
+    reach = touching_border(bg_mask | shadow_like)
+    shadow = reach & ~bg_mask
+
+    out = a.copy()
+    out[bg_mask, 3] = 0
+    darkness = np.clip((bg.mean() - lum) / bg.mean(), 0, 1)
+    out[shadow, 0:3] = 30
+    out[shadow, 3] = np.clip(darkness[shadow] * 255 * 1.6, 25, 110)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def keep_main(part: np.ndarray) -> Image.Image:
+    """只留格子裡最大的那塊（和它附近的碎片），去掉鄰格滲進來的邊角。"""
+    solid = ndimage.binary_dilation(part[..., 3] >= 120, iterations=3)
+    lab, n = ndimage.label(solid)
+    if n > 1:
+        areas = ndimage.sum(solid, lab, range(1, n + 1))
+        keep = [i + 1 for i, ar in enumerate(areas) if ar >= areas.max() * 0.08]
+        part = part.copy()
+        mask = np.isin(lab, keep) | ((part[..., 3] < 120) & ndimage.binary_dilation(np.isin(lab, keep), iterations=12))
+        part[~mask, 3] = 0
+    return Image.fromarray(part)
+
+
+def trim(img: Image.Image, alpha_min: int = 1) -> Image.Image:
+    a = np.array(img)[..., 3]
+    ys, xs = np.where(a >= alpha_min)
+    if len(xs) == 0:
+        return img
+    return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
+def fit_width(img: Image.Image, units: int) -> Image.Image:
+    w = units * PPU
+    h = max(1, round(img.height * w / img.width))
+    return img.resize((w, h), Image.LANCZOS)
+
+
+# ───────────────────────── 切物件 ─────────────────────────
+
+def split_objects(rgba: np.ndarray, count: int) -> list[Image.Image]:
+    """依不透明區塊切出 count 個物件（左到右）；碎片（煙、星星）併到最近的大物件。"""
+    solid = rgba[..., 3] > 0
+    solid = ndimage.binary_dilation(solid, iterations=4)
+    lab, n = ndimage.label(solid)
+    areas = ndimage.sum(solid, lab, range(1, n + 1))
+    order = np.argsort(areas)[::-1]
+    big = [i + 1 for i in order[:count]]
+    centers = {i: ndimage.center_of_mass(solid, lab, i) for i in range(1, n + 1)}
+    owner = {b: b for b in big}
+    for i in range(1, n + 1):
+        if i not in owner:
+            cy, cx = centers[i]
+            owner[i] = min(big, key=lambda b: (centers[b][0] - cy) ** 2 + (centers[b][1] - cx) ** 2)
+    pieces = []
+    for b in big:
+        mask = np.isin(lab, [i for i, o in owner.items() if o == b])
+        part = rgba.copy()
+        part[~mask, 3] = 0
+        ys, xs = np.where(mask)
+        pieces.append((xs.min(), trim(Image.fromarray(part))))
+    pieces.sort(key=lambda p: p[0])
+    return [p[1] for p in pieces]
+
+
+def find_cards(rgb: np.ndarray, count: int) -> list[tuple[int, int, int, int]]:
+    """找出米白底上的幾張「卡片」（地塊範例），回傳 (x0,y0,x1,y1)，上到下、左到右。"""
+    border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    bg = np.median(border, axis=0)
+    mask = np.abs(rgb - bg).max(axis=2) > 25
+    mask = ndimage.binary_opening(mask, iterations=3)
+    lab, n = ndimage.label(mask)
+    boxes = []
+    for sl in ndimage.find_objects(lab):
+        y0, y1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
+        boxes.append((x0, y0, x1, y1))
+    boxes.sort(key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), reverse=True)
+    boxes = boxes[:count]
+    boxes.sort(key=lambda b: (round(b[1] / 80), b[0]))
+    return boxes
+
+
+def card_inner(img: Image.Image, box, size_units) -> Image.Image:
+    """裁掉卡片的圓角外框，只留中間，再縮成目標比例。"""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    inset = int(min(w, h) * 0.07)
+    x0, y0, x1, y1 = x0 + inset, y0 + inset, x1 - inset, y1 - inset
+    tw, th = size_units
+    # 依目標比例從中間裁
+    cw, ch = x1 - x0, y1 - y0
+    if cw / ch > tw / th:
+        nw = int(ch * tw / th)
+        x0 += (cw - nw) // 2
+        x1 = x0 + nw
+    else:
+        nh = int(cw * th / tw)
+        y0 += (ch - nh) // 2
+        y1 = y0 + nh
+    return img.crop((x0, y0, x1, y1)).resize((tw * PPU, th * PPU), Image.LANCZOS)
+
+
+# ───────────────────────── 各組處理 ─────────────────────────
+
+def do_buildings(out_list):
+    for name, (src, units) in BUILDINGS.items():
+        img = fit_width(trim(Image.fromarray(remove_bg(load(SRC / src), holes=name in HOLES))), units)
+        save(img, f"buildings/{name}.png", out_list)
+
+
+def do_props(out_list):
+    for name, (src, units) in PROPS.items():
+        img = fit_width(trim(Image.fromarray(remove_bg(load(SRC / src)))), units)
+        save(img, f"props/{name}.png", out_list)
+    for src, names in SETS.items():
+        rgba = remove_bg(load(SRC / src))
+        parts = split_objects(rgba, len(names))
+        sub = "icons" if src.startswith("icons") else "props"
+        for (name, units), part in zip(names, parts):
+            save(fit_width(part, units), f"{sub}/{name}.png", out_list)
+
+
+def do_tiles(out_list):
+    for src, names in CARDS.items():
+        img = Image.open(SRC / src).convert("RGBA")
+        boxes = find_cards(np.array(img)[..., :3].astype(np.int16), len(names))
+        for (name, size), box in zip(names, boxes):
+            save(card_inner(img, box, size), f"tiles/{name}.png", out_list)
+
+
+def do_chars(out_list):
+    cols, rows = 4, 6
+    cell = CHAR_CELL * PPU
+    for name, src in CHARS.items():
+        rgba = remove_bg(load(SRC / src))
+        H, W = rgba.shape[:2]
+        frames = []
+        for r in range(rows):
+            for c in range(cols):
+                part = rgba[round(r * H / rows):round((r + 1) * H / rows), round(c * W / cols):round((c + 1) * W / cols)]
+                frames.append(trim(keep_main(part), alpha_min=120))
+        stand_h = max(f.height for f in frames[:16])
+        scale = CHAR_HEIGHT * PPU / stand_h
+        sheet = Image.new("RGBA", (cols * cell, rows * cell), (0, 0, 0, 0))
+        for i, f in enumerate(frames):
+            s = scale
+            if f.width * s > cell:
+                s = cell / f.width
+            f2 = f.resize((max(1, round(f.width * s)), max(1, round(f.height * s))), Image.LANCZOS)
+            x = (i % cols) * cell + (cell - f2.width) // 2
+            y = (i // cols) * cell + cell - f2.height - 2
+            sheet.alpha_composite(f2, (x, y))
+        save(sheet, f"chars/{name}.png", out_list)
+
+
+def save(img: Image.Image, rel: str, out_list):
+    p = OUT / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    img.save(p)
+    out_list.append((rel, img))
+    print(f"  {rel}  {img.width}×{img.height}")
+
+
+def preview(items):
+    """全部輸出貼在草綠底上，方便人工檢查去背和影子。"""
+    pad, x, y, row_h, W = 12, 12, 12, 0, 1400
+    pos = []
+    for rel, img in items:
+        if x + img.width + pad > W:
+            x, y, row_h = 12, y + row_h + pad, 0
+        pos.append((x, y, img))
+        x += img.width + pad
+        row_h = max(row_h, img.height)
+    canvas = Image.new("RGBA", (W, y + row_h + pad), (140, 170, 110, 255))
+    for x, y, img in pos:
+        canvas.alpha_composite(img, (x, y))
+    out = ROOT / "build" / "art_preview.png"
+    out.parent.mkdir(exist_ok=True)
+    canvas.save(out)
+    print("預覽：", out)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", choices=["buildings", "props", "tiles", "chars"])
+    a = ap.parse_args()
+    items = []
+    steps = {"buildings": do_buildings, "props": do_props, "tiles": do_tiles, "chars": do_chars}
+    for key, fn in steps.items():
+        if a.only in (None, key):
+            print(f"▶ {key}")
+            fn(items)
+    preview(items)
+
+
+if __name__ == "__main__":
+    main()

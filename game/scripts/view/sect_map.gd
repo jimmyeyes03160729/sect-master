@@ -24,6 +24,9 @@ func setup(map_data: Dictionary) -> void:
 	for c in map.paths:
 		_path_cells[Vector2i(c[0], c[1])] = true
 	_build_astar()
+	# 手繪素材是高解析圖縮放顯示，要用平滑濾鏡；沒有正式素材時維持像素風的最近鄰
+	if ArtLibrary.data().has("ppu"):
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	queue_redraw()
 
 
@@ -170,6 +173,9 @@ func _path_key(cell: Vector2i) -> String:
 ## 地塊：優先用 art.json 的正式素材，沒有就用程式畫的佔位圖。
 func _draw_tile(key: String, variant: int, pos: Vector2) -> void:
 	var tex := ArtLibrary.tile(key, variant)
+	if tex != null:
+		draw_texture_rect(tex, Rect2(pos, Vector2(T, T)), false)
+		return
 	if tex == null:
 		var fallback := key
 		if key == "grass":
@@ -190,14 +196,14 @@ func _draw_prop_or(group: String, key: String, cell: Vector2i, fallback: String,
 		return
 	var size: Vector2 = art.size
 	var pos: Vector2 = Vector2(cell.x * T + T / 2.0 - size.x / 2.0, (cell.y + 1) * T - size.y) + art.offset
-	draw_texture(art.texture, pos.floor())
+	draw_texture_rect(art.texture, Rect2(pos, size), false)
 
 
 ## 建築圖：底部中央對齊地點範圍的底部中央。
 func _draw_anchored(art: Dictionary, r: Rect2i) -> void:
 	var size: Vector2 = art.size
 	var pos: Vector2 = Vector2((r.position.x + r.size.x / 2.0) * T - size.x / 2.0, r.end.y * T - size.y) + art.offset
-	draw_texture(art.texture, pos.floor())
+	draw_texture_rect(art.texture, Rect2(pos, size), false)
 
 
 func _fill_tiles(r: Rect2i, key: String, variant: int = 0) -> void:

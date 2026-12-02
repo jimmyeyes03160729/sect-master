@@ -1,5 +1,0 @@
-Cubic 11（俐方體11號）v1.100 by ACh-K
-字型內嵌授權文字：
-These fonts are free software.
-Unlimited permission is granted to use, copy, and distribute them, with or without modification, either commercially or noncommercially.
-（來源：npm 套件 @fontpkg/cubic-11 1.100.1；原專案 https://github.com/ACh-K/Cubic-11）

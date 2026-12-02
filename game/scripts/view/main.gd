@@ -47,7 +47,7 @@ var _toast_time: float = 0.0
 
 func _ready() -> void:
 	TranslationServer.set_locale("zh_TW")
-	_font = load("res://assets/fonts/cubic_11.ttf")
+	_font = load("res://assets/fonts/jf-openhuninn-2.1.ttf")
 	theme = _make_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	rng.randomize()
@@ -97,9 +97,8 @@ func _spawn_sprites() -> void:
 		var s := DiscipleSprite.new()
 		s.disciple_id = d.id
 		s.robe = _robe_color(d)
-		var skins := ArtLibrary.skins()
-		if not skins.is_empty():
-			s.skin = skins[d.id % skins.size()]
+		s.skin = ArtLibrary.skin_for_job(d.job, d.id)
+		s.pose = _pose_for(d.activity)
 		var c := _map.pick_stand_cell(d.location, rng, taken)
 		taken[c] = true
 		s.cell = c
@@ -117,6 +116,8 @@ func _move_sprites() -> void:
 	for d in sim.disciples:
 		var s: DiscipleSprite = _sprites[d.id]
 		s.robe = _robe_color(d)
+		s.skin = ArtLibrary.skin_for_job(d.job, d.id)
+		s.pose = _pose_for(d.activity)
 		var sit := SIT_ACTIVITIES.has(d.activity)
 		if _last_location.get(d.id, "") == d.location:
 			s.sitting = sit
@@ -142,6 +143,15 @@ func _update_away_visibility() -> void:
 			s.visible = false
 			if _selected_id == d.id:
 				_refresh_card()
+
+
+func _pose_for(activity: String) -> String:
+	match activity:
+		"sleep", "rest":
+			return "sleep"
+		"slack", "self_cultivate":
+			return "sit"
+	return "idle"
 
 
 func _robe_color(d: Disciple) -> Color:
@@ -267,6 +277,7 @@ func _build_map() -> void:
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
+	_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_map_holder.add_child(_overlay)
 	_layout_map()
 
@@ -599,7 +610,13 @@ func _draw_overlay() -> void:
 		# 只標出沒在幹活的人，摸魚的一眼就看得到
 		if s.is_walking() or d.activity == "work":
 			continue
-		_draw_tag(head + Vector2(0, -1), _activity_text(d, true), Color(C_RED, 0.9), C_PAPER)
+		var icon: Variant = ArtLibrary.status_icon(d.activity)
+		if icon != null:
+			var isz: Vector2 = icon.size * MAP_SCALE
+			var top := _map.position + (s.position + Vector2(0, -16)) * MAP_SCALE
+			_overlay.draw_texture_rect(icon.texture, Rect2(top - Vector2(isz.x / 2.0, isz.y), isz), false)
+		else:
+			_draw_tag(head + Vector2(0, -1), _activity_text(d, true), Color(C_RED, 0.9), C_PAPER)
 
 
 func _draw_tag(center_bottom: Vector2, text: String, bg: Color, fg: Color) -> void:

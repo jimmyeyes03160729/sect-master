@@ -1,89 +1,91 @@
-# 摸魚掌門人 美術規格書 v0.1（給 Gemini 與其他生圖 AI）
+# 摸魚掌門人 美術規格書 v0.2（軟萌厚線 2D 手繪風）
 
-> 這份文件是給生圖 AI 看的。請把整份貼給 Gemini，再依「生圖清單」一次要一項。
-> 生出來的圖一律先過 `tools/pixelize.py` 修成真正的像素圖，再放進遊戲。
+> 本文件供 Gemini 與其他生圖 AI 使用。請將整份規格連同已定稿的參考圖一起提供給 AI，依清單分項生成。
+> v0.2 起正式放棄 16×16 像素風，改採高辨識度「軟萌厚線 2D 獨立遊戲手繪風」，舊的像素轉檔工具已移除。
 
 ## 1. 整體風格
 
-- **基底**：沿用 CC0 素材包 **Ninja Adventure**（pixel-boy）的畫風。東方題材、俯視角、16×16 像素、粗黑外框、飽和但柔和的配色、圓潤可愛的比例（約 2 頭身）。
-- **本作差異**：修仙宗門，不是忍者。服裝是道袍、髮髻、拂塵；建築是飛簷屋頂、紅柱、石階、牌坊。
-- **調性**：正經修仙世界＋黑色幽默。角色要能從動作看出「在摸魚」：趴著睡、蹲著釣魚、伸懶腰。
-- **不要**：寫實比例、漸層、模糊陰影、反鋸齒邊、超過調色盤的顏色、文字、浮水印、日式忍者面罩。
+- **核心畫風**：軟萌厚線 2D 獨立經營遊戲手繪／向量風（參考《進擊羔羊傳說》《Cozy Grove》質感）。
+- **線條與上色**：圓潤滑順的**深棕色粗外框**（不用生硬純黑）、乾淨的扁平賽璐珞分層上色（flat cel-shading）、柔和暖色調低飽和配色。
+- **角色比例**：軟萌 2 頭身（大頭圓臉、半睜厭世死魚眼、淡腮紅、些許呆毛），服裝為寬袖道袍、髮髻配木簪／玉簪、布鞋。
+- **建築風格**：中式修仙宗門（飛簷瓦頂、溫潤朱紅／原木柱、石階、蒲團、青銅丹爐、晾衣竿、牌坊），造型圓潤可愛但不失古風細節。
+- **調性**：正經修仙世界＋黑色幽默。從表情與動作一眼就能看出角色在「摸魚、放空、打瞌睡」。
+- **不要**：寫實比例、複雜光影漸層、3D 渲染、模糊筆觸、日式忍者面罩、日式鳥居、匾額文字、浮水印。
 
-## 2. 技術規格（最重要，請照做）
+## 2. 技術規格
 
 | 項目 | 規格 |
 | --- | --- |
-| 單格大小 | 16×16 像素（角色、地塊）；建築可以是 16 的倍數，例如 48×48、80×64 |
-| 視角 | 俯視（略帶 3/4 斜角），與 Ninja Adventure 相同 |
-| 外框 | 1 像素深色外框 |
-| 顏色 | 只用 `tools/palette.hex` 裡的顏色（約 60 色，取自 Ninja Adventure）；一張圖不超過 16 色 |
-| 背景 | 純色、和角色差很多的顏色（例如洋紅 #FF00FF），方便去背；**地塊**例外，要畫滿整格 |
-| 光源 | 左上方 |
-| 生圖尺寸 | 請 AI 畫成「每個像素是一個清楚的方塊」的放大圖，例如 16×16 放大 32 倍 = 512×512。格子要整齊、不要模糊 |
+| 輸出格式 | 高解析透明背景 PNG（生成底稿時使用乾淨純色米白 `#F5F2EB` 或純色底以便去背） |
+| 建議遊戲內尺寸 | 角色單格 128×128 或 256×256；建築依佔地比例 256px～512px；狀態與資源圖示 64×64 |
+| 視角 | **已定案：正面朝下 3/4 俯視**（對齊正方格地圖）。45° 等距斜角版保留在 `art_src/buildings/iso/` 作參考，之後不再生成 |
+| 外框 | 一致粗細的圓潤深棕色外框 |
+| 光源 | 左上方柔和自然光，搭配簡潔橢圓地面投影 |
+| 匾額與文字 | 建築匾額與告示牌一律留白不寫字；角色睡覺姿勢不畫文字（Zzz 由獨立狀態圖示呈現）；UI 框內保持全空白由引擎疊字 |
 
-### 角色表（sprite sheet）格式
+### 角色表（Sprite Sheet）格式
 
-- 4 欄 × N 列，每格 16×16。
+- **4 欄 × 6 列**（畫布比例 2:3），無格線、無邊框、無文字。
 - **欄 = 方向**：第 1 欄朝下（正面）、第 2 欄朝上（背面）、第 3 欄朝左、第 4 欄朝右。
-- **列 = 幀**：第 1~4 列是走路 4 幀；第 5 列「坐著／摸魚」；第 6 列「睡覺」（可只畫朝下那格）。
-- 跟 Ninja Adventure 的 `SpriteSheet.png` 排法一致，遊戲可以直接讀。
+- **列 = 動作幀**：第 1～4 列走路 4 幀；第 5 列「坐著摸魚」；第 6 列「躺著睡覺」。
 
-## 3. 生圖清單（依優先順序）
+## 3. 生圖清單與進度
 
-Ninja Adventure 已經有的（草地、路、水、樹、石頭、一般村民）**不用畫**。下面是它缺、本作一定要的：
+### 第一批（風格定稿）
+1. **外門弟子角色表**：灰藍色道袍、黑色髮髻木簪、布鞋（4 欄 × 6 列）。
+2. **煉丹房**：深褐瓦飛簷、紅柱、藥草束、煙囪冒煙、門口青銅煉丹爐與炭火（正面俯視）。
+3. **靈田地塊**：3 階段成長（翻土、剛發芽、發光靈草）。
+4. **宗門大殿**：雙層朱紅飛簷屋頂、紅柱、石階、燈籠、匾額留白（正面俯視）。
 
-### 第一批（試作，先做這 4 項確認風格）
-1. **外門弟子角色表**：灰藍色道袍、黑色髮髻、布鞋。4 欄 × 6 列。
-2. **煉丹房**：48×48。小屋，正中一座青銅煉丹爐、煙囪冒煙、紅柱、深褐瓦屋頂。
-3. **靈田地塊**：16×16 × 3 種（翻土、剛發芽、長成的發光靈草）。
-4. **宗門大殿**：80×48。飛簷紅柱、朱紅屋頂、匾額處留白（不要寫字）。
+### 第二批（核心角色、建築與道具）
+5. **角色表（4×6）**：內門弟子（墨綠道袍）、煉丹師（紅袍＋棕色圍裙）、掌門（白袍、長白鬚、拂塵）。
+6. **建築（正面俯視）**：靜室（藍瓦、門口蒲團與香爐）、弟子房（灰瓦、門口晾衣竿與道袍）、山門牌坊（朱紅飛簷牌坊、匾額留白）。
+7. **場景道具**：池塘邊的釣魚竿道具組（竹竿、魚簍、小木凳）、後山的大樹蔭（大樹＋樹蔭乘涼石）。
+8. **狀態小圖示（5 種）**：摸魚（魚）、睡覺（Zzz）、八卦（對話框）、偷練（小火焰）、下山（腳印）。
 
-### 第二批
-5. 內門弟子角色表（墨綠道袍）、煉丹師角色表（紅袍、圍裙）、掌門角色表（白袍、長鬚、拂塵）
-6. 靜室（32×32，藍瓦、門口蒲團）、弟子房（32×32，灰瓦、晾衣竿）、山門牌坊（48×32，朱紅）
-7. 池塘邊的釣魚竿道具（16×16）、後山的大樹蔭（32×32）
-8. 狀態小圖示 8×8：摸魚（魚）、睡覺（Zzz）、八卦（對話框）、偷練（小火焰）、下山（腳印）
+### 第三批（場景底圖與環境元件，全面取代 Ninja Adventure）
+9. **草地地塊組（4 種無縫變體）**：純草地、小草叢、野花草地、碎石落葉。
+10. **青石板路與廣場磚**：橫向路、縱向路、90° 轉角、宗門廣場整片青石磚。
+11. **宗門池塘**：獨立池塘景觀（荷葉、睡蓮、錦鯉、蘆葦、岸邊石燈籠）。
+12. **基礎樹木與山石**：山林松樹、翠竹叢、桃花樹、青苔山石與灌木。
+13. **庭院邊界元件（正面俯視）**：白牆灰瓦圍牆、轉角、木柵欄、青苔石階、石燈籠、空白告示牌。
+
+### 第四批（UI 與 HUD）
+14. **宗門 UI 介面元件包**：木框卷軸對話框、玉飾頭像框、頂部資源條底框、三色圓角按鈕（朱紅／青玉／竹木），全空白可疊字。
+15. **宗門資源 HUD 小圖示（6 種）**：靈石、靈草、丹藥、木材、宗門令牌（貢獻點）、香火靈氣。
 
 ## 4. 可直接複製給 Gemini 的提示詞
 
-**角色表範例：**
+**角色表範例（建議附上外門弟子原圖作為參考）：**
 ```
-Pixel art sprite sheet, top-down RPG, Ninja Adventure asset pack style.
-A chibi Chinese xianxia sect disciple: grey-blue Taoist robe, black hair bun, cloth shoes.
-Exactly 16x16 pixels per frame, drawn as a crisp upscaled grid (each pixel = 32x32 block), no anti-aliasing, no blur, no gradients.
-Layout: 4 columns x 6 rows. Columns = facing down, up, left, right. Rows 1-4 = walking frames, row 5 = sitting lazily, row 6 = sleeping.
-1-pixel dark outline, light from top-left, max 16 colors, flat magenta #FF00FF background. No text.
-```
-
-**建築範例：**
-```
-Pixel art building, top-down RPG, Ninja Adventure asset pack style, 3/4 view.
-A small Chinese xianxia alchemy hut: bronze pill furnace in front, chimney with smoke, red pillars, dark brown tiled roof with upturned eaves.
-Exactly 48x48 pixels, drawn as a crisp upscaled grid (each pixel = 16x16 block), no anti-aliasing, no blur.
-1-pixel dark outline, light from top-left, flat magenta #FF00FF background. No text.
+Create a clean 2D indie game character sprite sheet matching the exact art style, proportions, and line weight of the reference (smooth thick dark-brown rounded outlines, clean flat cel-shading, squishy 2-head-tall chibi, cozy muted warm palette).
+Subject: Chinese xianxia [ROLE] wearing [OUTFIT], black hair bun, cloth shoes, sleepy half-lidded slacking expression with soft cheek blush.
+Uniform 4 columns by 6 rows grid (2:3 aspect ratio) on a flat warm cream (#F5F2EB) background, no grid lines, no borders, no text.
+Columns = facing down, up (back view), left, right. Rows 1-4 = walking frames, Row 5 = sitting lazily slacking off, Row 6 = lying down sleeping peacefully (no Zzz text).
 ```
 
-## 5. 交件與轉檔
+**建築範例（建議附上已定稿建築作為視角與畫風參考）：**
+```
+Using the exact same cute 2D indie management game art style as the reference (smooth thick dark-brown rounded outlines, clean flat cel-shading, cozy warm muted palette), draw a standalone Chinese xianxia [BUILDING] in flat front-facing top-down 3/4 orthographic view.
+Features: [ROOF COLOR & DETAILS], wooden pillars, [PROPS]. Keep any wooden plaque completely blank with strictly no text.
+Isolated on a clean flat warm cream (#F5F2EB) background with a soft ground shadow. No characters, no text, no watermark.
+```
 
-1. Gemini 的原圖存到 `art_src/`（之後可以重新轉檔）。
-2. 轉檔：
-   ```
-   python tools/pixelize.py art_src/disciple_grey.png -o game/assets/art/chars/disciple_grey.png --kind sheet --cols 4 --rows 6 --preview
-   python tools/pixelize.py art_src/alchemy.png -o game/assets/art/buildings/alchemy.png --kind sprite --preview
-   python tools/pixelize.py art_src/field_1.png -o game/assets/art/tiles/field_1.png --kind tile
-   ```
-3. 看 `_preview.png` 檢查，沒問題就在 `game/data/art.json` 登記（格式見檔案內範例），遊戲就會改用新圖。
-4. 不滿意就請 Gemini 重畫，不要手動在遊戲裡調色。
+## 5. 交件與匯入流程
 
-## 6. 目前已套用的 Ninja Adventure 素材
+1. AI 生成原圖統一存到 `art_src/` 保留底稿（米白 `#F5F2EB` 底即可，不用自己去背）。
+2. 執行 `python tools/process_art.py`：自動去背、把地面影子轉成半透明、切圖、縮放，輸出到 `game/assets/art/hand/`，並產生總覽圖 `build/art_preview.png`（草綠底，方便檢查去背）。
+   - 新素材要先在 `tools/process_art.py` 最上面的清單登記（檔名、輸出寬度）。
+   - 尺寸單位：遊戲座標 1 單位 = 4 像素，地圖一格 = 16 單位（64 像素）。角色一格 24 單位、身高約 22 單位。
+3. 在 `game/data/art.json` 登記，遊戲就會改用新圖；沒登記的部分會退回程式畫的佔位圖。
 
-- 完整素材包放在 Mac mini：`/Users/jimmy/Projects/_assets/NinjaAdventure/`（不進 git，89MB）。
-- 用到的部分由 `tools/import_ninja_adventure.py <素材包資料夾>` 複製到 `game/assets/art/ninja_adventure/`，並組出池塘、靈田、廣場。
-- 對應關係在 `game/data/art.json`：大殿＝紅瓦廟、靜室＝石屋、煉丹房＝窯爐、弟子房＝土屋、山門＝鳥居（之後由 Gemini 換成修仙風牌坊）；弟子外觀 9 種，`Master`（白鬍子老者）保留給掌門。
+### 生圖時要注意（第一批踩到的坑）
+- **地塊請畫成「可無縫拼接」的正方形，不要畫成有圓角外框的卡片**。目前的草地、石板路、靈田是從卡片中間裁出來用的，石板路轉角與 T 字路口還缺。
+- **角色表 4 欄 × 6 列要等寬等高排好**，每格之間留足空白，不然切格時會切到隔壁。
+- 同一張角色表的走路 4 幀，腳的位置要有明顯差異，不然走起來像在滑。
 
-## 7. 授權
+## 6. 授權備忘
 
-- Ninja Adventure：CC0，可商用、免署名（仍會在製作名單致謝 pixel-boy）。
-- Gemini 生成的圖：使用前確認 Google 當時的服務條款允許商業使用。
-- 字型 俐方體11號：免費可商用。
+- Gemini 生成的圖：商用前確認 Google 當時的服務條款允許商業使用。
+- Ninja Adventure 過渡素材已全部移除，遊戲內只用本專案的手繪素材。
+- 字型：已改用「jf open 粉圓 2.1」（SIL OFL 1.1，可商用，授權見 `game/assets/fonts/`）。

@@ -2,18 +2,334 @@
   "_說明": "宗門地圖，單位是 16×16 像素的格子。rect=[x,y,寬,高]；stand=弟子站的位置範圍；solid=弟子不能穿過。",
   "width": 11,
   "height": 13,
-  "trees": [[0,0],[1,0],[2,0],[8,0],[9,0],[10,0],[0,1],[10,1],[0,2],[0,3],[10,3],[0,6],[10,6],[0,7],[10,7],[0,10],[10,10],[0,11],[10,11],[0,12],[1,12],[2,12],[8,12],[9,12],[10,12],[1,1],[2,1]],
-  "paths": [[5,3],[5,4],[5,8],[5,9],[5,10],[5,11],[5,12],[4,3],[6,3],[3,4],[4,4],[6,4],[7,4]],
+  "trees": [
+    [
+      0,
+      0
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      9,
+      0
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      10,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      10,
+      3
+    ],
+    [
+      0,
+      6
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      0,
+      7
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      0,
+      10
+    ],
+    [
+      10,
+      10
+    ],
+    [
+      0,
+      11
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      0,
+      12
+    ],
+    [
+      1,
+      12
+    ],
+    [
+      2,
+      12
+    ],
+    [
+      8,
+      12
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      10,
+      12
+    ]
+  ],
+  "paths": [
+    [
+      5,
+      3
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      5,
+      8
+    ],
+    [
+      5,
+      9
+    ],
+    [
+      5,
+      10
+    ],
+    [
+      5,
+      11
+    ],
+    [
+      5,
+      12
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      7,
+      4
+    ]
+  ],
   "locations": {
-    "hall":       { "name_key": "LOC_HALL",       "kind": "building", "rect": [3,0,5,3], "stand": [4,3,3,1], "roof": "#8e2f2f", "wall": "#d8c7a0", "solid": true },
-    "meditation": { "name_key": "LOC_MEDITATION", "kind": "building", "rect": [8,1,2,2], "stand": [8,3,2,1], "roof": "#3d5a98", "wall": "#d8d0c0", "solid": true },
-    "alchemy":    { "name_key": "LOC_ALCHEMY",    "kind": "building", "rect": [1,4,2,2], "stand": [1,6,2,1], "roof": "#6b3b2a", "wall": "#c9b48e", "solid": true },
-    "dorm":       { "name_key": "LOC_DORM",       "kind": "building", "rect": [8,4,2,2], "stand": [8,6,2,1], "roof": "#55606e", "wall": "#cfc6b4", "solid": true },
-    "plaza":      { "name_key": "LOC_PLAZA",      "kind": "plaza",    "rect": [4,5,3,3], "stand": [4,5,3,3], "solid": false },
-    "field":      { "name_key": "LOC_FIELD",      "kind": "field",    "rect": [1,8,3,2], "stand": [1,8,3,2], "solid": false },
-    "pond":       { "name_key": "LOC_POND",       "kind": "water",    "rect": [7,8,3,2], "stand": [7,10,3,1], "solid": true },
-    "backhill":   { "name_key": "LOC_BACKHILL",   "kind": "grove",    "rect": [1,1,2,2], "stand": [1,2,2,1], "solid": false },
-    "gate":       { "name_key": "LOC_GATE",       "kind": "gate",     "rect": [4,12,3,1], "stand": [4,11,3,1], "roof": "#8e2f2f", "wall": "#b03a2e", "solid": false },
-    "away":       { "name_key": "LOC_AWAY",       "kind": "offmap",   "rect": [5,12,1,1], "stand": [5,12,1,1], "solid": false }
+    "hall": {
+      "name_key": "LOC_HALL",
+      "kind": "building",
+      "rect": [
+        3,
+        0,
+        5,
+        3
+      ],
+      "stand": [
+        4,
+        3,
+        3,
+        1
+      ],
+      "roof": "#8e2f2f",
+      "wall": "#d8c7a0",
+      "solid": true
+    },
+    "meditation": {
+      "name_key": "LOC_MEDITATION",
+      "kind": "building",
+      "rect": [
+        8,
+        1,
+        2,
+        2
+      ],
+      "stand": [
+        8,
+        3,
+        2,
+        1
+      ],
+      "roof": "#3d5a98",
+      "wall": "#d8d0c0",
+      "solid": true
+    },
+    "alchemy": {
+      "name_key": "LOC_ALCHEMY",
+      "kind": "building",
+      "rect": [
+        1,
+        4,
+        2,
+        2
+      ],
+      "stand": [
+        1,
+        6,
+        2,
+        1
+      ],
+      "roof": "#6b3b2a",
+      "wall": "#c9b48e",
+      "solid": true
+    },
+    "dorm": {
+      "name_key": "LOC_DORM",
+      "kind": "building",
+      "rect": [
+        8,
+        4,
+        2,
+        2
+      ],
+      "stand": [
+        8,
+        6,
+        2,
+        1
+      ],
+      "roof": "#55606e",
+      "wall": "#cfc6b4",
+      "solid": true
+    },
+    "plaza": {
+      "name_key": "LOC_PLAZA",
+      "kind": "plaza",
+      "rect": [
+        4,
+        5,
+        3,
+        3
+      ],
+      "stand": [
+        4,
+        5,
+        3,
+        3
+      ],
+      "solid": false
+    },
+    "field": {
+      "name_key": "LOC_FIELD",
+      "kind": "field",
+      "rect": [
+        1,
+        8,
+        3,
+        2
+      ],
+      "stand": [
+        1,
+        8,
+        3,
+        2
+      ],
+      "solid": false
+    },
+    "pond": {
+      "name_key": "LOC_POND",
+      "kind": "water",
+      "rect": [
+        7,
+        8,
+        3,
+        2
+      ],
+      "stand": [
+        7,
+        10,
+        3,
+        1
+      ],
+      "solid": true
+    },
+    "backhill": {
+      "name_key": "LOC_BACKHILL",
+      "kind": "grove",
+      "rect": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "stand": [
+        1,
+        2,
+        2,
+        1
+      ],
+      "solid": false
+    },
+    "gate": {
+      "name_key": "LOC_GATE",
+      "kind": "gate",
+      "rect": [
+        4,
+        12,
+        3,
+        1
+      ],
+      "stand": [
+        4,
+        11,
+        3,
+        1
+      ],
+      "roof": "#8e2f2f",
+      "wall": "#b03a2e",
+      "solid": false
+    },
+    "away": {
+      "name_key": "LOC_AWAY",
+      "kind": "offmap",
+      "rect": [
+        5,
+        12,
+        1,
+        1
+      ],
+      "stand": [
+        5,
+        12,
+        1,
+        1
+      ],
+      "solid": false
+    }
   }
 }
