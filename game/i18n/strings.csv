@@ -360,7 +360,7 @@ UI_MASTER_CULT,修為 {c}／{need},修为 {c}／{need},
 UI_MASTER_BREAK,閉關突破（成功率 {p}%）,闭关突破（成功率 {p}%）,
 UI_MASTER_BREAK_BLESS,請祖師保佑再突破（{f} 信仰，成功率 {p}%）,请祖师保佑再突破（{f} 信仰，成功率 {p}%）,
 UI_MASTER_INFUSE,香火灌頂：{f} 信仰換 {n} 修為,香火灌顶：{f} 信仰换 {n} 修为,
-UI_MASTER_LEVEL,用 {f} 信仰升到第 {n} 層,用 {f} 信仰升到第 {n} 层,
+UI_MASTER_LEVEL,升第 {n} 層・{f} 信仰,升第 {n} 层・{f} 信仰,
 UI_MASTER_PRACTICE,改練這本,改练这本,
 UI_MASTER_TECHS,掌門的功法,掌门的功法,
 UI_LIBRARY,藏經閣,藏经阁,Library

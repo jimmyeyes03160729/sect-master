@@ -1510,40 +1510,48 @@ func _refresh_master_card() -> void:
 
 	_card_box.add_child(_label(tr("UI_MASTER_TECHS"), C_INK, 15))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(300, mini(sim.library.size(), 4) * 62)
+	scroll.custom_minimum_size = Vector2(300, mini(sim.library.size(), 3) * 78)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 4)
 	scroll.add_child(list)
 	for id in sim.library:
+		# 第一行：書本圖示＋功法名稱與層數；第二行：按鈕（不跟名字擠同一行）
+		var item := VBoxContainer.new()
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		item.add_theme_constant_override("separation", 2)
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
 		var bk := _book_tex(id)
 		if bk != null:
-			row.add_child(_icon_tex(bk, 24))
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 0)
+			row.add_child(_icon_tex(bk, 22))
 		var lv := m.tech_level(id)
-		var name_l := _label(_tech_item_text(id) + ("　%d層" % lv if lv > 0 else ""), _grade_color(id).darkened(0.35), 14)
-		col.add_child(name_l)
+		row.add_child(_label(_tech_item_text(id) + ("　%d 層" % lv if lv > 0 else ""), _grade_color(id).darkened(0.35), 14))
+		item.add_child(row)
 		if m.technique == id:
-			col.add_child(_label(_tech_text(m), Color("#5b4fa0"), 12))
-		row.add_child(col)
+			item.add_child(_label(_tech_text(m), Color("#5b4fa0"), 12))
+		var btns := HBoxContainer.new()
+		btns.add_theme_constant_override("separation", 6)
 		if m.technique != id:
 			var pb := _card_button(tr("UI_MASTER_PRACTICE"), "btn_yellow", func() -> void:
 				_run_command(func() -> void: sim.set_technique(sim.master, id)))
-			pb.custom_minimum_size = Vector2(64, 30)
-			pb.add_theme_font_size_override("font_size", 12)
-			row.add_child(pb)
+			pb.autowrap_mode = TextServer.AUTOWRAP_OFF
+			pb.custom_minimum_size = Vector2(92, 30)
+			pb.add_theme_font_size_override("font_size", 13)
+			btns.add_child(pb)
 		if lv < int(sim.data.techniques.max_level):
 			var cost := sim.master_level_cost(id)
 			var lb := _card_button(t("UI_MASTER_LEVEL", {"f": int(cost), "n": lv + 1}), "btn_red", func() -> void:
 				_run_command(func() -> void: sim.master_level_technique(id)), sim.faith < cost)
-			lb.custom_minimum_size = Vector2(96, 30)
-			lb.add_theme_font_size_override("font_size", 11)
-			row.add_child(lb)
-		list.add_child(row)
+			lb.autowrap_mode = TextServer.AUTOWRAP_OFF
+			lb.custom_minimum_size = Vector2(150, 30)
+			lb.add_theme_font_size_override("font_size", 13)
+			btns.add_child(lb)
+		if btns.get_child_count() > 0:
+			item.add_child(btns)
+		list.add_child(item)
+		list.add_child(HSeparator.new())
 	_card_box.add_child(scroll)
 	_card.size = Vector2.ZERO
 	_card.reset_size()
