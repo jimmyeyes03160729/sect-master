@@ -271,6 +271,27 @@ def do_paths(out_list):
             save(base.rotate(-90 * k), f"tiles/path_{d}.png", out_list)
 
 
+def grid_cuts(solid: np.ndarray, n: int, axis: int) -> list:
+    """把整張表切成 n 等份，但每條切線吸附到附近最空的地方，避免切到角色（Gemini 的格子常常不等高）。"""
+    prof = solid.sum(axis=axis).astype(float)
+    nz = np.nonzero(prof > prof.max() * 0.01)[0]
+    lo, hi = int(nz[0]), int(nz[-1]) + 1
+    cuts = [0]
+    start = lo
+    for k in range(1, n):
+        step = (hi - start) / (n - k + 1)
+        win = int(step * 0.3)
+        e = int(start + step)
+        a, b = max(cuts[-1] + 1, e - win), min(len(prof) - 1, e + win)
+        seg = prof[a:b]
+        m = seg.min()
+        idx = np.nonzero(seg <= m + max(1.0, m * 0.05))[0]
+        cuts.append(a + int(idx[np.argmin(abs(idx + a - e))]))
+        start = cuts[-1]
+    cuts.append(len(prof))
+    return cuts
+
+
 def do_chars(out_list):
     cols, rows = 4, 6
     cell = CHAR_CELL * PPU
@@ -278,9 +299,11 @@ def do_chars(out_list):
         rgba = remove_bg(load(SRC / src))
         H, W = rgba.shape[:2]
         frames = []
+        ys = grid_cuts(rgba[..., 3] >= 120, rows, axis=1)
+        xs = grid_cuts(rgba[..., 3] >= 120, cols, axis=0)
         for r in range(rows):
             for c in range(cols):
-                part = rgba[round(r * H / rows):round((r + 1) * H / rows), round(c * W / cols):round((c + 1) * W / cols)]
+                part = rgba[ys[r]:ys[r + 1], xs[c]:xs[c + 1]]
                 frames.append(trim(keep_main(part), alpha_min=120))
         stand_h = max(f.height for f in frames[:16])
         scale = CHAR_HEIGHT * PPU / stand_h
