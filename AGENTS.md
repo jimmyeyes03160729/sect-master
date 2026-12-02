@@ -14,7 +14,8 @@
 - 第 1 階段範圍：宗門地圖與建築、5 名弟子 AI 走動、即時時間與月結算、指派與偷懶
 - 過關條件：弟子自己行動，而且看起來好笑
 - 已完成：宗門地圖（佔位像素圖）、5 名弟子效用 AI（幹活／摸魚／睡覺／偷練／八卦／下山）、尋路走動、月結與納貢、指派職司、「盯著他」、日誌、時間暫停與 1/2/4 倍速
-- 還沒做：手機實機測試、Web 匯出進度頁、存檔、正式美術素材
+- 網頁試玩版：https://jimmyeyes03160729.github.io/sect-master-web/ （公開 repo `sect-master-web` 只放匯出結果）
+- 還沒做：手機實機回饋、存檔、正式美術素材
 
 ## 怎麼跑
 
@@ -22,6 +23,7 @@
 - 無畫面模擬測試（改了平衡數值一定要跑）：
   `godot --headless --path game --script res://tests/sim_smoke.gd`，最後要印出 PASS。
   第一次跑之前先 `godot --headless --path game --import` 匯入資源。
+- 更新網頁試玩版：`tools/publish_web.sh <godot 執行檔>`（會先跑模擬測試，再匯出 Web〔無執行緒版，GitHub Pages 可直接跑〕並推到 `sect-master-web`）。
 - 截圖檢查（需要顯示環境，Linux 可用 xvfb-run）：
   `godot --path game --rendering-driver opengl3 --resolution 360x640 --script res://tests/screenshot.gd -- <輸出資料夾>`
 
@@ -65,9 +67,12 @@ sect-master/
    ├─ scripts/sim|view|core/            模擬層／表現層／共用
    ├─ scenes/                           場景
    └─ tests/                            無畫面測試與截圖腳本
+tools/publish_web.sh                    匯出並發佈網頁試玩版
+build/                                  匯出暫存（不進 git）
 ```
 
 ## 變更紀錄
 
 - 2026-12-02 Claude：建立資料夾，放入企劃書 v0.1 與本說明。
 - 2026-12-02 Claude：第 1 階段核心原型第一版（Godot 4.3）。資料檔改放在 `game/data/`（Godot 只能讀專案資料夾內的檔案）。原型的 1 倍速暫定 1 天 = 3 秒（`main.gd` 的 `DAY_SECONDS`），讓弟子走得到目的地；企劃書原本建議 1 天 ≈ 1 秒，實測後再定。
+- 2026-12-02 Claude：加入 Web 匯出設定（`game/export_presets.cfg`）與 `tools/publish_web.sh`，網頁試玩版放在公開 repo `sect-master-web` 的 GitHub Pages。
