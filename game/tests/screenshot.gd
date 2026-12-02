@@ -29,8 +29,10 @@ func _process(_delta: float) -> bool:
 	if _frames == 380:
 		_save("03_log.png")
 		_main._set_tab(0)
+	if _frames == 395:
+		_save("05_list.png")
 		_main._select(0)
-	if _frames == 400:
+	if _frames == 410:
 		_save("04_card.png")
 		return true
 	return false

@@ -30,7 +30,7 @@
 ## 程式架構
 
 - `game/scripts/sim/`：模擬層（`SectSim`、`Disciple`），不碰任何畫面節點，只回傳事件與翻譯 key。
-- `game/scripts/view/`：表現層（`main.gd` 主畫面、`SectMap` 地圖與尋路、`DiscipleSprite` 小人、`PixelArt` 佔位像素圖）。
+- `game/scripts/view/`：表現層（`main.gd` 主畫面、`SectMap` 地圖與尋路、`DiscipleSprite` 小人、`NineStyle` 手繪 UI 九宮格樣式、`ArtLibrary` 素材索引、`PixelArt` 佔位像素圖）。
 - `game/scripts/core/game_data.gd`：讀 `game/data/*.json`。
 - 平衡數值全部在 `game/data/`：`activities.json`（弟子 AI 打分）、`traits.json`（個性）、`jobs.json`（職司產出）、`economy.json`（價格、月俸、納貢、AI 參數）、`events.json`（日誌文案與下山結果）、`map.json`（宗門地圖）。
 - 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key，不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
@@ -83,3 +83,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-02 Claude：加入美術素材系統（`data/art.json` + `ArtLibrary`，可逐張替換）、`tools/pixelize.py`、`docs/ART_SPEC.md`。美術方向：以 CC0 素材包 Ninja Adventure 為基底，修仙特有素材由 Gemini 生成。
 - 2026-12-02 Claude：套用 Ninja Adventure 素材（地面、小路自動拼接、樹、建築、9 種弟子外觀）；調色盤改由素材包統計產生。
 - 2026-12-02 Claude：美術改為使用者定案的軟萌厚線手繪風（正面 3/4 俯視）：新增 `tools/process_art.py`，套用 Gemini 第一批素材（建築、樹、池塘、靈田、地塊、4 套角色、狀態圖示）；角色會坐下摸魚、躺下睡覺，頭上改用狀態圖示；字型改 jf open 粉圓；移除 Ninja Adventure 與像素工具。資源圖示「宗門令牌」改為貢獻點（沒有名聲系統）。
+- 2026-12-02 Claude：介面大改：地圖鋪滿全畫面；上方浮動資源條（靈石圖示、日期與正魔、單鍵切換速度）；下方大按鈕（弟子／日誌）＋最新一句日誌；面板從下方拉出；角色卡改為置中卷軸、玉框頭像、彩色數值條。UI 外框使用 Gemini UI 套件（`NineStyle` 九宮格縮放）。

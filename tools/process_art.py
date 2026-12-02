@@ -8,7 +8,7 @@
   4. 角色表：4×6 均分、每格對齊腳底、統一縮放；朝右那欄若畫錯可在遊戲裡用朝左鏡像
 
 用法：python tools/process_art.py          # 處理全部
-      python tools/process_art.py --only chars   # 只處理某一組（buildings/props/tiles/icons/chars）
+      python tools/process_art.py --only chars   # 只處理某一組（buildings/props/tiles/chars/ui）
 輸出：game/assets/art/hand/   以及 build/art_preview.png（總覽，給人檢查）
 """
 import argparse
@@ -244,6 +244,22 @@ def do_chars(out_list):
         save(sheet, f"chars/{name}.png", out_list)
 
 
+def do_ui(out_list):
+    """UI 套件：卷軸框、玉飾頭像框、資源條、三色按鈕。保留較高解析度，遊戲裡用九宮格縮放。"""
+    rgba = remove_bg(load(SRC / "ui/ui_kit.webp"))
+    parts = split_objects(rgba, 6)
+    frames, buttons = parts[:3], parts[3:]
+    names = ["panel_scroll", "frame_jade", "bar_pill"]
+    for name, img in zip(names, frames):
+        save(img.resize((img.width // 2, img.height // 2), Image.LANCZOS), f"ui/{name}.png", out_list)
+    for img in buttons:
+        a = np.array(img).astype(int)
+        m = a[..., 3] > 200
+        r, g, b = (a[..., i][m].mean() for i in range(3))
+        name = "btn_green" if g > r else ("btn_red" if g < r * 0.6 else "btn_yellow")
+        save(img.resize((img.width // 2, img.height // 2), Image.LANCZOS), f"ui/{name}.png", out_list)
+
+
 def save(img: Image.Image, rel: str, out_list):
     p = OUT / rel
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -273,10 +289,10 @@ def preview(items):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", choices=["buildings", "props", "tiles", "chars"])
+    ap.add_argument("--only", choices=["buildings", "props", "tiles", "chars", "ui"])
     a = ap.parse_args()
     items = []
-    steps = {"buildings": do_buildings, "props": do_props, "tiles": do_tiles, "chars": do_chars}
+    steps = {"buildings": do_buildings, "props": do_props, "tiles": do_tiles, "chars": do_chars, "ui": do_ui}
     for key, fn in steps.items():
         if a.only in (None, key):
             print(f"▶ {key}")
