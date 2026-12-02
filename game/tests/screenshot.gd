@@ -89,6 +89,15 @@ func _process(_delta: float) -> bool:
 	if _frames == 387:
 		_save("17_mission_pick.png")
 		_main._close_event_card()
+	if _frames == 388:
+		_main._set_tab(-1)
+		_main.sim.faith = 48.0
+		_main.sim.library.append("qingmu")
+		_main.sim.library.append("lieyan")
+		_main._open_master()
+	if _frames == 389:
+		_save("18_master.png")
+		_main._select(-1)
 	if _frames == 390:
 		_main._set_tab(2)
 	if _frames == 393:
@@ -97,6 +106,15 @@ func _process(_delta: float) -> bool:
 	if _frames == 395:
 		_save("05_list.png")
 		_main._select(0)
+	if _frames == 405:
+		_main._select(-1)
+		_main.sim.levels["library"] = 2
+		_main.sim.levels["temple"] = 1
+		_main._refresh_all()
+		_main._select_building("temple")
+	if _frames == 407:
+		_save("19_temple.png")
+		_main._select(1)
 	if _frames == 410:
 		_save("04_card.png")
 		_main._on_appoint(0)
@@ -112,6 +130,9 @@ func _process(_delta: float) -> bool:
 		_save("07_caught_a.png")
 	if _frames == 470:
 		_save("07_caught_b.png")
+		_main._zoom_at(Vector2(180, 320), 0.1)
+	if _frames == 474:
+		_save("20_zoomed_out.png")
 		return true
 	return false
 

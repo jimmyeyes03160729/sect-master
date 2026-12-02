@@ -17,7 +17,8 @@ var shake: float = 0.0
 var display_name: String = ""  ## 腳下顯示的名字
 var show_name: bool = true
 var highlight: bool = false    ## 被選中時名牌換色
-static var name_font: Font         ## 被抓到時發抖剩下的秒數（用真實時間，不受倍速影響）
+static var name_font: Font
+static var text_scale: float = 0.5   ## 名牌字的縮放＝1／地圖縮放，字才會清楚         ## 被抓到時發抖剩下的秒數（用真實時間，不受倍速影響）
 var _anim: float = 0.0
 var _flip: bool = false
 
@@ -73,7 +74,7 @@ func _draw_name() -> void:
 	var jitter := sin(shake * 70.0) * 1.3 if shake > 0.0 else 0.0
 	# 相鄰格子的名牌錯開高度，並排站時才不會疊在一起
 	var stagger := 6.0 if int(floor(position.x / 16.0)) % 2 == 1 else 0.0
-	draw_set_transform(Vector2(jitter, 9.0 + stagger), 0.0, Vector2(0.5, 0.5))
+	draw_set_transform(Vector2(jitter, 9.0 + stagger), 0.0, Vector2(text_scale, text_scale) * 1.0)
 	var box := Rect2(Vector2(-w / 2.0 - 3.0, 0.0), Vector2(w + 6.0, fs + 4.0))
 	var bg := Color(0.24, 0.49, 0.42, 0.85) if highlight else Color(0.16, 0.11, 0.07, 0.5)
 	draw_style_box(_pill(bg), box)

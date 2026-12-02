@@ -439,7 +439,8 @@
           "text": "EV_DEMONIC_BOOK_O3",
           "result": "EV_DEMONIC_BOOK_R3",
           "effects": {
-            "align_all": -2
+            "align_all": -2,
+            "technique": "xuesha"
           }
         }
       ],
@@ -855,7 +856,9 @@
           "result": "EV_BEGGAR_MASTER_R1",
           "effects": {
             "cult": 40,
-            "align_all": 2
+            "align_all": 2,
+            "technique": "random:2",
+            "fortune": 5
           },
           "cost": 3,
           "chance": 0.3,
@@ -1241,6 +1244,121 @@
       "cooldown": 60,
       "need": {
         "grudge_min": 1
+      }
+    },
+    "cave_discovery": {
+      "weight": 5,
+      "title": "EV_CAVE_DISCOVERY_T",
+      "body": "EV_CAVE_DISCOVERY_B",
+      "options": [
+        {
+          "text": "EV_CAVE_DISCOVERY_O1",
+          "result": "EV_CAVE_DISCOVERY_R1",
+          "effects": {
+            "technique": "random:3",
+            "fortune": 3,
+            "mood": 6
+          }
+        },
+        {
+          "text": "EV_CAVE_DISCOVERY_O2",
+          "result": "EV_CAVE_DISCOVERY_R2",
+          "effects": {
+            "cult": 35,
+            "rest": 3
+          }
+        },
+        {
+          "text": "EV_CAVE_DISCOVERY_O3",
+          "result": "EV_CAVE_DISCOVERY_R3",
+          "effects": {
+            "faith": 25,
+            "align_all": 1
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "min_day": 40
+      }
+    },
+    "scholar_trade": {
+      "weight": 6,
+      "title": "EV_SCHOLAR_TRADE_T",
+      "body": "EV_SCHOLAR_TRADE_B",
+      "options": [
+        {
+          "text": "EV_SCHOLAR_TRADE_O1",
+          "result": "EV_SCHOLAR_TRADE_R1",
+          "effects": {
+            "technique": "random:2"
+          },
+          "cost": 10
+        },
+        {
+          "text": "EV_SCHOLAR_TRADE_O2",
+          "result": "EV_SCHOLAR_TRADE_R2",
+          "effects": {
+            "fortune": 4,
+            "align_all": 1
+          },
+          "cost": 5
+        }
+      ],
+      "cooldown": 180,
+      "need": {
+        "min_day": 25
+      }
+    },
+    "koi_omen": {
+      "weight": 5,
+      "title": "EV_KOI_OMEN_T",
+      "body": "EV_KOI_OMEN_B",
+      "options": [
+        {
+          "text": "EV_KOI_OMEN_O1",
+          "result": "EV_KOI_OMEN_R1",
+          "effects": {
+            "fortune": 12,
+            "mood_all": 4
+          },
+          "cost": 8
+        },
+        {
+          "text": "EV_KOI_OMEN_O2",
+          "result": "EV_KOI_OMEN_R2",
+          "effects": {
+            "fortune": 8
+          }
+        }
+      ],
+      "cooldown": 200
+    },
+    "heavenly_dog": {
+      "weight": 4,
+      "title": "EV_HEAVENLY_DOG_T",
+      "body": "EV_HEAVENLY_DOG_B",
+      "options": [
+        {
+          "text": "EV_HEAVENLY_DOG_O1",
+          "result": "EV_HEAVENLY_DOG_R1",
+          "effects": {
+            "loyalty_all": 4,
+            "fortune": -2
+          }
+        },
+        {
+          "text": "EV_HEAVENLY_DOG_O2",
+          "result": "EV_HEAVENLY_DOG_R2",
+          "effects": {
+            "fortune": -8,
+            "mood_all": -2
+          }
+        }
+      ],
+      "cooldown": 300,
+      "need": {
+        "min_day": 60
       }
     }
   }

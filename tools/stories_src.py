@@ -13,7 +13,8 @@
            chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
            以及失敗時的 fail_result / fail_effects
   candidate：這張卡附一位候選人（fair / walkin / orphan / bought，見 economy.json 的 recruit.profiles），文字用 {cand}
-效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減），
+效果 key：stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
+          fortune（氣運）、faith（信仰）、technique（功法 id，或 "random:最高品階"），
           以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
           後面加 _other 是配角、加 _all 是全宗。
 文字參數：{name} 主角、{other} 配角、{elder} 執法長老、{overlord} 上級宗門、{loc} 工地。
@@ -124,7 +125,7 @@ ev("timid_ghost", "抱著棉被的弟子", "{name}聽說宗門鬧鬼，半夜抱
 ev("demonic_book", "枕頭下的魔功", "{name}的枕頭底下搜出一本《血煞大法》，書頁折了好幾個角，顯然看得很認真。", [
     opt("沒收燒掉", "書燒了。{name}很失落，但看起來正常了一點。", effects={"align": 6, "mood": -6}),
     opt("讓他繼續練，但不准說出去", "{name}進步神速，就是眼睛有點紅。", effects={"cult": 30, "align": -15, "loyalty": 5}),
-    opt("掌門沒收，自己研究", "掌門看了一整晚，隔天黑眼圈很重，什麼都沒說。", effects={"align_all": -2}),
+    opt("掌門沒收，收進藏經閣", "掌門看了一整晚，隔天黑眼圈很重，默默把書放進藏經閣最裡面。", effects={"align_all": -2, "technique": "xuesha"}),
 ], target={"max_align": 10}, weight=7, cooldown=300)
 
 ev("righteous_banner", "仁義之師", "{name}在山下打跑了一群山賊，鎮民送來一面「仁義之師」的錦旗。", [
@@ -202,7 +203,7 @@ ev("challenger", "踢館", "一個背著大刀的人站在山門口大喊：「�
 
 ev("beggar_master", "山門口的老乞丐", "一個髒兮兮的老乞丐倒在山門口，有氣無力地說：「給碗飯吧……」", [
     opt("給他飯吃", "老乞丐吃完，在{name}額頭點了一下就走了。{name}當晚修為暴漲。", cost=3, chance=0.3,
-        effects={"cult": 40, "align_all": 2},
+        effects={"cult": 40, "align_all": 2, "technique": "random:2", "fortune": 5},
         fail_result="老乞丐吃了三碗飯就走了，還順走一雙筷子。", fail_effects={"align_all": 2}),
     opt("趕走", "老乞丐慢慢走下山，背影莫名讓人心虛。", effects={"align_all": -2}),
 ])
@@ -282,6 +283,29 @@ ev("constable", "捕快查案", "山下官府派了個捕快上山，說最近�
         fail_result="捕快酒量太好，反而把{name}灌醉，問出了一堆不該說的。", fail_effects={"align_all": -2, "stones": -15}),
     opt("全宗裝傻", "大家異口同聲：「什麼劫案？我們在修仙。」捕快臉都綠了。", effects={"align_all": -1}),
 ], need={"grudge_min": 1}, weight=10, cooldown=60)
+
+
+# ───────────── 功法與氣運 ─────────────
+ev("cave_discovery", "洞府奇遇", "{name}採藥時掉進一個山洞，洞裡有一具坐化的前輩遺骸，旁邊放著一個玉匣。", [
+    opt("恭恭敬敬拜三拜，帶回玉匣", "玉匣裡是一本功法秘笈！{name}回來的路上一直傻笑。", effects={"technique": "random:3", "fortune": 3, "mood": 6}),
+    opt("就地打坐，感悟前輩遺留的道韻", "{name}坐了三天三夜，出來時整個人都不一樣了。", effects={"cult": 35, "rest": 3}),
+    opt("連遺骸一起搬回來供奉", "祖師堂多了一位不知名的前輩。弟子們上香時都多拜一下，據說很靈。", effects={"faith": 25, "align_all": 1}),
+], weight=5, cooldown=240, need={"min_day": 40})
+
+ev("scholar_trade", "落魄書生換書", "一個落魄書生背著一箱舊書上山，想用一本祖傳的功法換一頓飽飯和一間客房。", [
+    opt("請他住下，換書", "書生吃飽睡好，留下書就走了。書上還夾著一張寫了一半的情書。", cost=10, effects={"technique": "random:2"}),
+    opt("請他吃飯就好，書不用了", "書生感動得說要替宗門寫一篇傳記。三天後他就把宗門寫成了話本，在山下大賣。", cost=5, effects={"fortune": 4, "align_all": 1}),
+], weight=6, cooldown=180, need={"min_day": 25})
+
+ev("koi_omen", "錦鯉躍龍門", "池塘裡的錦鯉一條接一條跳出水面，在空中劃出一道彩虹。山下的人都說這是吉兆。", [
+    opt("舉宗慶祝", "大家在池塘邊開了個小宴會，魚也分到了麵包屑。", cost=8, effects={"fortune": 12, "mood_all": 4}),
+    opt("趁機宣傳收徒", "山下傳開了「仙門出祥瑞」，最近上門拜師的人變多了。", effects={"fortune": 8}),
+], weight=5, cooldown=200)
+
+ev("heavenly_dog", "天狗食日", "大白天突然一片漆黑，山下的人敲鑼打鼓，弟子們躲在議事大廳不敢出來。", [
+    opt("掌門登高作法", "掌門站在屋頂上比了幾個手勢，太陽就回來了。弟子們看掌門的眼神都變了。", effects={"loyalty_all": 4, "fortune": -2}),
+    opt("帶大家一起躲著", "天亮之後，大家都有點不好意思。氣運好像也被吃掉了一點。", effects={"fortune": -8, "mood_all": -2}),
+], weight=4, cooldown=300, need={"min_day": 60})
 
 
 # ───────────────────────── 產生檔案 ─────────────────────────

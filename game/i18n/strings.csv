@@ -199,6 +199,175 @@ UI_CAND_LINE,{traits}｜靈根 {root}（{grade}）・悟性 {comp}・{align},{tr
 GRADE_HIGH,上等,上等,High
 GRADE_MID,中等,中等,Mid
 GRADE_LOW,下等,下等,Low
+JOB_MERCHANT,行商,行商,Merchant
+TOWN_SMALL,山下小鎮,山下小镇,Foothill Town
+TOWN_CITY,青石城,青石城,Bluestone City
+UI_TAB_BUSINESS,經營,经营,Business
+UI_WAREHOUSE,倉庫,仓库,Warehouse
+UI_STOCK_LINE,{p}　{n},{p}　{n},{p} {n}
+UI_PRICE_HEAD,每單位價格：收貨商人／{t1}／{t2},每单位价格：收货商人／{t1}／{t2},
+UI_PRICE_LINE,{p}：{a}／{b}／{c} 靈石,{p}：{a}／{b}／{c} 灵石,
+UI_EMPTY_STOCK,倉庫空空的。,仓库空空的。,
+UI_SELL_TRADER,賣給收貨商人（約 {s} 靈石，馬上拿錢）,卖给收货商人（约 {s} 灵石，马上拿钱）,
+UI_SEND_CARAVAN,派{name}去{town}賣（約 {s} 靈石・{d} 天）,派{name}去{town}卖（约 {s} 灵石・{d} 天）,
+UI_NO_MERCHANT,想賣好價錢，要先指派一位弟子當「行商」。,想卖好价钱，要先指派一位弟子当「行商」。,
+UI_ON_ROAD,{name}正在{what}，還要 {d} 天,{name}正在{what}，还要 {d} 天,
+UI_ON_CARAVAN,去{town}賣貨,去{town}卖货,
+UI_ON_MISSION,出任務：{title},出任务：{title},
+UI_MISSIONS,任務榜（每月刷新）,任务榜（每月刷新）,Mission board
+UI_MISSION_LINE,難度 {diff}・{d} 天・報酬 {r},难度 {diff}・{d} 天・报酬 {r},
+UI_MISSION_REWARD_GOODS,靈草一批,灵草一批,
+UI_MISSION_DARK,黑道,黑道,Dark
+UI_MISSION_SEND,派人,派人,Send
+UI_MISSION_EMPTY,這個月的委託都接完了。,这个月的委托都接完了。,
+UI_PICK_TITLE,派誰去？,派谁去？,Who goes?
+UI_PICK_LINE,{name}（{job}）成功率 {p}%,{name}（{job}）成功率 {p}%,
+UI_CANCEL,算了,算了,Cancel
+LOG_SOLD_TRADER,收貨商人把倉庫的貨全收走了，付了 {amount} 靈石，臨走前一直偷笑。,收货商人把仓库的货全收走了，付了 {amount} 灵石，临走前一直偷笑。,
+LOG_CARAVAN_GO,{name}挑著貨下山，要去{town}賣。,{name}挑著货下山，要去{town}卖。,
+LOG_CARAVAN_BACK,{name}從{town}回來了，賣了 {amount} 靈石。,{name}从{town}回来了，卖了 {amount} 灵石。,
+LOG_CARAVAN_SKIM,{name}從{town}回來，交了 {amount} 靈石。他說價錢不好，但他新買了一雙靴子。,{name}从{town}回来，交了 {amount} 灵石。他说价钱不好，但他新买了一双靴子。,
+LOG_CARAVAN_ROBBED,{name}在去{town}的路上被打劫，貨全沒了，人被抬回來。,{name}在去{town}的路上被打劫，货全没了，人被抬回来。,
+LOG_MISSION_GO,{name}接下委託「{title}」，出發了。,{name}接下委托「{title}」，出发了。,
+LOG_MISSION_OK,{name}完成了「{title}」，帶回 {amount} 靈石報酬。,{name}完成了「{title}」，带回 {amount} 灵石报酬。,
+LOG_MISSION_OK_DARK,{name}辦完了「{title}」，帶回 {amount} 靈石，衣服上的血跡說是番茄汁。,{name}办完了「{title}」，带回 {amount} 灵石，衣服上的血迹说是番茄汁。,
+LOG_MISSION_OK_GOODS,{name}完成了「{title}」，背回一大簍靈草。,{name}完成了「{title}」，背回一大篓灵草。,
+LOG_MISSION_FAIL,{name}搞砸了「{title}」，鼻青臉腫地回來了。,{name}搞砸了「{title}」，鼻青脸肿地回来了。,
+MS_DEMON_T,除妖懸賞,除妖悬赏,
+MS_DEMON_D,山下村子鬧妖怪，村長湊了一筆賞金。,山下村子闹妖怪，村长凑了一笔赏金。,
+MS_ESCORT_T,護送商隊,护送商队,
+MS_ESCORT_D,商隊要過黑風嶺，想找個看起來很能打的人。,商队要过黑风岭，想找个看起来很能打的人。,
+MS_GARRISON_T,替凡人坐鎮,替凡人坐镇,
+MS_GARRISON_D,某個縣太爺想請仙人坐鎮半個月，主要是嚇嚇鄰縣。,某个县太爷想请仙人坐镇半个月，主要是吓吓邻县。,
+MS_HERB_T,深山採藥,深山采药,
+MS_HERB_D,藥鋪想要一批野生靈草，報酬直接用靈草付。,药铺想要一批野生灵草，报酬直接用灵草付。,
+MS_RAID_T,劫掠商隊,劫掠商队,
+MS_RAID_D,有一支肥羊商隊明天經過山腳。來源可靠，風險自負。,有一支肥羊商队明天经过山脚。来源可靠，风险自负。,
+MS_SMUGGLE_T,走私靈藥,走私灵药,
+MS_SMUGGLE_D,幫人把一箱「普通草藥」運過關卡，不要問。,帮人把一箱「普通草药」运过关卡，不要问。,
+MS_PROTECT_T,收保護費,收保护费,
+MS_PROTECT_D,鎮上幾家店鋪需要「保護」，他們還不知道。,镇上几家店铺需要「保护」，他们还不知道。,
+LOC_LIBRARY,藏經閣,藏经阁,Scripture Library
+LOC_TEMPLE,祖師堂,祖师堂,Ancestral Hall
+LOC_ARRAY,聚靈陣,聚灵阵,Spirit Array
+LOC_TRAINING,演武場,演武场,Training Ground
+LOC_FORGE,煉器房,炼器房,Forge
+LOC_BEAST,靈獸園,灵兽园,Beast Garden
+LOC_TALISMAN,符籙堂,符箓堂,Talisman Hall
+BLD_FX_LIBRARY,收藏功法。最多 {n} 本、最高{g}階（下一級 {n2} 本、{g2}階）。,收藏功法。最多 {n} 本、最高{g}阶（下一级 {n2} 本、{g2}阶）。,
+BLD_FX_TEMPLE,弟子來上香產生信仰。信仰 ×{m}。,弟子来上香产生信仰。信仰 ×{m}。,
+BLD_FX_ARRAY,聚集靈氣。龍脈 +{m}，全宗修煉變快。,聚集灵气。龙脉 +{m}，全宗修炼变快。,
+BLD_FX_TRAINING,弟子練武：戰鬥熟練度成長 ×{m}，出任務戰力 +{p}。,弟子练武：战斗熟练度成长 ×{m}，出任务战力 +{p}。,
+BLD_LV_LABEL,{name}・{lv},{name}・{lv},
+EL_METAL,金,金,Metal
+EL_WOOD,木,木,Wood
+EL_WATER,水,水,Water
+EL_FIRE,火,火,Fire
+EL_EARTH,土,土,Earth
+EL_THUNDER,雷,雷,Thunder
+EL_ICE,冰,冰,Ice
+SK_ALCHEMY,煉丹,炼丹,Alchemy
+SK_FARMING,種田,种田,Farming
+SK_FORGING,煉器,炼器,Forging
+SK_TALISMAN,製符,制符,Talismans
+SK_TAMING,馴獸,驯兽,Taming
+SK_COMBAT,戰鬥,战斗,Combat
+SK_TRADE,經商,经商,Trade
+AMB_PILL,想成為煉丹宗師,想成为炼丹宗师,
+AMB_FARM,想種出天下第一的靈草,想种出天下第一的灵草,
+AMB_STRONG,想當天下第一高手,想当天下第一高手,
+AMB_RICH,想富甲一方,想富甲一方,
+AMB_SMITH,想煉出神兵,想炼出神兵,
+AMB_IMMORTAL,想長生不老,想长生不老,
+AMB_EASY,只想混口飯吃,只想混口饭吃,
+AMB_REVENGE,想報家仇,想报家仇,
+TG_1,黃,黄,Yellow
+TG_2,玄,玄,Mystic
+TG_3,地,地,Earth
+TG_4,天,天,Heaven
+TQ_TUNA,吐納訣,吐纳诀,
+TQD_TUNA,最基礎的呼吸法，人人都會一點。修為 +6%／層。,最基础的呼吸法，人人都会一点。修为 +6%／层。,
+TQ_QINGMU,青木長生功,青木长生功,
+TQD_QINGMU,木屬性的溫和功法，養生又修身。修為 +10%／層。,木属性的温和功法，养生又修身。修为 +10%／层。,
+TQ_SHUIYUE,水月心經,水月心经,
+TQD_SHUIYUE,心如止水，修為如潮。修為 +14%／層。,心如止水，修为如潮。修为 +14%／层。,
+TQ_TAISHANG,太上忘情錄,太上忘情录,
+TQD_TAISHANG,傳說中的天階心法，練到最後連摸魚都忘了。修為 +22%／層。,传说中的天阶心法，练到最后连摸鱼都忘了。修为 +22%／层。,
+TQ_XUESHA,血煞大法,血煞大法,
+TQD_XUESHA,魔功。修得極快，但人會越來越偏魔。修為 +18%／層。,魔功。修得极快，但人会越来越偏魔。修为 +18%／层。,
+TQ_LIEYAN,烈焰掌,烈焰掌,
+TQD_LIEYAN,火屬性掌法，打人很燙。戰力 +4／層。,火属性掌法，打人很烫。战力 +4／层。,
+TQ_JINGANG,金剛不壞身,金刚不坏身,
+TQD_JINGANG,金屬性護體功，被打也不太痛。戰力 +6／層。,金属性护体功，被打也不太痛。战力 +6／层。,
+TQ_LEITING,雷霆劍訣,雷霆剑诀,
+TQD_LEITING,雷屬性劍法，出劍會冒火花。戰力 +10／層。,雷属性剑法，出剑会冒火花。战力 +10／层。,
+TQ_DUOHUN,奪魂魔音,夺魂魔音,
+TQD_DUOHUN,魔功。一開口敵人就頭痛，練的人也會變得陰沉。戰力 +12／層。,魔功。一开口敌人就头痛，练的人也会变得阴沉。战力 +12／层。,
+TQ_DANJING,丹經,丹经,
+TQD_DANJING,煉丹入門經典，附錄有炸爐急救法。煉丹產量 +8%／層。,炼丹入门经典，附录有炸炉急救法。炼丹产量 +8%／层。,
+TQ_SHENNONG,神農百草訣,神农百草诀,
+TQD_SHENNONG,教你怎麼跟靈草說話。種田產量 +8%／層。,教你怎么跟灵草说话。种田产量 +8%／层。,
+TQ_QIANJIN,千金算,千金算,
+TQD_QIANJIN,殺價、記帳、看人臉色的學問。行商賣價 +8%／層。,杀价、记帐、看人脸色的学问。行商卖价 +8%／层。,
+TQ_BAILIAN,百煉器訣,百炼器诀,
+TQD_BAILIAN,千錘百鍊，敲久了就會。煉器產量 +10%／層。,千锤百炼，敲久了就会。炼器产量 +10%／层。,
+TQ_FUZHUAN,符籙真解,符箓真解,
+TQD_FUZHUAN,畫符要專心，手不能抖。製符產量 +10%／層。,画符要专心，手不能抖。制符产量 +10%／层。,
+TQ_YUSHOU,御獸篇,御兽篇,
+TQD_YUSHOU,跟靈獸做朋友的方法，第一章是怎麼不被咬。馴獸產量 +10%／層。,跟灵兽做朋友的方法，第一章是怎么不被咬。驯兽产量 +10%／层。,
+JOB_SMITH,煉器師,炼器师,Smith
+JOB_BEAST,馴獸師,驯兽师,Beast tamer
+JOB_TALISMAN,符師,符师,Talisman maker
+JOB_DRILL,演武,演武,Drill
+PRODUCT_ARTIFACT,法器,法器,Artifacts
+PRODUCT_BEAST,靈獸,灵兽,Spirit beasts
+PRODUCT_TALISMAN,符籙,符箓,Talismans
+ACT_SPAR,在演武場練武,在演武场练武,Sparring
+ACT_SHORT_SPAR,練武,练武,Spar
+SRC_BOOKSHOP,書鋪買來,书铺买来,
+SRC_LOOT,任務帶回,任务带回,
+SRC_EVENT,奇遇得來,奇遇得来,
+LOG_TECH_GET,藏經閣收進一本《{tech}》（{src}）。,藏经阁收进一本《{tech}》（{src}）。,
+LOG_TECH_LOOT,{name}出任務時順手摸回一本秘笈。,{name}出任务时顺手摸回一本秘笈。,
+LOG_TECH_SOLD,藏經閣放不下《{tech}》，只好轉手賣了 {amount} 靈石。,藏经阁放不下《{tech}》，只好转手卖了 {amount} 灵石。,
+LOG_TECH_UP,{name}的《{tech}》練到第 {n} 層了。,{name}的《{tech}》练到第 {n} 层了。,
+LOG_MASTER_TECH_UP,掌門的《{tech}》突破到第 {n} 層。,掌门的《{tech}》突破到第 {n} 层。,
+LOG_MASTER_BREAK_OK,掌門閉關突破成功，晉入{realm}！全宗弟子與有榮焉，順便放了一天假。,掌门闭关突破成功，晋入{realm}！全宗弟子与有荣焉，顺便放了一天假。,
+LOG_MASTER_BREAK_FAIL,掌門突破失敗，吐了一口血。弟子們假裝沒看到。,掌门突破失败，吐了一口血。弟子们假装没看到。,
+LOG_MASTER_INFUSE,掌門在祖師堂前焚香靜坐，香火灌頂，修為 +{n}。,掌门在祖师堂前焚香静坐，香火灌顶，修为 +{n}。,
+LOG_RITUAL,祖師堂舉行祭典，香煙繚繞。弟子們拜得很虔誠，順便許了想放假的願。,祖师堂举行祭典，香烟缭绕。弟子们拜得很虔诚，顺便许了想放假的愿。,
+UI_MASTER,掌門,掌门,Sect Master
+UI_MASTER_LINE,靈根 {root}・悟性 {comp}・根骨 {con}・{el}靈根,灵根 {root}・悟性 {comp}・根骨 {con}・{el}灵根,
+UI_TECH_OWNED,藏經閣已經有這本了。,藏经阁已经有这本了。,
+UI_TECH_GRADE_TOO_HIGH,藏經閣等級不夠，收不了這個品階。,藏经阁等级不够，收不了这个品阶。,
+UI_LIBRARY_FULL,藏經閣放滿了。,藏经阁放满了。,
+UI_NEED_TEMPLE,要先蓋祖師堂。,要先盖祖师堂。,
+UI_RITUAL,舉行祭典（{s} 靈石）,举行祭典（{s} 灵石）,
+UI_RITUAL_COOLDOWN,祭典剛辦過，{n} 天後才能再辦。,祭典刚办过，{n} 天后才能再办。,
+UI_FAITH,信仰 {n},信仰 {n},Faith {n}
+UI_FAITH_RATE,信仰 {n}（每天 +{r}）,信仰 {n}（每天 +{r}）,
+UI_FORTUNE,氣運 {n},气运 {n},Fortune {n}
+UI_VEIN,龍脈 {n} 級・{el},龙脉 {n} 级・{el},Vein Lv{n}
+UI_STAT_LINE,根骨 {con}・{el}靈根・{amb},根骨 {con}・{el}灵根・{amb},
+UI_SKILL_LINE,技藝：{list},技艺：{list},
+UI_TECH_LINE,修練《{tech}》第 {n} 層（{p}%）,修练《{tech}》第 {n} 层（{p}%）,
+UI_TECH_NONE,沒有修練功法,没有修练功法,
+UI_CHANGE_TECH,換功法,换功法,
+UI_TECH_PICK_TITLE,藏經閣（{n}／{cap} 本）,藏经阁（{n}／{cap} 本）,
+UI_TECH_ITEM,《{name}》{g}階・{el},《{name}》{g}阶・{el},
+UI_TECH_NO_EL,無屬性,无属性,
+UI_MASTER_CULT,修為 {c}／{need},修为 {c}／{need},
+UI_MASTER_BREAK,閉關突破（成功率 {p}%）,闭关突破（成功率 {p}%）,
+UI_MASTER_BREAK_BLESS,請祖師保佑再突破（{f} 信仰，成功率 {p}%）,请祖师保佑再突破（{f} 信仰，成功率 {p}%）,
+UI_MASTER_INFUSE,香火灌頂：{f} 信仰換 {n} 修為,香火灌顶：{f} 信仰换 {n} 修为,
+UI_MASTER_LEVEL,用 {f} 信仰升到第 {n} 層,用 {f} 信仰升到第 {n} 层,
+UI_MASTER_PRACTICE,改練這本,改练这本,
+UI_MASTER_TECHS,掌門的功法,掌门的功法,
+UI_LIBRARY,藏經閣,藏经阁,Library
+UI_BOOKSHOP,青石城書鋪（每月換書）,青石城书铺（每月换书）,
+UI_BOOK_BUY,買下（{s} 靈石）,买下（{s} 灵石）,
+UI_BOOK_EMPTY,這個月沒什麼好書。,这个月没什么好书。,
+UI_SECT_STATUS,氣運 {f}・龍脈 {v} 級（{el}）,气运 {f}・龙脉 {v} 级（{el}）,
 EV_PILL_THEFT_T,丹藥失竊,丹药失窃,
 EV_PILL_THEFT_B,煉丹房少了三顆丹藥。{name}的嘴角還沾著藥粉，打嗝都是丹香。,炼丹房少了三颗丹药。{name}的嘴角还沾著药粉，打嗝都是丹香。,
 EV_PILL_THEFT_O1,罰他掃一個月茅廁,罚他扫一个月茅厕,
@@ -299,8 +468,8 @@ EV_DEMONIC_BOOK_O1,沒收燒掉,没收烧掉,
 EV_DEMONIC_BOOK_R1,書燒了。{name}很失落，但看起來正常了一點。,书烧了。{name}很失落，但看起来正常了一点。,
 EV_DEMONIC_BOOK_O2,讓他繼續練，但不准說出去,让他继续练，但不准说出去,
 EV_DEMONIC_BOOK_R2,{name}進步神速，就是眼睛有點紅。,{name}进步神速，就是眼睛有点红。,
-EV_DEMONIC_BOOK_O3,掌門沒收，自己研究,掌门没收，自己研究,
-EV_DEMONIC_BOOK_R3,掌門看了一整晚，隔天黑眼圈很重，什麼都沒說。,掌门看了一整晚，隔天黑眼圈很重，什么都没说。,
+EV_DEMONIC_BOOK_O3,掌門沒收，收進藏經閣,掌门没收，收进藏经阁,
+EV_DEMONIC_BOOK_R3,掌門看了一整晚，隔天黑眼圈很重，默默把書放進藏經閣最裡面。,掌门看了一整晚，隔天黑眼圈很重，默默把书放进藏经阁最里面。,
 EV_RIGHTEOUS_BANNER_T,仁義之師,仁义之师,
 EV_RIGHTEOUS_BANNER_B,{name}在山下打跑了一群山賊，鎮民送來一面「仁義之師」的錦旗。,{name}在山下打跑了一群山贼，镇民送来一面「仁义之师」的锦旗。,
 EV_RIGHTEOUS_BANNER_O1,掛在議事大廳,挂在议事大厅,
@@ -481,51 +650,29 @@ EV_CONSTABLE_R2,捕快喝醉了，說出苦主是誰，還說他其實也看那�
 EV_CONSTABLE_F2,捕快酒量太好，反而把{name}灌醉，問出了一堆不該說的。,捕快酒量太好，反而把{name}灌醉，问出了一堆不该说的。,
 EV_CONSTABLE_O3,全宗裝傻,全宗装傻,
 EV_CONSTABLE_R3,大家異口同聲：「什麼劫案？我們在修仙。」捕快臉都綠了。,大家异口同声：「什么劫案？我们在修仙。」捕快脸都绿了。,
-JOB_MERCHANT,行商,行商,Merchant
-TOWN_SMALL,山下小鎮,山下小镇,Foothill Town
-TOWN_CITY,青石城,青石城,Bluestone City
-UI_TAB_BUSINESS,經營,经营,Business
-UI_WAREHOUSE,倉庫,仓库,Warehouse
-UI_STOCK_LINE,{p}　{n},{p}　{n},{p} {n}
-UI_PRICE_HEAD,每單位價格：收貨商人／{t1}／{t2},每单位价格：收货商人／{t1}／{t2},
-UI_PRICE_LINE,{p}：{a}／{b}／{c} 靈石,{p}：{a}／{b}／{c} 灵石,
-UI_EMPTY_STOCK,倉庫空空的。,仓库空空的。,
-UI_SELL_TRADER,賣給收貨商人（約 {s} 靈石，馬上拿錢）,卖给收货商人（约 {s} 灵石，马上拿钱）,
-UI_SEND_CARAVAN,派{name}去{town}賣（約 {s} 靈石・{d} 天）,派{name}去{town}卖（约 {s} 灵石・{d} 天）,
-UI_NO_MERCHANT,想賣好價錢，要先指派一位弟子當「行商」。,想卖好价钱，要先指派一位弟子当「行商」。,
-UI_ON_ROAD,{name}正在{what}，還要 {d} 天,{name}正在{what}，还要 {d} 天,
-UI_ON_CARAVAN,去{town}賣貨,去{town}卖货,
-UI_ON_MISSION,出任務：{title},出任务：{title},
-UI_MISSIONS,任務榜（每月刷新）,任务榜（每月刷新）,Mission board
-UI_MISSION_LINE,難度 {diff}・{d} 天・報酬 {r},难度 {diff}・{d} 天・报酬 {r},
-UI_MISSION_REWARD_GOODS,靈草一批,灵草一批,
-UI_MISSION_DARK,黑道,黑道,Dark
-UI_MISSION_SEND,派人,派人,Send
-UI_MISSION_EMPTY,這個月的委託都接完了。,这个月的委托都接完了。,
-UI_PICK_TITLE,派誰去？,派谁去？,Who goes?
-UI_PICK_LINE,{name}（{job}）成功率 {p}%,{name}（{job}）成功率 {p}%,
-UI_CANCEL,算了,算了,Cancel
-LOG_SOLD_TRADER,收貨商人把倉庫的貨全收走了，付了 {amount} 靈石，臨走前一直偷笑。,收货商人把仓库的货全收走了，付了 {amount} 灵石，临走前一直偷笑。,
-LOG_CARAVAN_GO,{name}挑著貨下山，要去{town}賣。,{name}挑著货下山，要去{town}卖。,
-LOG_CARAVAN_BACK,{name}從{town}回來了，賣了 {amount} 靈石。,{name}从{town}回来了，卖了 {amount} 灵石。,
-LOG_CARAVAN_SKIM,{name}從{town}回來，交了 {amount} 靈石。他說價錢不好，但他新買了一雙靴子。,{name}从{town}回来，交了 {amount} 灵石。他说价钱不好，但他新买了一双靴子。,
-LOG_CARAVAN_ROBBED,{name}在去{town}的路上被打劫，貨全沒了，人被抬回來。,{name}在去{town}的路上被打劫，货全没了，人被抬回来。,
-LOG_MISSION_GO,{name}接下委託「{title}」，出發了。,{name}接下委托「{title}」，出发了。,
-LOG_MISSION_OK,{name}完成了「{title}」，帶回 {amount} 靈石報酬。,{name}完成了「{title}」，带回 {amount} 灵石报酬。,
-LOG_MISSION_OK_DARK,{name}辦完了「{title}」，帶回 {amount} 靈石，衣服上的血跡說是番茄汁。,{name}办完了「{title}」，带回 {amount} 灵石，衣服上的血迹说是番茄汁。,
-LOG_MISSION_OK_GOODS,{name}完成了「{title}」，背回一大簍靈草。,{name}完成了「{title}」，背回一大篓灵草。,
-LOG_MISSION_FAIL,{name}搞砸了「{title}」，鼻青臉腫地回來了。,{name}搞砸了「{title}」，鼻青脸肿地回来了。,
-MS_DEMON_T,除妖懸賞,除妖悬赏,
-MS_DEMON_D,山下村子鬧妖怪，村長湊了一筆賞金。,山下村子闹妖怪，村长凑了一笔赏金。,
-MS_ESCORT_T,護送商隊,护送商队,
-MS_ESCORT_D,商隊要過黑風嶺，想找個看起來很能打的人。,商队要过黑风岭，想找个看起来很能打的人。,
-MS_GARRISON_T,替凡人坐鎮,替凡人坐镇,
-MS_GARRISON_D,某個縣太爺想請仙人坐鎮半個月，主要是嚇嚇鄰縣。,某个县太爷想请仙人坐镇半个月，主要是吓吓邻县。,
-MS_HERB_T,深山採藥,深山采药,
-MS_HERB_D,藥鋪想要一批野生靈草，報酬直接用靈草付。,药铺想要一批野生灵草，报酬直接用灵草付。,
-MS_RAID_T,劫掠商隊,劫掠商队,
-MS_RAID_D,有一支肥羊商隊明天經過山腳。來源可靠，風險自負。,有一支肥羊商队明天经过山脚。来源可靠，风险自负。,
-MS_SMUGGLE_T,走私靈藥,走私灵药,
-MS_SMUGGLE_D,幫人把一箱「普通草藥」運過關卡，不要問。,帮人把一箱「普通草药」运过关卡，不要问。,
-MS_PROTECT_T,收保護費,收保护费,
-MS_PROTECT_D,鎮上幾家店鋪需要「保護」，他們還不知道。,镇上几家店铺需要「保护」，他们还不知道。,
+EV_CAVE_DISCOVERY_T,洞府奇遇,洞府奇遇,
+EV_CAVE_DISCOVERY_B,{name}採藥時掉進一個山洞，洞裡有一具坐化的前輩遺骸，旁邊放著一個玉匣。,{name}采药时掉进一个山洞，洞里有一具坐化的前辈遗骸，旁边放著一个玉匣。,
+EV_CAVE_DISCOVERY_O1,恭恭敬敬拜三拜，帶回玉匣,恭恭敬敬拜三拜，带回玉匣,
+EV_CAVE_DISCOVERY_R1,玉匣裡是一本功法秘笈！{name}回來的路上一直傻笑。,玉匣里是一本功法秘笈！{name}回来的路上一直傻笑。,
+EV_CAVE_DISCOVERY_O2,就地打坐，感悟前輩遺留的道韻,就地打坐，感悟前辈遗留的道韵,
+EV_CAVE_DISCOVERY_R2,{name}坐了三天三夜，出來時整個人都不一樣了。,{name}坐了三天三夜，出来时整个人都不一样了。,
+EV_CAVE_DISCOVERY_O3,連遺骸一起搬回來供奉,连遗骸一起搬回来供奉,
+EV_CAVE_DISCOVERY_R3,祖師堂多了一位不知名的前輩。弟子們上香時都多拜一下，據說很靈。,祖师堂多了一位不知名的前辈。弟子们上香时都多拜一下，据说很灵。,
+EV_SCHOLAR_TRADE_T,落魄書生換書,落魄书生换书,
+EV_SCHOLAR_TRADE_B,一個落魄書生背著一箱舊書上山，想用一本祖傳的功法換一頓飽飯和一間客房。,一个落魄书生背著一箱旧书上山，想用一本祖传的功法换一顿饱饭和一间客房。,
+EV_SCHOLAR_TRADE_O1,請他住下，換書,请他住下，换书,
+EV_SCHOLAR_TRADE_R1,書生吃飽睡好，留下書就走了。書上還夾著一張寫了一半的情書。,书生吃饱睡好，留下书就走了。书上还夹著一张写了一半的情书。,
+EV_SCHOLAR_TRADE_O2,請他吃飯就好，書不用了,请他吃饭就好，书不用了,
+EV_SCHOLAR_TRADE_R2,書生感動得說要替宗門寫一篇傳記。三天後他就把宗門寫成了話本，在山下大賣。,书生感动得说要替宗门写一篇传记。三天后他就把宗门写成了话本，在山下大卖。,
+EV_KOI_OMEN_T,錦鯉躍龍門,锦鲤跃龙门,
+EV_KOI_OMEN_B,池塘裡的錦鯉一條接一條跳出水面，在空中劃出一道彩虹。山下的人都說這是吉兆。,池塘里的锦鲤一条接一条跳出水面，在空中划出一道彩虹。山下的人都说这是吉兆。,
+EV_KOI_OMEN_O1,舉宗慶祝,举宗庆祝,
+EV_KOI_OMEN_R1,大家在池塘邊開了個小宴會，魚也分到了麵包屑。,大家在池塘边开了个小宴会，鱼也分到了面包屑。,
+EV_KOI_OMEN_O2,趁機宣傳收徒,趁机宣传收徒,
+EV_KOI_OMEN_R2,山下傳開了「仙門出祥瑞」，最近上門拜師的人變多了。,山下传开了「仙门出祥瑞」，最近上门拜师的人变多了。,
+EV_HEAVENLY_DOG_T,天狗食日,天狗食日,
+EV_HEAVENLY_DOG_B,大白天突然一片漆黑，山下的人敲鑼打鼓，弟子們躲在議事大廳不敢出來。,大白天突然一片漆黑，山下的人敲锣打鼓，弟子们躲在议事大厅不敢出来。,
+EV_HEAVENLY_DOG_O1,掌門登高作法,掌门登高作法,
+EV_HEAVENLY_DOG_R1,掌門站在屋頂上比了幾個手勢，太陽就回來了。弟子們看掌門的眼神都變了。,掌门站在屋顶上比了几个手势，太阳就回来了。弟子们看掌门的眼神都变了。,
+EV_HEAVENLY_DOG_O2,帶大家一起躲著,带大家一起躲著,
+EV_HEAVENLY_DOG_R2,天亮之後，大家都有點不好意思。氣運好像也被吃掉了一點。,天亮之后，大家都有点不好意思。气运好像也被吃掉了一点。,

@@ -1,0 +1,165 @@
+{
+  "_說明": "功法。grade 1~4 = 黃玄地天；kind：cultivate 修煉（修為倍率）、combat 戰鬥（出任務戰力）、craft 技藝（對應技藝的職司產量）。per_level：每層效果（cultivate/craft 是比例、combat 是戰力點數）。align_drift：每修練 10 天正魔指數變化（魔功是負的）。進度：每個修練天 +1×(0.5+悟性/100)×屬性相同 1.3；升下一層需要 level_base×下一層×品階倍率。",
+  "grades": {
+    "1": {
+      "name_key": "TG_1",
+      "mult": 1.0,
+      "price": 60,
+      "color": "#c9a227"
+    },
+    "2": {
+      "name_key": "TG_2",
+      "mult": 1.6,
+      "price": 150,
+      "color": "#3f8f86"
+    },
+    "3": {
+      "name_key": "TG_3",
+      "mult": 2.4,
+      "price": 400,
+      "color": "#7a4fa0"
+    },
+    "4": {
+      "name_key": "TG_4",
+      "mult": 3.5,
+      "price": 1000,
+      "color": "#d4a017"
+    }
+  },
+  "max_level": 5,
+  "level_base": 12,
+  "element_match": 1.3,
+  "starting": [
+    "tuna"
+  ],
+  "techniques": {
+    "tuna": {
+      "name_key": "TQ_TUNA",
+      "desc_key": "TQD_TUNA",
+      "grade": 1,
+      "element": "",
+      "kind": "cultivate",
+      "per_level": 0.06
+    },
+    "qingmu": {
+      "name_key": "TQ_QINGMU",
+      "desc_key": "TQD_QINGMU",
+      "grade": 2,
+      "element": "wood",
+      "kind": "cultivate",
+      "per_level": 0.1
+    },
+    "shuiyue": {
+      "name_key": "TQ_SHUIYUE",
+      "desc_key": "TQD_SHUIYUE",
+      "grade": 3,
+      "element": "water",
+      "kind": "cultivate",
+      "per_level": 0.14
+    },
+    "taishang": {
+      "name_key": "TQ_TAISHANG",
+      "desc_key": "TQD_TAISHANG",
+      "grade": 4,
+      "element": "",
+      "kind": "cultivate",
+      "per_level": 0.22
+    },
+    "xuesha": {
+      "name_key": "TQ_XUESHA",
+      "desc_key": "TQD_XUESHA",
+      "grade": 2,
+      "element": "fire",
+      "kind": "cultivate",
+      "per_level": 0.18,
+      "align_drift": -2
+    },
+    "lieyan": {
+      "name_key": "TQ_LIEYAN",
+      "desc_key": "TQD_LIEYAN",
+      "grade": 1,
+      "element": "fire",
+      "kind": "combat",
+      "per_level": 4
+    },
+    "jingang": {
+      "name_key": "TQ_JINGANG",
+      "desc_key": "TQD_JINGANG",
+      "grade": 2,
+      "element": "metal",
+      "kind": "combat",
+      "per_level": 6
+    },
+    "leiting": {
+      "name_key": "TQ_LEITING",
+      "desc_key": "TQD_LEITING",
+      "grade": 3,
+      "element": "thunder",
+      "kind": "combat",
+      "per_level": 10
+    },
+    "duohun": {
+      "name_key": "TQ_DUOHUN",
+      "desc_key": "TQD_DUOHUN",
+      "grade": 3,
+      "element": "",
+      "kind": "combat",
+      "per_level": 12,
+      "align_drift": -3
+    },
+    "danjing": {
+      "name_key": "TQ_DANJING",
+      "desc_key": "TQD_DANJING",
+      "grade": 1,
+      "element": "fire",
+      "kind": "craft",
+      "per_level": 0.08,
+      "skill": "alchemy"
+    },
+    "shennong": {
+      "name_key": "TQ_SHENNONG",
+      "desc_key": "TQD_SHENNONG",
+      "grade": 1,
+      "element": "wood",
+      "kind": "craft",
+      "per_level": 0.08,
+      "skill": "farming"
+    },
+    "qianjin": {
+      "name_key": "TQ_QIANJIN",
+      "desc_key": "TQD_QIANJIN",
+      "grade": 1,
+      "element": "earth",
+      "kind": "craft",
+      "per_level": 0.08,
+      "skill": "trade"
+    },
+    "bailian": {
+      "name_key": "TQ_BAILIAN",
+      "desc_key": "TQD_BAILIAN",
+      "grade": 2,
+      "element": "metal",
+      "kind": "craft",
+      "per_level": 0.1,
+      "skill": "forging"
+    },
+    "fuzhuan": {
+      "name_key": "TQ_FUZHUAN",
+      "desc_key": "TQD_FUZHUAN",
+      "grade": 2,
+      "element": "water",
+      "kind": "craft",
+      "per_level": 0.1,
+      "skill": "talisman"
+    },
+    "yushou": {
+      "name_key": "TQ_YUSHOU",
+      "desc_key": "TQD_YUSHOU",
+      "grade": 2,
+      "element": "earth",
+      "kind": "craft",
+      "per_level": 0.1,
+      "skill": "taming"
+    }
+  }
+}

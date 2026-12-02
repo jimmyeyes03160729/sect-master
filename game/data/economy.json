@@ -16,6 +16,18 @@
       "name_key": "PRODUCT_LABOR",
       "price": 1,
       "auto_sell": true
+    },
+    "artifact": {
+      "name_key": "PRODUCT_ARTIFACT",
+      "price": 14
+    },
+    "beast": {
+      "name_key": "PRODUCT_BEAST",
+      "price": 30
+    },
+    "talisman": {
+      "name_key": "PRODUCT_TALISMAN",
+      "price": 3
     }
   },
   "unpaid_mood_penalty": 12,
@@ -212,5 +224,65 @@
     "fair_cooldown": 120,
     "fair_count": 3,
     "new_job": "chores"
+  },
+  "master": {
+    "_說明": "掌門。daily_cultivation：每天基本修為；breakthrough：突破成功率 = base + 悟性/200 + 氣運加成；失敗修為剩 fail_keep。faith_*：信仰用法的花費。",
+    "name_key": "UI_MASTER",
+    "root": [
+      55,
+      80
+    ],
+    "comprehension": [
+      55,
+      80
+    ],
+    "constitution": [
+      55,
+      80
+    ],
+    "daily_cultivation": 1.4,
+    "breakthrough_base": 0.5,
+    "fail_keep": 0.75,
+    "faith_infuse_cost": 10,
+    "faith_infuse_amount": 20,
+    "faith_bless_cost": 20,
+    "faith_bless_bonus": 0.25,
+    "faith_level_cost": 15
+  },
+  "faith": {
+    "_說明": "信仰：每天每位弟子給 max(0, 忠誠 − loyalty_floor) / loyalty_span × per_disciple，再乘祖師堂倍率 temple_mult[等級]。",
+    "loyalty_floor": 40,
+    "loyalty_span": 60,
+    "per_disciple": 0.6,
+    "temple_mult": [
+      0.5,
+      1.0,
+      1.3,
+      1.6,
+      2.0
+    ],
+    "ritual_cost": 20,
+    "ritual_cooldown": 60,
+    "ritual_fortune": 12,
+    "ritual_mood": 4
+  },
+  "fortune": {
+    "_說明": "氣運 0~100，每天往 50 拉回 drift 比例。影響：突破成功率 ±(氣運−50)/breakthrough_div、出任務成功率 ±(氣運−50)/mission_div、招收靈根 +(氣運−50)/recruit_div。",
+    "start": 50,
+    "drift": 0.02,
+    "breakthrough_div": 250,
+    "mission_div": 500,
+    "recruit_div": 10,
+    "bounty_ok": 1,
+    "dark_ok": -2,
+    "mishap": -1
+  },
+  "vein": {
+    "_說明": "龍脈：base + 聚靈陣等級（最多 max）。修為倍率 1 + per_level × 龍脈；靈根屬性跟龍脈相同再 × element_bonus；招收靈根 + recruit_per_level × 龍脈。",
+    "base": 1,
+    "max": 5,
+    "per_level": 0.12,
+    "element_bonus": 1.15,
+    "recruit_per_level": 4
   }
 }

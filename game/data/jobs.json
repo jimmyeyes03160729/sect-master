@@ -6,7 +6,8 @@
     "daily_output": 0.4,
     "cultivation": 0.3,
     "mood": -0.9,
-    "robe": "#c0392b"
+    "robe": "#c0392b",
+    "skill": "alchemy"
   },
   "farmer": {
     "name_key": "JOB_FARMER",
@@ -15,7 +16,8 @@
     "daily_output": 0.8,
     "cultivation": 0.2,
     "mood": -0.8,
-    "robe": "#4e8f3a"
+    "robe": "#4e8f3a",
+    "skill": "farming"
   },
   "guard": {
     "name_key": "JOB_GUARD",
@@ -24,7 +26,8 @@
     "daily_output": 0.0,
     "cultivation": 0.5,
     "mood": -0.7,
-    "robe": "#5d6d7e"
+    "robe": "#5d6d7e",
+    "skill": "combat"
   },
   "chores": {
     "name_key": "JOB_CHORES",
@@ -61,6 +64,48 @@
     "daily_output": 0.0,
     "cultivation": 0.3,
     "mood": -0.2,
-    "robe": "#8a6a3a"
+    "robe": "#8a6a3a",
+    "skill": "trade"
+  },
+  "smith": {
+    "name_key": "JOB_SMITH",
+    "location": "forge",
+    "product": "artifact",
+    "daily_output": 0.12,
+    "cultivation": 0.3,
+    "mood": -0.5,
+    "robe": "#5a4a3a",
+    "skill": "forging"
+  },
+  "beastmaster": {
+    "name_key": "JOB_BEAST",
+    "location": "beast",
+    "product": "beast",
+    "daily_output": 0.05,
+    "cultivation": 0.3,
+    "mood": -0.2,
+    "robe": "#6a7a4a",
+    "skill": "taming"
+  },
+  "talisman_maker": {
+    "name_key": "JOB_TALISMAN",
+    "location": "talisman",
+    "product": "talisman",
+    "daily_output": 0.45,
+    "cultivation": 0.4,
+    "mood": -0.4,
+    "robe": "#8a6a2a",
+    "skill": "talisman"
+  },
+  "drill": {
+    "name_key": "JOB_DRILL",
+    "location": "training",
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 0.5,
+    "mood": -0.4,
+    "robe": "#7a3a3a",
+    "skill": "combat",
+    "skill_mult": 2.0
   }
 }

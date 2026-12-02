@@ -112,7 +112,7 @@ func _init() -> void:
 	var unpaid_months := 0
 	var new_end: Array[int] = []
 	var final_levels := {}
-	var order := ["field", "alchemy", "dorm", "hall", "meditation", "alchemy", "field", "dorm", "meditation", "gate"]
+	var order := ["field", "alchemy", "dorm", "hall", "temple", "library", "meditation", "alchemy", "field", "dorm", "array", "training", "forge", "meditation", "gate"]
 	for run in RUNS:
 		var sim := SectSim.new(9000 + run)
 		var first_two := -1

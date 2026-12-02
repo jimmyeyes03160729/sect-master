@@ -8,6 +8,18 @@
     "herb": {
       "name_key": "PRODUCT_HERB",
       "base": 1.6
+    },
+    "artifact": {
+      "name_key": "PRODUCT_ARTIFACT",
+      "base": 14.0
+    },
+    "beast": {
+      "name_key": "PRODUCT_BEAST",
+      "base": 30.0
+    },
+    "talisman": {
+      "name_key": "PRODUCT_TALISMAN",
+      "base": 3.5
     }
   },
   "towns": {
@@ -16,7 +28,10 @@
       "days": 4,
       "mult": {
         "pill": 1.0,
-        "herb": 1.0
+        "herb": 1.0,
+        "artifact": 0.9,
+        "beast": 0.8,
+        "talisman": 1.1
       },
       "rob_chance": 0.05
     },
@@ -25,7 +40,10 @@
       "days": 8,
       "mult": {
         "pill": 1.35,
-        "herb": 1.25
+        "herb": 1.25,
+        "artifact": 1.4,
+        "beast": 1.5,
+        "talisman": 1.2
       },
       "rob_chance": 0.12
     }
@@ -41,5 +59,10 @@
   "skim_trait": "greedy",
   "skim_chance": 0.5,
   "skim_ratio": 0.25,
-  "robbed_injury_days": 5
+  "robbed_injury_days": 5,
+  "bookshop": {
+    "town": "city",
+    "offers": 2,
+    "max_grade": 3
+  }
 }

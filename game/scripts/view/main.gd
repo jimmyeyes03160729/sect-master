@@ -4,7 +4,9 @@ extends Control
 ## 點按鈕從下方拉出卷軸面板；點弟子跳出角色卡。UI 外框都用 Gemini 畫的手繪 UI 套件（九宮格縮放）。
 ## 所有遊戲規則都在 SectSim（模擬層），這裡只負責顯示與把玩家操作轉給模擬層。
 
-const MAP_SCALE := 2.0
+const MAP_SCALE := 2.0          ## 預設縮放
+const ZOOM_MAX := 3.2
+const TAP_SLOP := 10.0          ## 手指移動超過這麼多像素就算拖曳，不算點擊
 const HUD_H := 56.0
 const DOCK_H := 70.0
 const SHEET_H := 330.0
@@ -35,6 +37,10 @@ var _styles: Dictionary = {}       ## 名稱 -> StyleBox
 
 # 節點
 var _stones_label: Label
+var _faith_label: Label
+var _master_sprite: DiscipleSprite
+var _master_open := false
+var _master_last_loc := ""
 var _date_label: Label
 var _speed_buttons: Array[Button] = []
 var _map_holder: Control
@@ -57,6 +63,14 @@ var _toast_time: float = 0.0
 var _fx: Array[Dictionary] = []    ## 進行中的「抓到了」演出
 var _map_base := Vector2.ZERO      ## 地圖沒震動時的位置
 var _shake: float = 0.0            ## 畫面震動剩下的秒數
+var _zoom: float = MAP_SCALE       ## 目前地圖縮放
+var _pan := Vector2.ZERO           ## 地圖左上角在畫面上的位置（拖曳後）
+var _pan_ready := false
+var _touches: Dictionary = {}      ## 觸控點 index → 位置（雙指縮放用）
+var _press_pos := Vector2.ZERO
+var _dragged := false
+var _mouse_down := false
+var _pinch_dist := 0.0
 var _restart_btn: Button
 var _settings_view: VBoxContainer
 var _biz_scroll: ScrollContainer
@@ -108,6 +122,9 @@ func _notification(what: int) -> void:
 ## 放棄宗門重開：要連按兩次（第一次按鈕變成「確定？」），刪存檔後整個畫面重來。
 func _on_show_names(on: bool) -> void:
 	Settings.set_value("show_names", on)
+	if _master_sprite != null:
+		_master_sprite.show_name = on
+		_master_sprite.queue_redraw()
 	for sp in _sprites.values():
 		sp.show_name = on
 		sp.queue_redraw()
@@ -169,6 +186,7 @@ func _spawn_sprites() -> void:
 	var names_on: bool = Settings.get_value("show_names")
 	for d in sim.disciples:
 		_spawn_one(d, taken, names_on)
+	_spawn_master()
 
 
 ## 新弟子入門：補上地圖小人與名冊列。
@@ -179,6 +197,21 @@ func _sync_disciples() -> void:
 		if not _sprites.has(d.id):
 			_spawn_one(d, taken, names_on)
 			_list_box.add_child(_make_row(d))
+
+
+func _spawn_master() -> void:
+	var s := DiscipleSprite.new()
+	s.disciple_id = -1
+	s.display_name = tr("UI_MASTER")
+	s.show_name = Settings.get_value("show_names")
+	s.skin = "sect_master"
+	s.pose = "idle"
+	var c := _map.pick_stand_cell(sim.master.location, rng, {})
+	s.cell = c
+	s.position = _map.cell_center(c)
+	_map.add_child(s)
+	_master_sprite = s
+	_master_last_loc = sim.master.location
 
 
 func _spawn_one(d: Disciple, taken: Dictionary, names_on: bool) -> void:
@@ -225,6 +258,15 @@ func _move_sprites() -> void:
 			s.position = _map.cell_center(from_cell)
 			s.visible = true
 		s.walk_to(_map.find_path(from_cell, target), target, sit)
+	_move_master()
+
+
+func _move_master() -> void:
+	if _master_sprite == null or sim.master.location == _master_last_loc:
+		return
+	_master_last_loc = sim.master.location
+	var target := _map.pick_stand_cell(sim.master.location, rng, {})
+	_master_sprite.walk_to(_map.find_path(_map.cell_at(_master_sprite.position), target), target, false)
 
 
 func _update_away_visibility() -> void:
@@ -329,7 +371,12 @@ func _build_map() -> void:
 		_map_holder.add_child(bg)
 
 	_map = SectMap.new()
-	_map.scale = Vector2(MAP_SCALE, MAP_SCALE)
+	_map.scale = Vector2(_zoom, _zoom)
+	_map.label_font = _font
+	_map.placeholder_text = func(loc: String) -> String:
+		var lv := sim.building_level(loc)
+		var nm := tr(sim.data.map.locations[loc].name_key)
+		return nm if lv <= 0 else t("BLD_LV_LABEL", {"name": nm, "lv": tr(sim.data.buildings.level_keys[lv])})
 	_map.y_sort_enabled = true  # 弟子依 y 座標前後遮擋
 	_map.setup(sim.data.map)
 	_map_holder.add_child(_map)
@@ -347,11 +394,48 @@ func _build_map() -> void:
 func _layout_map() -> void:
 	if _map == null:
 		return
-	var size_px := _map.map_size_px() * MAP_SCALE
-	var area_top := HUD_H
-	var area_h := _map_holder.size.y - HUD_H - DOCK_H - 28.0
-	_map_base = Vector2((_map_holder.size.x - size_px.x) / 2.0, area_top + maxf((area_h - size_px.y) / 2.0, 0.0)).floor()
+	if not _pan_ready and _map_holder.size.x > 0.0:
+		# 一開始把議事大廳附近放在畫面上方中間
+		var hall: Array = sim.data.map.locations.hall.rect
+		var focus := Vector2((hall[0] + hall[2] / 2.0) * 16.0, (hall[1] + 6.0) * 16.0) * _zoom
+		_pan = Vector2(_map_holder.size.x / 2.0, HUD_H + (_map_holder.size.y - HUD_H - DOCK_H) / 2.0) - focus
+		_pan_ready = true
+	_apply_camera()
+
+
+## 地圖縮放的下限：至少塞滿畫面寬度。
+func _zoom_min() -> float:
+	var w := _map.map_size_px().x
+	return maxf(_map_holder.size.x / w, 0.6) if w > 0.0 else 1.0
+
+
+## 把拖曳位置限制在地圖範圍內，套用到地圖節點。
+func _apply_camera() -> void:
+	var size_px := _map.map_size_px() * _zoom
+	var view := _map_holder.size
+	var top := HUD_H - 40.0          # 上方留一點，讓豪華大殿的屋頂露出來
+	var bottom := view.y - DOCK_H - 30.0
+	if size_px.x <= view.x:
+		_pan.x = (view.x - size_px.x) / 2.0
+	else:
+		_pan.x = clampf(_pan.x, view.x - size_px.x, 0.0)
+	if size_px.y <= bottom - top:
+		_pan.y = top + (bottom - top - size_px.y) / 2.0
+	else:
+		_pan.y = clampf(_pan.y, bottom - size_px.y, top)
+	_map.scale = Vector2(_zoom, _zoom)
+	_map_base = _pan.floor()
 	_map.position = _map_base
+	DiscipleSprite.text_scale = 1.0 / _zoom
+
+
+## 以畫面上某一點為中心縮放。
+func _zoom_at(screen_pos: Vector2, new_zoom: float) -> void:
+	new_zoom = clampf(new_zoom, _zoom_min(), ZOOM_MAX)
+	var map_pt := (screen_pos - _pan) / _zoom
+	_zoom = new_zoom
+	_pan = screen_pos - map_pt * _zoom
+	_apply_camera()
 
 
 ## 上方浮動 HUD：靈石、日期與正魔傾向、時間速度。
@@ -372,6 +456,8 @@ func _build_hud() -> void:
 	srow.add_child(_icon("res_stone", 22))
 	_stones_label = _label("", C_INK, 18)
 	srow.add_child(_stones_label)
+	_faith_label = _label("", Color("#9a5a2a"), 13)
+	srow.add_child(_faith_label)
 	hud.add_child(stones)
 
 	var date := _pill()
@@ -479,6 +565,10 @@ func _build_sheet() -> void:
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 6)
 	_list_scroll.add_child(_list_box)
+	var mrow := _card_button(tr("UI_MASTER"), "btn_red", _open_master)
+	mrow.custom_minimum_size = Vector2(0, 40)
+	mrow.add_theme_font_size_override("font_size", 16)
+	_list_box.add_child(mrow)
 	for d in sim.disciples:
 		_list_box.add_child(_make_row(d))
 
@@ -612,11 +702,14 @@ func _build_toast() -> void:
 
 func _refresh_all() -> void:
 	_stones_label.text = str(sim.stones)
+	_faith_label.text = "香" + str(int(sim.faith))
 	_stones_label.add_theme_color_override("font_color", C_RED if sim.stones < 0 else C_INK)
 	var a := sim.sect_alignment()
 	var akey := "ALIGN_RIGHTEOUS" if a >= 25 else ("ALIGN_DEMONIC" if a <= -25 else "ALIGN_NEUTRAL")
 	_date_label.text = "%s · %s" % [t("UI_DATE", {"y": sim.year, "m": sim.month, "d": sim.day}), tr(akey)]
 	for b in _list_box.get_children():
+		if not b.has_meta("id"):
+			continue  # 掌門那一列
 		var d := sim.get_disciple(b.get_meta("id"))
 		var row: HBoxContainer = b.get_child(0)
 		var skin := ArtLibrary.skin_for_job(d.job, d.look_index())
@@ -702,6 +795,7 @@ func _set_tab(i: int) -> void:
 
 func _select(disciple_id: int) -> void:
 	_selected_id = disciple_id
+	_master_open = false
 	for id in _sprites:
 		var sp: DiscipleSprite = _sprites[id]
 		if sp.highlight != (id == disciple_id):
@@ -716,6 +810,7 @@ func _select(disciple_id: int) -> void:
 
 func _select_building(loc: String) -> void:
 	_selected_id = -1
+	_master_open = false
 	_selected_building = loc
 	_card.visible = true
 	_dim.visible = true
@@ -723,6 +818,9 @@ func _select_building(loc: String) -> void:
 
 
 func _refresh_card() -> void:
+	if _master_open:
+		_refresh_master_card()
+		return
 	if _selected_building != "":
 		_refresh_building_card()
 		return
@@ -774,6 +872,28 @@ func _refresh_card() -> void:
 	_card_box.add_child(_bar_row(tr("UI_CULT").split(" ")[0], 100.0 * d.cultivation / thr, Color("#5b7fb5"), "%d/%d" % [int(d.cultivation), int(thr)]))
 	_card_box.add_child(_label("%s %d　%s %d　%s %s" % [
 		tr("UI_ROOT"), d.root, tr("UI_COMP"), d.comprehension, tr("UI_ALIGN"), tr(d.alignment_key())], C_MUTED, 13))
+	var amb: String = sim.data.talents.ambitions[d.ambition].name_key if d.ambition != "" else "UI_NO_JOB"
+	_card_box.add_child(_label(t("UI_STAT_LINE", {"con": d.constitution, "el": tr(sim.data.talents.elements[d.element].name_key), "amb": tr(amb)}), C_MUTED, 13))
+	var sk: Array = d.skills.keys()
+	sk.sort_custom(func(a: String, b: String) -> bool: return d.skill(a) > d.skill(b))
+	var sk_text: Array = []
+	for k in sk.slice(0, 3):
+		sk_text.append("%s %d" % [tr(sim.data.talents.skills[k].name_key), int(d.skill(k))])
+	if not sk_text.is_empty():
+		_card_box.add_child(_label(t("UI_SKILL_LINE", {"list": "・".join(sk_text)}), C_MUTED, 13))
+	var trow := HBoxContainer.new()
+	var tlabel := _label(_tech_text(d), Color("#5b4fa0"), 13)
+	tlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	trow.add_child(tlabel)
+	var tb := Button.new()
+	tb.text = tr("UI_CHANGE_TECH")
+	tb.focus_mode = Control.FOCUS_NONE
+	tb.custom_minimum_size = Vector2(64, 28)
+	tb.add_theme_font_size_override("font_size", 12)
+	_style_button(tb, "btn_yellow", "btn_yellow")
+	tb.pressed.connect(_show_tech_picker.bind(d.id))
+	trow.add_child(tb)
+	_card_box.add_child(trow)
 
 	# 職司
 	_card_box.add_child(_label(tr("UI_JOB"), C_INK, 15))
@@ -789,7 +909,7 @@ func _refresh_card() -> void:
 		b.toggle_mode = true
 		b.button_pressed = d.job == job_id
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(96, 36)
+		b.custom_minimum_size = Vector2(96, 30)
 		if job_id != "" and not sim._job_location_ready(job_id):
 			b.modulate = Color(1, 1, 1, 0.5)  # 還沒蓋上班的地方
 		b.add_theme_font_size_override("font_size", 14)
@@ -1082,7 +1202,7 @@ func _place_event_panel() -> void:
 # ───────────────────────── 經營頁：倉庫、市集、任務榜 ─────────────────────────
 
 func _biz_signature() -> String:
-	var parts := [sim.sellable_stock(), sim.mission_board, sim.month, sim.stones]
+	var parts := [sim.sellable_stock(), sim.mission_board, sim.month, sim.stones, sim.book_offers, sim.library.size()]
 	for d in sim.disciples:
 		parts.append([d.id, d.job, d.away_days, d.errand.get("kind", ""), d.injured_days])
 	return var_to_str(parts)
@@ -1139,6 +1259,32 @@ func _refresh_business() -> void:
 			what = t("UI_ON_MISSION", {"title": tr(sim.data.missions.missions[d.errand.id].title)})
 		_biz_box.add_child(_label(t("UI_ON_ROAD", {"name": d.name, "what": what, "d": d.away_days}), C_JADE, 13))
 
+	# 書鋪
+	_biz_box.add_child(HSeparator.new())
+	_biz_box.add_child(_label(tr("UI_BOOKSHOP"), C_INK, 18))
+	if sim.book_offers.is_empty():
+		_biz_box.add_child(_label(tr("UI_BOOK_EMPTY"), C_MUTED, 14))
+	for i in sim.book_offers.size():
+		var bid: String = sim.book_offers[i]
+		var brow := HBoxContainer.new()
+		var bcol := VBoxContainer.new()
+		bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bcol.add_theme_constant_override("separation", 0)
+		bcol.add_child(_label(_tech_item_text(bid), _grade_color(bid).darkened(0.35), 15))
+		var bd := _label(tr(sim.tech_data(bid).desc_key), C_MUTED, 12)
+		bd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bd.custom_minimum_size.x = 190
+		bcol.add_child(bd)
+		var why_b := sim.library_block_reason(bid)
+		if why_b != "":
+			bcol.add_child(_label(tr(why_b), C_RED, 12))
+		brow.add_child(bcol)
+		var bb := _card_button(t("UI_BOOK_BUY", {"s": sim.book_price(bid)}), "btn_green", _on_buy_book.bind(i), why_b != "" or sim.stones < sim.book_price(bid))
+		bb.custom_minimum_size = Vector2(96, 38)
+		bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		brow.add_child(bb)
+		_biz_box.add_child(brow)
+
 	# 任務榜
 	var sep := HSeparator.new()
 	_biz_box.add_child(sep)
@@ -1172,6 +1318,12 @@ func _refresh_business() -> void:
 		b.pressed.connect(_show_mission_picker.bind(i))
 		row.add_child(b)
 		_biz_box.add_child(row)
+
+
+func _on_buy_book(i: int) -> void:
+	_run_command(func() -> void: sim.buy_book(i))
+	_biz_sig = ""
+	_refresh_business()
 
 
 func _biz_button(text: String, style: String, cb: Callable) -> Button:
@@ -1240,6 +1392,156 @@ func _on_send_mission(id: int, board_i: int) -> void:
 	_refresh_business()
 
 
+# ───────────────────────── 功法與掌門 ─────────────────────────
+
+func _tech_text(d: Disciple) -> String:
+	if d.technique == "":
+		return tr("UI_TECH_NONE")
+	var td := sim.tech_data(d.technique)
+	var pct := int(100.0 * d.tech_progress / sim.tech_need(d, d.technique)) if d.tech_level(d.technique) < int(sim.data.techniques.max_level) else 100
+	return t("UI_TECH_LINE", {"tech": tr(td.name_key), "n": d.tech_level(d.technique), "p": pct})
+
+
+func _tech_item_text(id: String) -> String:
+	var td := sim.tech_data(id)
+	var el := tr(sim.data.talents.elements[td.element].name_key) if String(td.element) != "" else tr("UI_TECH_NO_EL")
+	return t("UI_TECH_ITEM", {"name": tr(td.name_key), "g": tr(sim.data.techniques.grades[str(td.grade)].name_key), "el": el})
+
+
+func _grade_color(id: String) -> Color:
+	return Color(String(sim.data.techniques.grades[str(sim.tech_data(id).grade)].color))
+
+
+## 換功法選單：列出藏經閣所有功法。
+func _show_tech_picker(disciple_id: int) -> void:
+	var d := sim.get_disciple(disciple_id)
+	if d == null:
+		return
+	_clear_event_box()
+	_event_box.add_child(_label(t("UI_TECH_PICK_TITLE", {"n": sim.library.size(), "cap": sim.library_capacity()}), C_RED, 20))
+	for id in sim.library:
+		var b := Button.new()
+		b.text = _tech_item_text(id) + ("　" + str(d.tech_level(id)) + "層" if d.tech_level(id) > 0 else "")
+		b.custom_minimum_size = Vector2(290, 34)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_color_override("font_color", _grade_color(id).darkened(0.35))
+		_style_button(b, "btn_green" if d.technique == id else "btn_yellow", "btn_yellow")
+		b.pressed.connect(func() -> void:
+			_close_event_card()
+			_run_command(func() -> void: sim.set_technique(d, id)))
+		_event_box.add_child(b)
+		var desc := _wrap_label(tr(sim.tech_data(id).desc_key), C_MUTED, 12)
+		_event_box.add_child(desc)
+	var cancel := Button.new()
+	cancel.text = tr("UI_CANCEL")
+	cancel.flat = true
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.add_theme_color_override("font_color", C_MUTED)
+	cancel.pressed.connect(_close_event_card)
+	_event_box.add_child(cancel)
+	_place_event_panel()
+
+
+func _open_master() -> void:
+	_selected_id = -1
+	_selected_building = ""
+	_master_open = true
+	_card.visible = true
+	_dim.visible = true
+	_refresh_card()
+
+
+func _card_button(text: String, style: String, cb: Callable, disabled: bool = false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 34)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_font_size_override("font_size", 14)
+	_style_button(b, style, style)
+	if style != "btn_yellow":
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_disabled_color", Color(0.4, 0.35, 0.3, 0.6))
+	b.disabled = disabled
+	b.pressed.connect(cb)
+	return b
+
+
+## 掌門卡：數值、修為、信仰用法、功法。
+func _refresh_master_card() -> void:
+	for c in _card_box.get_children():
+		_card_box.remove_child(c)
+		c.queue_free()
+	var m := sim.master
+	var cfg: Dictionary = sim.data.economy.master
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	head.add_child(_avatar("sect_master", 64))
+	var nb := VBoxContainer.new()
+	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nb.add_theme_constant_override("separation", 1)
+	nb.add_child(_label(tr("UI_MASTER"), C_INK, 22))
+	nb.add_child(_label(_realm_text(m), C_JADE, 14))
+	nb.add_child(_label(t("UI_MASTER_LINE", {"root": m.root, "comp": m.comprehension, "con": m.constitution, "el": tr(sim.data.talents.elements[m.element].name_key)}), C_MUTED, 12))
+	head.add_child(nb)
+	head.add_child(_close_button(_select.bind(-1)))
+	_card_box.add_child(head)
+
+	var thr := sim.master_threshold()
+	_card_box.add_child(_bar_row(tr("UI_CULT").split(" ")[0], 100.0 * m.cultivation / thr, Color("#5b7fb5"), "%d/%d" % [int(m.cultivation), int(thr)]))
+	_card_box.add_child(_label(t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
+	_card_box.add_child(_label(t("UI_SECT_STATUS", {"f": int(sim.fortune), "v": sim.vein_level(), "el": tr(sim.data.talents.elements[sim.vein_element].name_key)}), C_MUTED, 13))
+	if sim.master_can_break():
+		_card_box.add_child(_card_button(t("UI_MASTER_BREAK", {"p": int(sim.master_break_chance(false) * 100)}), "btn_green", func() -> void:
+			_run_command(func() -> void: sim.master_breakthrough(false))))
+		_card_box.add_child(_card_button(t("UI_MASTER_BREAK_BLESS", {"f": int(cfg.faith_bless_cost), "p": int(sim.master_break_chance(true) * 100)}), "btn_red", func() -> void:
+			_run_command(func() -> void: sim.master_breakthrough(true)), sim.faith < float(cfg.faith_bless_cost)))
+	else:
+		_card_box.add_child(_card_button(t("UI_MASTER_INFUSE", {"f": int(cfg.faith_infuse_cost), "n": int(cfg.faith_infuse_amount)}), "btn_yellow", func() -> void:
+			_run_command(func() -> void: sim.master_infuse()), sim.faith < float(cfg.faith_infuse_cost)))
+
+	_card_box.add_child(_label(tr("UI_MASTER_TECHS"), C_INK, 15))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(300, mini(sim.library.size(), 4) * 62)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 4)
+	scroll.add_child(list)
+	for id in sim.library:
+		var row := HBoxContainer.new()
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		var lv := m.tech_level(id)
+		var name_l := _label(_tech_item_text(id) + ("　%d層" % lv if lv > 0 else ""), _grade_color(id).darkened(0.35), 14)
+		col.add_child(name_l)
+		if m.technique == id:
+			col.add_child(_label(_tech_text(m), Color("#5b4fa0"), 12))
+		row.add_child(col)
+		if m.technique != id:
+			var pb := _card_button(tr("UI_MASTER_PRACTICE"), "btn_yellow", func() -> void:
+				_run_command(func() -> void: sim.set_technique(sim.master, id)))
+			pb.custom_minimum_size = Vector2(64, 30)
+			pb.add_theme_font_size_override("font_size", 12)
+			row.add_child(pb)
+		if lv < int(sim.data.techniques.max_level):
+			var cost := sim.master_level_cost(id)
+			var lb := _card_button(t("UI_MASTER_LEVEL", {"f": int(cost), "n": lv + 1}), "btn_red", func() -> void:
+				_run_command(func() -> void: sim.master_level_technique(id)), sim.faith < cost)
+			lb.custom_minimum_size = Vector2(96, 30)
+			lb.add_theme_font_size_override("font_size", 11)
+			row.add_child(lb)
+		list.add_child(row)
+	_card_box.add_child(scroll)
+	_card.size = Vector2.ZERO
+	_card.reset_size()
+	_card.position = ((size - _card.size) / 2.0).floor()
+	_card.position.y = maxf(_card.position.y - 20.0, HUD_H)
+
+
 # ───────────────────────── 建築卡 ─────────────────────────
 
 func _refresh_building_card() -> void:
@@ -1285,13 +1587,40 @@ func _refresh_building_card() -> void:
 	if loc == "dorm":
 		var caps: Array = b.dorm_capacity
 		fx_text = t("BLD_FX_DORM_CAP", {"n": sim.capacity(), "m": caps[mini(lv + 1, caps.size() - 1)]})
+	elif loc == "library":
+		var cap: Array = b.library_capacity
+		var mg: Array = b.library_max_grade
+		var nxt := mini(maxi(lv, 0) + 1, cap.size() - 1)
+		fx_text = t("BLD_FX_LIBRARY", {"n": cap[maxi(lv, 0)], "g": tr("TG_%d" % int(mg[maxi(lv, 0)])), "n2": cap[nxt], "g2": tr("TG_%d" % int(mg[nxt]))})
+	elif loc == "temple":
+		var tm: Array = sim.data.economy.faith.temple_mult
+		fx_text = t("BLD_FX_TEMPLE", {"m": _mult_text(float(tm[maxi(lv, 0)]))}) + "（→ ×%s）" % _mult_text(float(tm[mini(maxi(lv, 0) + 1, tm.size() - 1)]))
+	elif loc == "array":
+		fx_text = t("BLD_FX_ARRAY", {"m": maxi(lv, 0)})
+	elif loc == "training":
+		fx_text = t("BLD_FX_TRAINING", {"m": _mult_text(sim.building_mult("training_skill_mult", "training")), "p": maxi(lv, 0) * int(sim.data.missions.power.training_per_level)})
 	var fx := _label(fx_text, C_MUTED, 14)
 	fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fx.custom_minimum_size.x = 290  # 自動換行的字要有寬度，不然卡片會被撐得超高
 	_card_box.add_child(fx)
 
+	# 藏經閣：列出收藏
+	if loc == "library":
+		var names: Array = []
+		for id in sim.library:
+			names.append("《%s》" % tr(sim.tech_data(id).name_key))
+		_card_box.add_child(_wrap_label(t("UI_TECH_PICK_TITLE", {"n": sim.library.size(), "cap": sim.library_capacity()}) + "：" + "".join(names), C_JADE, 13))
+	# 祖師堂：信仰與祭典
+	if loc == "temple":
+		_card_box.add_child(_label(t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
+		var why_r := sim.ritual_block_reason()
+		_card_box.add_child(_card_button(t("UI_RITUAL", {"s": int(sim.data.economy.faith.ritual_cost)}), "btn_red", func() -> void:
+			_run_command(func() -> void: sim.hold_ritual()), why_r != ""))
+		if why_r != "":
+			_card_box.add_child(_label(t(why_r, {"n": sim.ritual_days_left()}), C_MUTED, 13))
 	# 議事大廳：人數與收徒大會
 	if loc == "hall":
+		_card_box.add_child(_label(t("UI_SECT_STATUS", {"f": int(sim.fortune), "v": sim.vein_level(), "el": tr(sim.data.talents.elements[sim.vein_element].name_key)}), C_MUTED, 13))
 		_card_box.add_child(_label(t("UI_HEADCOUNT", {"n": sim.disciples.size(), "cap": sim.capacity()}), C_JADE, 15))
 		var fair := Button.new()
 		fair.text = t("UI_FAIR", {"s": int(sim.data.economy.recruit.fair_cost)})
@@ -1403,11 +1732,58 @@ func _run_command(cmd: Callable) -> void:
 
 # ───────────────────────── 地圖互動與疊圖 ─────────────────────────
 
+## 地圖操作：單指（或滑鼠）拖曳捲動、雙指或滾輪縮放；沒拖動的放開才算點擊。
 func _on_map_input(event: InputEvent) -> void:
-	var pressed: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	if not pressed:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		_pinch_dist = 0.0
 		return
-	var map_pos: Vector2 = (event.position - _map.position) / MAP_SCALE
+	if event is InputEventScreenDrag:
+		_touches[event.index] = event.position
+		if _touches.size() >= 2:
+			var pts: Array = _touches.values()
+			var d: float = (pts[0] as Vector2).distance_to(pts[1])
+			var mid: Vector2 = ((pts[0] as Vector2) + (pts[1] as Vector2)) / 2.0
+			if _pinch_dist > 0.0:
+				_zoom_at(mid, _zoom * d / _pinch_dist)
+			_pinch_dist = d
+			_dragged = true
+		return
+	if event is InputEventMagnifyGesture:
+		_zoom_at(event.position, _zoom * event.factor)
+		return
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			_zoom_at(event.position, _zoom * 1.1)
+			return
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			_zoom_at(event.position, _zoom / 1.1)
+			return
+		if event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if event.pressed:
+			_mouse_down = true
+			_dragged = false
+			_press_pos = event.position
+			return
+		_mouse_down = false
+		if _dragged or _touches.size() >= 2:
+			return
+		_tap_map(event.position)
+		return
+	if event is InputEventMouseMotion and _mouse_down and _touches.size() < 2:
+		if not _dragged and event.position.distance_to(_press_pos) < TAP_SLOP:
+			return
+		_dragged = true
+		_pan += event.relative
+		_apply_camera()
+
+
+func _tap_map(screen_pos: Vector2) -> void:
+	var map_pos: Vector2 = (screen_pos - _map.position) / _zoom
 	var best_id := -1
 	var best_dist := 16.0
 	for id in _sprites:
@@ -1418,6 +1794,9 @@ func _on_map_input(event: InputEvent) -> void:
 		if dist < best_dist:
 			best_dist = dist
 			best_id = id
+	if _master_sprite != null and (_master_sprite.position + Vector2(0, -6)).distance_to(map_pos) < minf(best_dist, 16.0):
+		_open_master()
+		return
 	if best_id >= 0:
 		_select(best_id)
 		return
@@ -1462,7 +1841,7 @@ func _update_fx(delta: float) -> void:
 
 
 func _sprite_screen(s: DiscipleSprite, offset: Vector2) -> Vector2:
-	return _map.position + (s.position + offset) * MAP_SCALE
+	return _map.position + (s.position + offset) * _zoom
 
 
 func _draw_fx() -> void:
@@ -1506,7 +1885,7 @@ func _ease_out(x: float) -> float:
 func _draw_alert(pos: Vector2, scale_f: float) -> void:
 	var art: Variant = ArtLibrary.get_art("fx", "alert")
 	if art != null:
-		var sz: Vector2 = art.size * MAP_SCALE * scale_f
+		var sz: Vector2 = art.size * _zoom * scale_f
 		_overlay.draw_texture_rect(art.texture, Rect2(pos - Vector2(sz.x / 2.0, sz.y), sz), false)
 		return
 	var r := 12.0 * scale_f
@@ -1521,7 +1900,7 @@ func _draw_alert(pos: Vector2, scale_f: float) -> void:
 func _draw_sweat(pos: Vector2, alpha: float) -> void:
 	var art: Variant = ArtLibrary.get_art("fx", "sweat")
 	if art != null:
-		var sz: Vector2 = art.size * MAP_SCALE
+		var sz: Vector2 = art.size * _zoom
 		_overlay.draw_texture_rect(art.texture, Rect2(pos - sz / 2.0, sz), false, Color(1, 1, 1, alpha))
 		return
 	var col := Color("#7cc3ef", alpha)
@@ -1534,7 +1913,7 @@ func _draw_stamp(center: Vector2, scale_f: float, alpha: float) -> void:
 	_overlay.draw_set_transform(center, -0.2, Vector2(scale_f, scale_f))
 	var art: Variant = ArtLibrary.get_art("fx", "stamp")
 	if art != null:
-		var sz: Vector2 = art.size * MAP_SCALE
+		var sz: Vector2 = art.size * _zoom
 		_overlay.draw_texture_rect(art.texture, Rect2(-sz / 2.0, sz), false, Color(1, 1, 1, alpha))
 	else:
 		var text := tr("FX_CAUGHT")
@@ -1557,7 +1936,7 @@ func _draw_overlay() -> void:
 		if not s.visible:
 			continue
 		if d.id == _selected_id:
-			var feet := _map.position + (s.position + Vector2(0, 7)) * MAP_SCALE
+			var feet := _map.position + (s.position + Vector2(0, 7)) * _zoom
 			_overlay.draw_arc(feet, 16.0, 0.0, TAU, 32, C_RED, 2.5)
 		# 只標出沒在幹活的人，摸魚的一眼就看得到
 		if s.is_walking() or d.activity == "work":
@@ -1565,8 +1944,8 @@ func _draw_overlay() -> void:
 		var icon: Variant = ArtLibrary.status_icon(d.activity)
 		if icon == null:
 			continue
-		var isz: Vector2 = icon.size * MAP_SCALE
-		var top := _map.position + (s.position + Vector2(0, -16)) * MAP_SCALE
+		var isz: Vector2 = icon.size * _zoom
+		var top := _map.position + (s.position + Vector2(0, -16)) * _zoom
 		_overlay.draw_texture_rect(icon.texture, Rect2(top - Vector2(isz.x / 2.0, isz.y), isz), false)
 	_draw_fx()
 

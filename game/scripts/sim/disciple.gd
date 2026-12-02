@@ -21,12 +21,27 @@ var injured_days: int = 0     ## 養傷還剩幾天
 var deter_days: int = 0       ## 剛被罰過，還有幾天不太敢偷懶
 var punish_days: int = 0      ## 受罰（罰抄、掃茅廁）還剩幾天
 var punish_loc: String = ""   ## 受罰地點（對應 map.json）
+var constitution: int = 50    ## 根骨 1~100：戰力、受傷時間
+var element: String = ""      ## 五行靈根屬性（talents.json 的 elements）
+var skills: Dictionary = {}   ## 技藝熟練度：技藝 id → 0~100
+var ambition: String = ""     ## 志向（talents.json 的 ambitions）
+var technique: String = ""    ## 正在修練的功法 id
+var tech_levels: Dictionary = {}  ## 功法 id → 層數（1~5）
+var tech_progress: float = 0.0    ## 正在修練那本功法的進度
 var errand: Dictionary = {}   ## 出門辦事：{"kind": "caravan"/"mission", ...}；空 = 一般下山或在宗門
 var look: int = -1            ## 外觀編號（-1 = 用 id 決定；招收的新弟子會隨機給，候選人預覽才會跟收下後一樣）
 
 ## 本月統計（月結後歸零）
 var month_work_days: int = 0
 var month_slack_days: int = 0
+
+
+func skill(id: String) -> float:
+	return float(skills.get(id, 0.0))
+
+
+func tech_level(id: String) -> int:
+	return int(tech_levels.get(id, 0))
 
 
 ## 決定外觀用的編號。

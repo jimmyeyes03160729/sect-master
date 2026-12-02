@@ -19,6 +19,7 @@ const SAVE_FIELDS := [
 	"history", "enforcer_id", "punishment", "levels", "construction", "_recent_lines",
 	"pending_card", "last_card_day", "card_seen", "fair_candidates", "last_fair_day",
 	"demand", "saturation", "mission_board", "grudge",
+	"library", "book_offers", "faith", "fortune", "vein_element", "last_ritual_day",
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -49,6 +50,13 @@ var demand: Dictionary = {}         ## 城鎮 → 產品 → 需求倍率（每�
 var saturation: Dictionary = {}     ## 城鎮 → 產品 → 最近賣太多壓低的比例
 var mission_board: Array = []       ## 任務榜上的委託 id
 var grudge: int = 0                 ## 黑道委託結下的仇（報復事件會消耗）
+var master: Disciple                ## 掌門（玩家本人），資料結構跟弟子一樣，另外存
+var library: Array = []             ## 藏經閣收藏的功法 id
+var book_offers: Array = []         ## 青石城書鋪這個月在賣的功法 id
+var faith: float = 0.0              ## 信仰（香火），只給掌門用
+var fortune: float = 50.0           ## 宗門氣運 0~100
+var vein_element: String = ""       ## 龍脈屬性
+var last_ritual_day: int = -9999
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -67,6 +75,11 @@ func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
 		levels[loc] = int(data.buildings.plots[loc].start)
 	_init_market()
 	_refresh_missions()
+	fortune = float(eco.fortune.start)
+	vein_element = _roll_element()
+	library.assign(data.techniques.starting)
+	master = _make_master()
+	_refresh_books()
 	for i in disciple_count:
 		disciples.append(_make_disciple(i))
 	_give_starting_jobs()
@@ -93,6 +106,7 @@ func to_save() -> Dictionary:
 	for d in disciples:
 		ds.append(d.to_save())
 	out["disciples"] = ds
+	out["master"] = master.to_save()
 	return out
 
 
@@ -117,6 +131,26 @@ func load_save(s: Dictionary) -> bool:
 	rng.state = int(s.rng_state)
 	if demand.is_empty():
 		_init_market()
+	# 新版加的產品，舊存檔的市集與倉庫補上
+	for town in data.market.towns:
+		for p in data.market.products:
+			if not demand[town].has(p):
+				demand[town][p] = 1.0
+				saturation[town][p] = 0.0
+	for p in data.economy.products:
+		if not stock.has(p):
+			stock[p] = 0.0
+	if s.has("master"):
+		master = Disciple.new()
+		master.load_save(s.master)
+	else:
+		master = _make_master()  # 舊存檔沒有掌門資料
+	if library.is_empty():
+		library.assign(data.techniques.starting)
+	if vein_element == "":
+		vein_element = _roll_element()
+	for d in disciples:
+		_fill_new_fields(d)
 	if mission_board.is_empty():
 		_refresh_missions()
 	# 新版加的建築，舊存檔沒有的話補上初始等級
@@ -268,6 +302,7 @@ func _building_mishaps(events: Array[Dictionary]) -> void:
 		if int(levels[loc]) != 1 or rng.randf() >= float(b.mishap_chance):
 			continue
 		var victim: Disciple = disciples[rng.randi_range(0, disciples.size() - 1)]
+		add_fortune(float(data.economy.fortune.mishap))
 		for d in disciples:
 			d.mood = clampf(d.mood + float(b.mishap_mood), 0.0, 100.0)
 		events.append(_add_log(_pick_line(data.events.mishap_lines), {"name": victim.name}, {"loc": data.map.locations[loc].name_key}))
@@ -429,6 +464,14 @@ func _apply_card_effects(fx: Dictionary) -> void:
 	if fx.get("dismiss_enforcer", false) and enforcer_id >= 0:
 		appoint_enforcer(enforcer_id)
 	grudge = maxi(grudge + int(fx.get("grudge", 0)), 0)
+	add_fortune(float(fx.get("fortune", 0)))
+	faith += float(fx.get("faith", 0))
+	if fx.has("technique"):
+		var tid := String(fx.technique)
+		if tid.begins_with("random:"):
+			tid = random_technique(int(tid.get_slice(":", 1)))
+		if tid != "":
+			add_technique(tid, "SRC_EVENT")
 	if fx.get("recruit", false) and pending_card.has("cand"):
 		recruit(pending_card.cand, float(fx.get("recruit_loyalty", 0)))
 	var t := get_disciple(int(pending_card.get("target", -1)))
@@ -479,6 +522,7 @@ func make_candidate(profile_id: String) -> Dictionary:
 	var pf: Dictionary = data.economy.recruit.profiles[profile_id]
 	var d := _make_disciple(_next_id())
 	var bonus := int(pf.get("root_per_hall", 0)) * maxi(building_level("hall") - 1, 0)
+	bonus += int(data.economy.vein.recruit_per_level) * vein_level() + int(fortune_bonus("recruit_div"))
 	d.root = clampi(rng.randi_range(int(pf.root[0]), int(pf.root[1])) + bonus, 1, 100)
 	d.comprehension = rng.randi_range(int(pf.comprehension[0]), int(pf.comprehension[1]))
 	d.loyalty = rng.randf_range(float(pf.loyalty[0]), float(pf.loyalty[1]))
@@ -552,6 +596,288 @@ func fair_pick(i: int) -> Disciple:
 
 func fair_close() -> void:
 	fair_candidates.clear()
+
+
+# ───────────────────────── 功法與藏經閣 ─────────────────────────
+
+func tech_data(id: String) -> Dictionary:
+	return data.techniques.techniques[id]
+
+
+## 某人身上某類功法的加成（只算他正在修練的那本）。
+func _tech_bonus(d: Disciple, kind: String, skill_id: String = "") -> float:
+	if d.technique == "" or not data.techniques.techniques.has(d.technique):
+		return 0.0
+	var t := tech_data(d.technique)
+	if t.kind != kind:
+		return 0.0
+	if kind == "craft" and String(t.get("skill", "")) != skill_id:
+		return 0.0
+	return float(t.per_level) * d.tech_level(d.technique)
+
+
+## 修為倍率：龍脈、靈根屬性對上龍脈、修煉類功法。
+func cultivation_mult(d: Disciple) -> float:
+	var v: Dictionary = data.economy.vein
+	var m := 1.0 + float(v.per_level) * vein_level()
+	if d.element == vein_element:
+		m *= float(v.element_bonus)
+	return m * (1.0 + _tech_bonus(d, "cultivate"))
+
+
+func tech_need(d: Disciple, id: String) -> float:
+	var t := tech_data(id)
+	return float(data.techniques.level_base) * (d.tech_level(id) + 1) * float(data.techniques.grades[str(t.grade)].mult)
+
+
+## 累積功法進度，滿了升一層；魔功會把人拉向偏魔。回傳是否升層。
+func _practice_technique(d: Disciple, amount: float) -> bool:
+	if d.technique == "" or not data.techniques.techniques.has(d.technique):
+		return false
+	var t := tech_data(d.technique)
+	var lv := d.tech_level(d.technique)
+	if int(t.get("align_drift", 0)) != 0 and rng.randf() < 0.1:
+		d.alignment = clampi(d.alignment + int(t.align_drift), -100, 100)
+	if lv >= int(data.techniques.max_level):
+		return false
+	var gain := amount * (0.5 + d.comprehension / 100.0)
+	if String(t.element) != "" and String(t.element) == d.element:
+		gain *= float(data.techniques.element_match)
+	d.tech_progress += gain
+	if d.tech_progress < tech_need(d, d.technique):
+		return false
+	d.tech_progress = 0.0
+	d.tech_levels[d.technique] = lv + 1
+	if d.id >= 0:
+		_add_log("LOG_TECH_UP", {"name": d.name, "n": lv + 1}, {"tech": t.name_key})
+	else:
+		_add_log("LOG_MASTER_TECH_UP", {"n": lv + 1}, {"tech": t.name_key})
+	return true
+
+
+## 換修練的功法（進度歸零，但已學會的層數保留）。
+func set_technique(d: Disciple, id: String) -> void:
+	if d == null or not library.has(id) or d.technique == id:
+		return
+	d.technique = id
+	d.tech_progress = 0.0
+	if d.tech_level(id) == 0:
+		d.tech_levels[id] = 1
+
+
+func library_capacity() -> int:
+	var caps: Array = data.buildings.library_capacity
+	return int(caps[clampi(building_level("library"), 0, caps.size() - 1)])
+
+
+func library_max_grade() -> int:
+	var g: Array = data.buildings.library_max_grade
+	return int(g[clampi(building_level("library"), 0, g.size() - 1)])
+
+
+## 能不能收進藏經閣：可以回傳 ""，不行回傳原因 key。
+func library_block_reason(id: String) -> String:
+	if library.has(id):
+		return "UI_TECH_OWNED"
+	if int(tech_data(id).grade) > library_max_grade():
+		return "UI_TECH_GRADE_TOO_HIGH"
+	if library.size() >= library_capacity():
+		return "UI_LIBRARY_FULL"
+	return ""
+
+
+## 取得一本功法。收不下就轉手賣掉換靈石。回傳是否收進藏經閣。
+func add_technique(id: String, source_key: String) -> bool:
+	var why := library_block_reason(id)
+	var t := tech_data(id)
+	if why == "UI_TECH_OWNED":
+		return false
+	if why != "":
+		var price_got := int(float(data.techniques.grades[str(t.grade)].price) * 0.3)
+		stones += price_got
+		_add_log("LOG_TECH_SOLD", {"amount": price_got}, {"tech": t.name_key, "why": why})
+		return false
+	library.append(id)
+	_add_log("LOG_TECH_GET", {}, {"tech": t.name_key, "src": source_key})
+	return true
+
+
+## 隨機挑一本還沒有的功法（品階不超過 max_grade）。
+func random_technique(max_grade: int, demonic_ok: bool = true) -> String:
+	var pool: Array = []
+	for id in data.techniques.techniques:
+		var t := tech_data(id)
+		if library.has(id) or int(t.grade) > max_grade:
+			continue
+		if not demonic_ok and int(t.get("align_drift", 0)) < 0:
+			continue
+		pool.append(id)
+	return "" if pool.is_empty() else pool[rng.randi_range(0, pool.size() - 1)]
+
+
+func _refresh_books() -> void:
+	book_offers.clear()
+	var bs: Dictionary = data.market.bookshop
+	for i in int(bs.offers):
+		var id := random_technique(int(bs.max_grade))
+		if id != "" and not book_offers.has(id):
+			book_offers.append(id)
+
+
+func book_price(id: String) -> int:
+	return int(data.techniques.grades[str(tech_data(id).grade)].price)
+
+
+func buy_book(i: int) -> bool:
+	if i < 0 or i >= book_offers.size():
+		return false
+	var id: String = book_offers[i]
+	if stones < book_price(id) or library_block_reason(id) != "":
+		return false
+	stones -= book_price(id)
+	book_offers.remove_at(i)
+	return add_technique(id, "SRC_BOOKSHOP")
+
+
+# ───────────────────────── 掌門、信仰、氣運、龍脈 ─────────────────────────
+
+func vein_level() -> int:
+	var v: Dictionary = data.economy.vein
+	return mini(int(v.base) + maxi(building_level("array"), 0), int(v.max))
+
+
+func _master_day(events: Array[Dictionary]) -> void:
+	var cfg: Dictionary = data.economy.master
+	# 掌門在宗門裡四處走走：議事大廳、靜室、廣場，蓋好的祖師堂、藏經閣也會去
+	if rng.randf() < 0.3:
+		var spots: Array = ["hall", "plaza"]
+		for loc in ["meditation", "temple", "library"]:
+			if building_level(loc) > 0:
+				spots.append(loc)
+		master.location = spots[rng.randi_range(0, spots.size() - 1)]
+	master.cultivation += float(cfg.daily_cultivation) * (0.5 + master.root / 100.0) * cultivation_mult(master)
+	_practice_technique(master, 1.0)
+
+
+func master_threshold() -> float:
+	return breakthrough_threshold(master)
+
+
+func master_can_break() -> bool:
+	return master.cultivation >= master_threshold()
+
+
+func master_break_chance(blessed: bool = false) -> float:
+	var cfg: Dictionary = data.economy.master
+	var c := float(cfg.breakthrough_base) + master.comprehension / 200.0 + fortune_bonus("breakthrough_div")
+	if blessed:
+		c += float(cfg.faith_bless_bonus)
+	return clampf(c, 0.05, 0.98)
+
+
+## 掌門突破。blessed = 花信仰請祖師保佑。
+func master_breakthrough(blessed: bool) -> bool:
+	var cfg: Dictionary = data.economy.master
+	if not master_can_break():
+		return false
+	if blessed:
+		if faith < float(cfg.faith_bless_cost):
+			return false
+		faith -= float(cfg.faith_bless_cost)
+	if rng.randf() < master_break_chance(blessed):
+		master.cultivation = 0.0
+		master.realm += 1
+		_add_log("LOG_MASTER_BREAK_OK", {}, {}, realm_label(master))
+		for d in disciples:
+			d.loyalty = clampf(d.loyalty + 2.0, 0.0, 100.0)
+		return true
+	master.cultivation *= float(cfg.fail_keep)
+	_add_log("LOG_MASTER_BREAK_FAIL", {})
+	return false
+
+
+## 香火灌頂：花信仰換修為。
+func master_infuse() -> bool:
+	var cfg: Dictionary = data.economy.master
+	if faith < float(cfg.faith_infuse_cost):
+		return false
+	faith -= float(cfg.faith_infuse_cost)
+	master.cultivation += float(cfg.faith_infuse_amount)
+	_add_log("LOG_MASTER_INFUSE", {"n": int(cfg.faith_infuse_amount)})
+	return true
+
+
+func master_level_cost(id: String) -> float:
+	var t := tech_data(id)
+	return float(data.economy.master.faith_level_cost) * (master.tech_level(id) + 1) * float(data.techniques.grades[str(t.grade)].mult)
+
+
+## 花信仰直接替掌門的功法升一層。
+func master_level_technique(id: String) -> bool:
+	if not library.has(id) or master.tech_level(id) >= int(data.techniques.max_level):
+		return false
+	var cost := master_level_cost(id)
+	if faith < cost:
+		return false
+	faith -= cost
+	var lv := master.tech_level(id)
+	master.tech_levels[id] = lv + 1
+	_add_log("LOG_MASTER_TECH_UP", {"n": lv + 1}, {"tech": tech_data(id).name_key})
+	return true
+
+
+## 每天的香火：忠誠夠高的弟子會去上香。
+func faith_per_day() -> float:
+	var f: Dictionary = data.economy.faith
+	var total := 0.0
+	for d in disciples:
+		if d.is_away():
+			continue
+		total += maxf(d.loyalty - float(f.loyalty_floor), 0.0) / float(f.loyalty_span) * float(f.per_disciple)
+	var mults: Array = f.temple_mult
+	return total * float(mults[clampi(building_level("temple"), 0, mults.size() - 1)])
+
+
+func _faith_day() -> void:
+	faith += faith_per_day()
+
+
+## 氣運對某件事的加減（偏離 50 越多影響越大）。
+func fortune_bonus(div_key: String) -> float:
+	return (fortune - 50.0) / float(data.economy.fortune[div_key])
+
+
+func add_fortune(v: float) -> void:
+	fortune = clampf(fortune + v, 0.0, 100.0)
+
+
+func ritual_block_reason() -> String:
+	var f: Dictionary = data.economy.faith
+	if building_level("temple") <= 0:
+		return "UI_NEED_TEMPLE"
+	if total_days - last_ritual_day < int(f.ritual_cooldown):
+		return "UI_RITUAL_COOLDOWN"
+	if stones < int(f.ritual_cost):
+		return "UI_NEED_STONES"
+	return ""
+
+
+func ritual_days_left() -> int:
+	return maxi(int(data.economy.faith.ritual_cooldown) - (total_days - last_ritual_day), 0)
+
+
+## 祖師堂祭典：花靈石，全宗心情、氣運上升。
+func hold_ritual() -> bool:
+	if ritual_block_reason() != "":
+		return false
+	var f: Dictionary = data.economy.faith
+	stones -= int(f.ritual_cost)
+	last_ritual_day = total_days
+	add_fortune(float(f.ritual_fortune))
+	for d in disciples:
+		d.mood = clampf(d.mood + float(f.ritual_mood), 0.0, 100.0)
+	_add_log("LOG_RITUAL", {})
+	return true
 
 
 # ───────────────────────── 市集 ─────────────────────────
@@ -649,10 +975,12 @@ func _resolve_caravan(d: Disciple, events: Array[Dictionary]) -> void:
 	var town_key: String = m.towns[town].name_key
 	_set_activity(d, "rest")
 	if rng.randf() < float(m.towns[town].rob_chance):
-		d.injured_days = int(m.robbed_injury_days)
+		d.injured_days = injury_days(d, int(m.robbed_injury_days))
 		events.append(_add_log("LOG_CARAVAN_ROBBED", {"name": d.name}, {"town": town_key}))
 		return
-	var got := _sell_goods(town, d.errand.goods)
+	var trade_mult := 1.0 + d.skill("trade") * float(data.talents.skill_output_bonus) + _tech_bonus(d, "craft", "trade")
+	var got := int(round(_sell_goods(town, d.errand.goods) * trade_mult))
+	d.skills["trade"] = minf(d.skill("trade") + float(data.talents.skill_growth) * int(m.towns[town].days), 100.0)
 	if d.has_trait(String(m.skim_trait)) and rng.randf() < float(m.skim_chance):
 		var skim := int(round(got * float(m.skim_ratio)))
 		stones += got - skim
@@ -695,13 +1023,21 @@ func mission_power(d: Disciple) -> float:
 	for t in d.traits:
 		p += float(pw.traits.get(t, 0))
 	p += float(pw.jobs.get(d.job, 0))
+	p += d.constitution * float(pw.get("per_constitution", 0.0)) + d.skill("combat") * float(pw.get("per_combat_skill", 0.0))
+	p += _tech_bonus(d, "combat") + maxi(building_level("training"), 0) * float(pw.get("training_per_level", 0))
+	p += float(data.talents.ambitions.get(d.ambition, {}).get("mission_power", 0))
 	return p
+
+
+## 根骨好的人傷得比較輕。
+func injury_days(d: Disciple, base: int) -> int:
+	return maxi(1, int(round(base * (1.3 - d.constitution / 100.0 * 0.6))))
 
 
 func mission_chance(d: Disciple, mission_id: String) -> float:
 	var ms: Dictionary = data.missions
 	var diff := float(ms.missions[mission_id].difficulty)
-	return clampf(0.5 + (mission_power(d) - diff) / float(ms.chance_scale), float(ms.chance_min), float(ms.chance_max))
+	return clampf(0.5 + (mission_power(d) - diff) / float(ms.chance_scale) + fortune_bonus("mission_div"), float(ms.chance_min), float(ms.chance_max))
 
 
 ## 能派出去的人：在宗門、沒受傷、沒在受罰、不是執法長老。
@@ -733,7 +1069,7 @@ func _resolve_mission(d: Disciple, events: Array[Dictionary]) -> void:
 	var m: Dictionary = ms.missions[id]
 	_set_activity(d, "rest")
 	if rng.randf() >= float(d.errand.chance):
-		d.injured_days = int(m.injury_days)
+		d.injured_days = injury_days(d, int(m.injury_days))
 		d.mood = clampf(d.mood - 6.0, 0.0, 100.0)
 		events.append(_add_log("LOG_MISSION_FAIL", {"name": d.name}, {"title": m.title}))
 		return
@@ -747,6 +1083,12 @@ func _resolve_mission(d: Disciple, events: Array[Dictionary]) -> void:
 	d.mood = clampf(d.mood + 4.0, 0.0, 100.0)
 	if m.get("grudge", false):
 		grudge += 1
+	add_fortune(float(data.economy.fortune.dark_ok if m.kind == "dark" else data.economy.fortune.bounty_ok))
+	if rng.randf() < float(m.get("tech_loot", 0.0)):
+		var tid := random_technique(2)
+		if tid != "":
+			events.append(_add_log("LOG_TECH_LOOT", {"name": d.name}, {"tech": tech_data(tid).name_key}))
+			add_technique(tid, "SRC_LOOT")
 	var key := "LOG_MISSION_OK_DARK" if m.kind == "dark" else "LOG_MISSION_OK"
 	if reward <= 0:
 		key = "LOG_MISSION_OK_GOODS"
@@ -789,6 +1131,9 @@ func tick_day() -> Array[Dictionary]:
 	_enforcer_patrol(events)
 	_progress_construction(events)
 	_building_mishaps(events)
+	_master_day(events)
+	_faith_day()
+	fortune += (50.0 - fortune) * float(data.economy.fortune.drift)
 	_maybe_draw_card(events)
 	total_days += 1
 	if day >= int(data.economy.days_per_month):
@@ -868,7 +1213,14 @@ func choose_activity(d: Disciple) -> String:
 			continue
 		if a.get("forced", false):
 			continue
+		if a.has("needs_building") and building_level(String(a.needs_building)) <= 0:
+			continue
 		var score := float(a.get("base", 0))
+		var amb: Dictionary = data.talents.ambitions.get(d.ambition, {})
+		if act_id == "work" and amb.get("job", "") == d.job and d.job != "":
+			score += float(amb.get("work_bonus", 0))
+		if amb.get("activity", "") == act_id:
+			score += float(amb.get("activity_bonus", 0))
 		# 心情低於 pivot 時，休閒活動加分、幹活減分
 		score += float(a.get("mood_weight", 0.0)) * (pivot - d.mood)
 		for t in d.traits:
@@ -928,6 +1280,14 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 			job_cult *= building_mult("gate_mult", loc)
 		elif levels.has(loc):
 			mult *= building_mult("job_mult", loc)
+		var sk: String = job.get("skill", "")
+		if sk != "":
+			mult *= 1.0 + d.skill(sk) * float(data.talents.skill_output_bonus)
+			mult *= 1.0 + _tech_bonus(d, "craft", sk)
+			var grow := float(data.talents.skill_growth) * float(job.get("skill_mult", 1.0)) * (0.5 + d.comprehension / 100.0)
+			if sk == "combat":
+				grow *= building_mult("training_skill_mult", "training")
+			d.skills[sk] = minf(d.skill(sk) + grow, 100.0)
 		var product: String = job.get("product", "")
 		if job_id == "chores" and not construction.is_empty():
 			_build_units += mult  # 有工地時，雜役去蓋房子（不產出雜役收入）
@@ -938,6 +1298,14 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 		cult_gain += job_cult
 	elif act_id == "self_cultivate":
 		cult_gain *= building_mult("meditation_mult", "meditation")
+	if a.has("skill"):
+		var g := float(a.skill_gain) * (0.5 + d.comprehension / 100.0) * building_mult("training_skill_mult", "training")
+		d.skills[a.skill] = minf(d.skill(a.skill) + g, 100.0)
+
+	# 修練功法：在靜室修煉、偷練、閉關職司時累積功法進度
+	if act_id == "self_cultivate" or (act_id == "work" and effective_job(d) == "cultivate"):
+		_practice_technique(d, 1.0)
+	cult_gain *= cultivation_mult(d)
 
 	mood_delta += building_mult("dorm_mood", "dorm")
 
@@ -1042,7 +1410,7 @@ func _check_breakthrough(d: Disciple, events: Array[Dictionary]) -> void:
 		return
 	if d.cultivation < breakthrough_threshold(d):
 		return
-	var chance := 0.5 + d.comprehension / 200.0
+	var chance := 0.5 + d.comprehension / 200.0 + fortune_bonus("breakthrough_div")
 	if rng.randf() < chance:
 		d.cultivation = 0.0
 		d.realm += 1
@@ -1107,6 +1475,7 @@ func _settle_month() -> Array[Dictionary]:
 
 	_market_month()
 	_refresh_missions()
+	_refresh_books()
 	events.append({"type": "month", "income": income, "cost": salary + tribute, "stones": stones, "unpaid": unpaid})
 	return events
 
@@ -1120,6 +1489,56 @@ func sect_alignment() -> int:
 	for d in disciples:
 		total += d.alignment
 	return int(round(float(total) / disciples.size()))
+
+
+func _roll_element() -> String:
+	var els: Dictionary = data.talents.elements
+	var total := 0.0
+	for e in els:
+		total += float(els[e].weight)
+	var roll := rng.randf() * total
+	for e in els:
+		roll -= float(els[e].weight)
+		if roll <= 0.0:
+			return e
+	return "metal"
+
+
+## 舊存檔的弟子補上新屬性；新弟子也走這裡。
+func _fill_new_fields(d: Disciple) -> void:
+	if d.element == "":
+		d.element = _roll_element()
+		d.constitution = rng.randi_range(15, 90)
+		var t: Dictionary = data.talents
+		var sk: Array = GameData.entries(t.skills)
+		for i in rng.randi_range(1, 2):
+			d.skills[sk[rng.randi_range(0, sk.size() - 1)]] = rng.randf_range(2.0, float(t.start_skill_max))
+		var ams: Array = GameData.entries(t.ambitions)
+		d.ambition = ams[rng.randi_range(0, ams.size() - 1)]
+	if d.technique == "" and not library.is_empty():
+		d.technique = library[0]
+		if d.tech_level(d.technique) == 0:
+			d.tech_levels[d.technique] = 1
+
+
+func _make_master() -> Disciple:
+	var cfg: Dictionary = data.economy.master
+	var m := Disciple.new()
+	m.id = -1
+	m.name = ""
+	m.root = rng.randi_range(int(cfg.root[0]), int(cfg.root[1]))
+	m.comprehension = rng.randi_range(int(cfg.comprehension[0]), int(cfg.comprehension[1]))
+	m.constitution = rng.randi_range(int(cfg.constitution[0]), int(cfg.constitution[1]))
+	m.element = _roll_element()
+	m.realm = 3
+	m.loyalty = 100.0
+	m.mood = 80.0
+	m.job = ""
+	m.location = "hall"
+	m.activity = "self_cultivate"
+	m.technique = String(data.techniques.starting[0])
+	m.tech_levels[m.technique] = 1
+	return m
 
 
 func _make_disciple(index: int) -> Disciple:
@@ -1140,6 +1559,7 @@ func _make_disciple(index: int) -> Disciple:
 	d.loyalty = rng.randf_range(40.0, 75.0)
 	d.alignment = rng.randi_range(-40, 40)
 	d.cultivation = rng.randf_range(0.0, 30.0)
+	_fill_new_fields(d)
 	return d
 
 

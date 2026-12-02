@@ -56,6 +56,41 @@
       "start": 1,
       "cost_mult": 1.2,
       "effect_key": "BLD_FX_GATE"
+    },
+    "library": {
+      "start": 0,
+      "cost_mult": 1.2,
+      "effect_key": "BLD_FX_LIBRARY"
+    },
+    "temple": {
+      "start": 0,
+      "cost_mult": 1.0,
+      "effect_key": "BLD_FX_TEMPLE"
+    },
+    "array": {
+      "start": 0,
+      "cost_mult": 1.6,
+      "effect_key": "BLD_FX_ARRAY"
+    },
+    "training": {
+      "start": 0,
+      "cost_mult": 0.8,
+      "effect_key": "BLD_FX_TRAINING"
+    },
+    "forge": {
+      "start": 0,
+      "cost_mult": 1.2,
+      "effect_key": "BLD_FX_JOB"
+    },
+    "beast": {
+      "start": 0,
+      "cost_mult": 1.4,
+      "effect_key": "BLD_FX_JOB"
+    },
+    "talisman": {
+      "start": 0,
+      "cost_mult": 1.0,
+      "effect_key": "BLD_FX_JOB"
     }
   },
   "_效果說明": "job_mult：在這棟建築上班的職司產出倍率（0 級＝沒地方上班）。meditation_mult：在靜室修煉（閉關修煉職司、偷練）的修為倍率。dorm_mood：每位弟子每天的心情加減（弟子房越好睡得越好）。gate_mult：護衛的修為倍率。",
@@ -97,5 +132,26 @@
     14,
     20
   ],
-  "_容量說明": "dorm_capacity：弟子房各等級最多能住幾位弟子（0 級＝大家擠在議事大廳）。"
+  "_容量說明": "dorm_capacity：弟子房各等級最多能住幾位弟子（0 級＝大家擠在議事大廳）。",
+  "library_capacity": [
+    2,
+    4,
+    8,
+    12,
+    20
+  ],
+  "library_max_grade": [
+    1,
+    1,
+    2,
+    3,
+    4
+  ],
+  "training_skill_mult": [
+    1.0,
+    1.3,
+    1.6,
+    2.0,
+    2.5
+  ]
 }

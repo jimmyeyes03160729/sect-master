@@ -13,6 +13,9 @@ var _tree_cells: Dictionary = {}
 var _path_cells: Dictionary = {}
 var levels: Dictionary = {}        ## 建築等級（地點 id → 0~4），由主畫面從模擬層同步
 var building_loc: String = ""      ## 正在施工的地點
+var label_font: Font                ## 暫代建築名牌用的字型（主畫面設定）
+var placeholder_text: Callable      ## 地點 id → 名牌文字（主畫面提供，才能走翻譯表）
+var _placeholder_labels: Array = []
 var _front: Dictionary = {}         ## front 建築：地點 id → 跟弟子一起 y 排序的子節點
 var _water_frame: int = 0
 var _water_timer: float = 0.0
@@ -170,8 +173,16 @@ func _draw() -> void:
 			if lv_art != null:
 				if key == "plot" or key == "construction":
 					_draw_fitted(lv_art, r)
+					if key == "plot":
+						_placeholder_labels.append([loc_id, r])  # 空地基也標名字，才知道這塊要蓋什麼
 				else:
 					_draw_anchored(lv_art, r)
+				continue
+			# 這一級還沒有美術圖（新設施等 Gemini 交圖）：先用空地基＋名牌暫代
+			var plot_art: Variant = ArtLibrary.prop("buildings", "plot")
+			if plot_art != null:
+				_draw_fitted(plot_art, r)
+				_placeholder_labels.append([loc_id, r])
 				continue
 		var art: Variant = ArtLibrary.prop("buildings", loc_id)
 		if art != null:
@@ -191,9 +202,23 @@ func _draw() -> void:
 					_draw_prop_or("props", "bush", Vector2i(x, r.end.y - 1), "bush")
 			"building", "gate":
 				if loc.kind == "gate":
-					_draw_gate(r, Color(loc.roof), Color(loc.wall))
+					_draw_gate(r, Color(loc.get("roof", "#8e2f2f")), Color(loc.get("wall", "#b03a2e")))
 				else:
-					_draw_building(r, Color(loc.roof), Color(loc.wall))
+					_draw_building(r, Color(loc.get("roof", "#6b5a4a")), Color(loc.get("wall", "#d8c7a0")))
+	# 暫代建築的名牌：半尺寸座標畫字，放大後才清楚
+	if label_font != null:
+		for item in _placeholder_labels:
+			var lr: Rect2i = item[1]
+			var text: String = placeholder_text.call(item[0]) if placeholder_text.is_valid() else String(item[0])
+			var fs := 12
+			var w := label_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var center := Vector2((lr.position.x + lr.size.x / 2.0) * T, (lr.position.y + lr.size.y / 2.0) * T)
+			draw_set_transform(center, 0.0, Vector2(0.5, 0.5))
+			draw_rect(Rect2(Vector2(-w / 2.0 - 5.0, -fs + 1.0), Vector2(w + 10.0, fs + 7.0)), Color(0.98, 0.93, 0.8, 0.92))
+			draw_rect(Rect2(Vector2(-w / 2.0 - 5.0, -fs + 1.0), Vector2(w + 10.0, fs + 7.0)), Color(0.3, 0.2, 0.12), false, 1.5)
+			draw_string(label_font, Vector2(-w / 2.0, 3.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.3, 0.2, 0.12))
+			draw_set_transform(Vector2.ZERO)
+	_placeholder_labels.clear()
 	# 3) 樹（畫在最上層，看起來比較立體）
 	var cells: Array = _tree_cells.keys()
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y)

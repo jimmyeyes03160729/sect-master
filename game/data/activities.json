@@ -78,5 +78,21 @@
     "forced": true,
     "base": 0,
     "mood": 0.0
+  },
+  "spar": {
+    "name_key": "ACT_SPAR",
+    "short_key": "ACT_SHORT_SPAR",
+    "location": "training",
+    "base": 6,
+    "mood": 0.4,
+    "needs_building": "training",
+    "traits": {
+      "brawler": 14,
+      "diligent": 4,
+      "lazy": -6
+    },
+    "skill": "combat",
+    "skill_gain": 0.6,
+    "cultivation": 0.3
   }
 }
