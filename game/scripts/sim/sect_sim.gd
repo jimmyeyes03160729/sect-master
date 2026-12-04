@@ -24,6 +24,8 @@ const SAVE_FIELDS := [
 	"library", "book_offers", "faith", "fortune", "vein_element", "last_ritual_day",
 	"last_duel", "pending_duel",
 	"disciple_grievances", "grievance_incidents", "grievance_pair_orders", "pending_grievance_alert", "pending_private_duel",
+	"vassal", "displeasure", "tribute_now", "tribute_debt", "tribute_withheld", "last_gift_day",
+	"independence_retry_day", "overlord_war", "ransom_due", "last_war_report",
 	"tournament", "foundation_pills", "foundation_pill_crafted_day", "tournament_pill_boost", "tournament_exempt_until", "last_public_tournament_day",
 ]
 
@@ -72,12 +74,26 @@ var tournament_pill_boost: Dictionary = {}  ## 弟子 id → 下次築基時用�
 var tournament_exempt_until: Dictionary = {} ## 弟子 id → 豁免掃茅廁到期日（不含）
 var last_public_tournament_day: int = -9999
 var _active_tournament_duel: DuelSim = null
+var _forcing_card := false
+var last_war_rescuer_dead: String = ""      ## 戰敗緩衝「弟子救主」戰死的人（暫存，寫進戰報後清掉）
 
 var disciple_grievances: Dictionary = {}    ## "from:to" → 單向恩怨
 var grievance_incidents: Dictionary = {}    ## 已結算因緣，防止相同事件重複加分
 var grievance_pair_orders: Dictionary = {}  ## 不分方向的隔離／調解時點
 var pending_grievance_alert: Dictionary = {}
 var pending_private_duel: Dictionary = {}   ## 保留到戰鬥結算，重開仍是同一戰
+
+# 上級宗門（規則在 OverlordRules，數值在 data/overlord.json）
+var vassal: bool = true                     ## 還是不是附庸；贖身或打贏獨立決戰後變 false
+var displeasure: float = 10.0               ## 上級的不滿值 0~100，滿 100 派兵懲戒
+var tribute_now: int = 30                   ## 目前每月貢金（會被來函加價）
+var tribute_debt: int = 0                   ## 欠繳的貢金
+var tribute_withheld: bool = false          ## 玩家選了「暫緩納貢」
+var last_gift_day: int = -9999
+var independence_retry_day: int = 0         ## 獨立決戰打輸後，這天以前不能再翻臉
+var overlord_war: Dictionary = {}           ## 戰事：{kind, arrive_day, ready, enemies}；ready = 敵軍已到，等玩家決定
+var ransom_due: int = 0                     ## 掌門被俘時的贖金
+var last_war_report: Dictionary = {}        ## 最近一場守山門之戰的戰報（畫面重開也能看）
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -92,6 +108,8 @@ func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
 	for product in eco.products:
 		stock[product] = 0.0
 	overlord_name = _pick(data.names.sect_names)
+	tribute_now = int(eco.tribute)
+	displeasure = float(data.overlord.start_displeasure)
 	for loc in data.buildings.plots:
 		levels[loc] = int(data.buildings.plots[loc].start)
 	_init_market()
@@ -726,13 +744,21 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 		return {}
 	if need.has("grudge_min") and grudge < int(need.grudge_min):
 		return {}
+	if need.get("trigger_only", false) and not _forcing_card:
+		return {}  # 只由程式觸發的事件（例如掌門被俘）
+	if need.has("vassal") and bool(need.vassal) != vassal:
+		return {}
+	if need.has("displeasure_min") and displeasure < float(need.displeasure_min):
+		return {}
+	if need.has("debt_min") and tribute_debt < int(need.debt_min):
+		return {}
 	if ev.has("grievance_type"):
 		return GrievanceRules.card_cast(self, String(ev.grievance_type))
 	var tf: Dictionary = ev.get("target", {})
 	var cands: Array[Disciple] = []
 	for d in disciples:
-		if d.is_away() or d.injured_days > 0:
-			continue
+		if d.is_away() or (d.injured_days > 0 and not _forcing_card):
+			continue  # 程式觸發的事件（例如打輸仗後贖回掌門）受傷的人也可以當主角
 		if tf.has("trait") and not d.has_trait(tf.trait):
 			continue
 		if tf.has("job") and d.job != tf.job:
@@ -747,6 +773,8 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 			continue
 		cands.append(d)
 	if cands.is_empty():
+		if _forcing_card and not ev.get("needs_other", false):
+			return {"target": -1, "other": -1}  # 一個弟子都不在，也要能跳卡（需要主角的選項會被擋）
 		return {}
 	var target: Disciple = cands[rng.randi_range(0, cands.size() - 1)]
 	var other := _random_other(target)
@@ -775,6 +803,31 @@ func card_tparams() -> Dictionary:
 
 
 ## 選項能不能選（錢或庫存不夠就不行）。
+## 選項要花多少靈石：固定的 cost，加上 cost_var 指到的欄位（例如贖金 ransom_due）。
+func card_option_cost(i: int) -> int:
+	if pending_card.is_empty():
+		return 0
+	var opt: Dictionary = data.stories.events[pending_card.id].options[i]
+	var c := int(opt.get("cost", 0))
+	if opt.has("cost_var"):
+		c += int(get(String(opt.cost_var)))
+	return c
+
+
+## 由程式觸發一張事件卡（不看機率與冷卻，只看條件）；主角隨機挑。成功回傳 true。
+func trigger_card(id: String) -> bool:
+	if not data.stories.events.has(id):
+		return false
+	_forcing_card = true
+	var cast := _card_cast(data.stories.events[id])
+	_forcing_card = false
+	if cast.is_empty():
+		return false
+	pending_card = {"id": id, "target": cast.target, "other": cast.other}
+	card_seen[id] = total_days
+	return true
+
+
 func card_option_ok(i: int) -> bool:
 	if pending_card.is_empty():
 		return false
@@ -782,8 +835,14 @@ func card_option_ok(i: int) -> bool:
 	if i < 0 or i >= options.size():
 		return false
 	var opt: Dictionary = data.stories.events[pending_card.id].options[i]
-	var cost := int(opt.get("cost", 0))
+	var cost := card_option_cost(i)
 	if cost > 0 and stones < cost:
+		return false
+	if opt.has("need_tech") and library.size() < int(opt.need_tech):
+		return false
+	if opt.get("effects", {}).get("pay_debt", false) and OverlordRules.pay_debt_amount(self) <= 0:
+		return false
+	if opt.get("effects", {}).get("hand_over", false) and get_disciple(int(pending_card.get("target", -1))) == null:
 		return false
 	for p in opt.get("need_stock", {}):
 		if float(stock.get(p, 0.0)) < float(opt.need_stock[p]):
@@ -804,7 +863,7 @@ func resolve_card(i: int) -> Dictionary:
 		return {}
 	var ev: Dictionary = data.stories.events[pending_card.id]
 	var opt: Dictionary = ev.options[i]
-	stones -= int(opt.get("cost", 0))
+	stones -= card_option_cost(i)
 	for p in opt.get("need_stock", {}):
 		stock[p] = float(stock.get(p, 0.0)) - float(opt.need_stock[p])
 	var ok := true
@@ -833,6 +892,23 @@ func _apply_card_effects(fx: Dictionary) -> void:
 	if fx.get("dismiss_enforcer", false) and enforcer_id >= 0:
 		appoint_enforcer(enforcer_id)
 	grudge = maxi(grudge + int(fx.get("grudge", 0)), 0)
+	OverlordRules.add_displeasure(self, float(fx.get("displeasure", 0)))
+	tribute_now = maxi(tribute_now + int(fx.get("tribute", 0)), 0)
+	if fx.get("pay_debt", false):
+		OverlordRules.pay_debt(self)
+	if fx.get("subjugate", false):
+		tribute_now = int(round(tribute_now * float(data.overlord.defeat_buffer.subjugated_tribute_mult)))
+		_add_log("OV_LOG_SUBJUGATE", {"overlord": overlord_name})
+	if fx.get("lose_technique", false) and library.size() > 1:
+		var lost: String = library[rng.randi_range(0, library.size() - 1)]
+		library.erase(lost)
+		var people: Array = []
+		people.assign(disciples)
+		people.append(master)
+		for d in people:
+			if d.technique == lost:
+				d.technique = library[0]
+		_add_log("OV_LOG_LOSE_TECH", {"overlord": overlord_name}, {"tech": tech_data(lost).name_key})
 	add_fortune(float(fx.get("fortune", 0)))
 	faith += float(fx.get("faith", 0))
 	if fx.has("technique"):
@@ -875,6 +951,9 @@ func _apply_card_effects(fx: Dictionary) -> void:
 			if int(fx.get("away" + suffix, 0)) > 0 and not d.is_away():
 				_set_activity(d, "wander")
 				d.away_days = int(fx.get("away" + suffix, 0))
+	if fx.get("hand_over", false) and t != null:
+		_add_log("OV_LOG_HAND_OVER", {"name": t.name, "overlord": overlord_name})
+		remove_disciple(t)
 
 
 # ───────────────────────── 招收弟子 ─────────────────────────
@@ -1211,6 +1290,10 @@ func vein_level() -> int:
 
 func _master_day(events: Array[Dictionary]) -> void:
 	var cfg: Dictionary = data.economy.master
+	if master.injured_days > 0:
+		master.injured_days -= 1  # 掌門養傷：待在議事大廳，不修煉
+		master.location = "hall"
+		return
 	# 掌門在宗門裡四處走走：議事大廳、靜室、廣場，蓋好的祖師堂、藏經閣也會去
 	if rng.randf() < 0.3:
 		var spots: Array = ["hall", "plaza"]
@@ -1786,6 +1869,8 @@ func tick_day() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if not pending_private_duel.is_empty():
 		return events
+	if bool(overlord_war.get("ready", false)):
+		return events  # 敵軍兵臨山門，等玩家在備戰畫面決定
 	_build_units = 0.0
 	if not construction.is_empty():
 		construction["builders"] = []  # 今天誰去工地，重新排
@@ -1800,6 +1885,7 @@ func tick_day() -> Array[Dictionary]:
 	_maintain_tournament_rewards(events)
 	_maybe_draw_card(events)
 	GrievanceRules.tick(self, events)
+	OverlordRules.day(self, events)
 	total_days += 1
 	if day >= int(data.economy.days_per_month):
 		events.append_array(_settle_month())  # 月結日誌蓋在當月最後一天
@@ -2115,9 +2201,9 @@ func _settle_month() -> Array[Dictionary]:
 		income += qty * int(eco.products[product].price)
 		stock[product] = float(stock[product]) - qty
 	var salary := int(eco.salary_per_disciple) * disciples.size()
-	var tribute := int(eco.tribute)
-	stones += income - salary - tribute
-	unpaid = stones < 0
+	stones += income - salary
+	unpaid = stones < 0  # 欠薪只看月俸；貢金繳不出來記成上級的欠款（OverlordRules.month）
+	var tribute := OverlordRules.month(self, events)
 
 	for d in disciples:
 		if unpaid:
@@ -2130,7 +2216,7 @@ func _settle_month() -> Array[Dictionary]:
 			elif d.mood < 30.0:
 				d.loyalty = clampf(d.loyalty - 3.0, 0.0, 100.0)
 
-	events.append(_add_log("LOG_MONTH", {
+	events.append(_add_log("LOG_MONTH" if vassal else "OV_LOG_MONTH_FREE", {
 		"y": year, "m": month, "income": income, "salary": salary,
 		"overlord": overlord_name, "tribute": tribute, "stones": stones,
 	}))
@@ -2790,3 +2876,73 @@ func intervene_grievance(from_id: int, to_id: int, action: String) -> bool:
 
 func start_private_duel() -> DuelSim:
 	return GrievanceRules.start_duel(self)
+
+
+# ───────────────────────── 上級宗門（OverlordRules 的入口） ─────────────────────────
+
+func overlord_relation_key() -> String:
+	return OverlordRules.relation_key(self)
+
+
+func pay_overlord_debt() -> bool:
+	return OverlordRules.pay_debt(self)
+
+
+func overlord_gift_block_reason() -> String:
+	return OverlordRules.gift_block_reason(self)
+
+
+func send_overlord_gift() -> bool:
+	return OverlordRules.send_gift(self)
+
+
+func set_tribute_withheld(on: bool) -> void:
+	OverlordRules.set_withhold(self, on)
+
+
+func buyout_cost() -> int:
+	return OverlordRules.buyout_cost(self)
+
+
+func buyout_block_reason() -> String:
+	return OverlordRules.buyout_block_reason(self)
+
+
+func buy_freedom() -> bool:
+	return OverlordRules.buyout(self)
+
+
+func independence_block_reason() -> String:
+	return OverlordRules.independence_block_reason(self)
+
+
+func declare_independence() -> bool:
+	return OverlordRules.declare_independence(self)
+
+
+func war_ready() -> bool:
+	return bool(overlord_war.get("ready", false))
+
+
+func war_days_left() -> int:
+	return OverlordRules.war_days_left(self)
+
+
+func war_estimate(master_join: bool) -> Dictionary:
+	return OverlordRules.estimate(self, master_join)
+
+
+func war_surrender_cost() -> int:
+	return OverlordRules.surrender_cost(self)
+
+
+func war_surrender() -> Dictionary:
+	return OverlordRules.surrender(self)
+
+
+func war_fight(master_join: bool) -> Dictionary:
+	return OverlordRules.fight(self, master_join)
+
+
+func master_can_fight() -> bool:
+	return OverlordRules.master_can_fight(self)

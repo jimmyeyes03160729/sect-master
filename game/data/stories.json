@@ -973,7 +973,8 @@
       ],
       "cooldown": 360,
       "need": {
-        "min_day": 45
+        "min_day": 45,
+        "vassal": true
       }
     },
     "overlord_inspection": {
@@ -1010,7 +1011,8 @@
         }
       ],
       "need": {
-        "min_day": 30
+        "min_day": 30,
+        "vassal": true
       }
     },
     "overlord_poach": {
@@ -1043,7 +1045,233 @@
       ],
       "cooldown": 360,
       "need": {
-        "min_day": 120
+        "min_day": 120,
+        "vassal": true
+      }
+    },
+    "overlord_raise": {
+      "weight": 8,
+      "title": "EV_OVERLORD_RAISE_T",
+      "body": "EV_OVERLORD_RAISE_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_RAISE_O1",
+          "result": "EV_OVERLORD_RAISE_R1",
+          "effects": {
+            "tribute": 10,
+            "displeasure": -5
+          }
+        },
+        {
+          "text": "EV_OVERLORD_RAISE_O2",
+          "result": "EV_OVERLORD_RAISE_R2",
+          "effects": {
+            "tribute": 5
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "tribute": 10,
+            "displeasure": 10
+          },
+          "fail_result": "EV_OVERLORD_RAISE_F2"
+        },
+        {
+          "text": "EV_OVERLORD_RAISE_O3",
+          "result": "EV_OVERLORD_RAISE_R3",
+          "effects": {
+            "displeasure": 25
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "vassal": true,
+        "min_day": 60
+      }
+    },
+    "overlord_pills": {
+      "weight": 8,
+      "title": "EV_OVERLORD_PILLS_T",
+      "body": "EV_OVERLORD_PILLS_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_PILLS_O1",
+          "result": "EV_OVERLORD_PILLS_R1",
+          "effects": {
+            "displeasure": -10
+          },
+          "need_stock": {
+            "pill": 6
+          }
+        },
+        {
+          "text": "EV_OVERLORD_PILLS_O2",
+          "result": "EV_OVERLORD_PILLS_R2",
+          "effects": {
+            "displeasure": -5
+          },
+          "cost": 40
+        },
+        {
+          "text": "EV_OVERLORD_PILLS_O3",
+          "result": "EV_OVERLORD_PILLS_R3",
+          "effects": {
+            "displeasure": 15
+          }
+        }
+      ],
+      "cooldown": 200,
+      "need": {
+        "vassal": true,
+        "min_day": 45
+      }
+    },
+    "overlord_levy": {
+      "weight": 8,
+      "title": "EV_OVERLORD_LEVY_T",
+      "body": "EV_OVERLORD_LEVY_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_LEVY_O1",
+          "result": "EV_OVERLORD_LEVY_R1",
+          "effects": {
+            "away": 30,
+            "mood": -10,
+            "displeasure": -10
+          }
+        },
+        {
+          "text": "EV_OVERLORD_LEVY_O2",
+          "result": "EV_OVERLORD_LEVY_R2",
+          "effects": {
+            "displeasure": -2
+          },
+          "cost": 25
+        },
+        {
+          "text": "EV_OVERLORD_LEVY_O3",
+          "result": "EV_OVERLORD_LEVY_R3",
+          "effects": {
+            "displeasure": 15,
+            "loyalty": 5
+          }
+        }
+      ],
+      "cooldown": 180,
+      "need": {
+        "vassal": true,
+        "min_day": 30
+      }
+    },
+    "overlord_draft": {
+      "weight": 6,
+      "title": "EV_OVERLORD_DRAFT_T",
+      "body": "EV_OVERLORD_DRAFT_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_DRAFT_O1",
+          "result": "EV_OVERLORD_DRAFT_R1",
+          "effects": {
+            "away": 15,
+            "stones": 20,
+            "displeasure": -15,
+            "mood": 5
+          },
+          "chance": 0.75,
+          "fail_effects": {
+            "rest": 20,
+            "displeasure": -10,
+            "mood": -10
+          },
+          "fail_result": "EV_OVERLORD_DRAFT_F1"
+        },
+        {
+          "text": "EV_OVERLORD_DRAFT_O2",
+          "result": "EV_OVERLORD_DRAFT_R2",
+          "effects": {
+            "displeasure": 20
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "vassal": true,
+        "min_day": 90
+      }
+    },
+    "overlord_collector": {
+      "weight": 14,
+      "title": "EV_OVERLORD_COLLECTOR_T",
+      "body": "EV_OVERLORD_COLLECTOR_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_COLLECTOR_O1",
+          "result": "EV_OVERLORD_COLLECTOR_R1",
+          "effects": {
+            "pay_debt": true
+          }
+        },
+        {
+          "text": "EV_OVERLORD_COLLECTOR_O2",
+          "result": "EV_OVERLORD_COLLECTOR_R2",
+          "effects": {
+            "displeasure": -10
+          },
+          "cost": 30
+        },
+        {
+          "text": "EV_OVERLORD_COLLECTOR_O3",
+          "result": "EV_OVERLORD_COLLECTOR_R3",
+          "effects": {
+            "displeasure": 30,
+            "mood_all": 3
+          }
+        }
+      ],
+      "cooldown": 60,
+      "need": {
+        "vassal": true,
+        "displeasure_min": 60,
+        "debt_min": 1
+      }
+    },
+    "master_captured": {
+      "weight": 10,
+      "title": "EV_MASTER_CAPTURED_T",
+      "body": "EV_MASTER_CAPTURED_B",
+      "options": [
+        {
+          "text": "EV_MASTER_CAPTURED_O1",
+          "result": "EV_MASTER_CAPTURED_R1",
+          "effects": {},
+          "cost_var": "ransom_due"
+        },
+        {
+          "text": "EV_MASTER_CAPTURED_O2",
+          "result": "EV_MASTER_CAPTURED_R2",
+          "effects": {
+            "lose_technique": true
+          },
+          "need_tech": 2
+        },
+        {
+          "text": "EV_MASTER_CAPTURED_O3",
+          "result": "EV_MASTER_CAPTURED_R3",
+          "effects": {
+            "hand_over": true,
+            "mood_all": -5
+          }
+        },
+        {
+          "text": "EV_MASTER_CAPTURED_O4",
+          "result": "EV_MASTER_CAPTURED_R4",
+          "effects": {
+            "subjugate": true
+          }
+        }
+      ],
+      "need": {
+        "trigger_only": true
       }
     },
     "elder_red_envelopes": {

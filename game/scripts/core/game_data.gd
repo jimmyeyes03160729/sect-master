@@ -18,6 +18,8 @@ const DATA_FILES := {
 	"talents": "res://data/talents.json",
 	"techniques": "res://data/techniques.json",
 	"duel": "res://data/duel.json",
+	"overlord": "res://data/overlord.json",
+	"war": "res://data/war.json",
 	"grievances": "res://data/grievances.json",
 	"weapons": "res://data/weapons.json",
 	"tournament": "res://data/tournament.json",

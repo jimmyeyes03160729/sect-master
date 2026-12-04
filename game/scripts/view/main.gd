@@ -99,6 +99,8 @@ var _choosing_founder := false
 var _founder_restart := false
 var _founder_parts: Dictionary = {}
 var _gm_duel_active := false
+var _ov_confirm := false            ## 上級宗門面板：翻臉獨立要按第二次確認
+var _war_master_join := true        ## 備戰畫面：掌門要不要親自出戰
 var _gm_duel_from_title := false
 var _gm_duel_fighters: Array[Disciple] = []
 var _gm_cfg := {
@@ -226,6 +228,8 @@ func _enter_sect() -> void:
 		audio.play_music("sect")
 	if not _start_has_save and run_founder_setup and not SaveGame.exists():
 		_open_founder_setup(false)
+	elif sim.war_ready():
+		_show_war_prep()  # 上次離開時敵軍已經兵臨山門
 	elif not sim.pending_card.is_empty():
 		_show_event_card()  # 上次離開時卡片還沒選
 	elif not sim.fair_candidates.is_empty():
@@ -409,6 +413,13 @@ func _advance_day() -> void:
 			_autosave()
 		elif ev.type == "card":
 			_show_event_card()
+		elif ev.type == "war":
+			_autosave()
+			if not _event_panel.visible and not _duel_view.visible:
+				_show_war_prep()
+	for ev in events:
+		if ev.type == "log" and String(ev.key) in ["OV_LOG_WARN", "OV_LOG_ARRIVE"]:
+			_show_toast(render_event(ev))
 	_move_sprites()
 	for ev in events:
 		if ev.type == "fx" and ev.fx == "caught":
@@ -431,6 +442,9 @@ func _spawn_sprites() -> void:
 
 ## 新弟子入門：補上地圖小人與名冊列。
 func _sync_disciples() -> void:
+	for id in _sprites.keys():
+		if sim.get_disciple(int(id)) == null:
+			_remove_disciple_view(int(id))  # 戰死、被押去當人質……已經不在宗門的人
 	var taken := {}
 	var names_on: bool = Settings.get_value("show_names")
 	for d in sim.disciples:
@@ -1357,8 +1371,9 @@ func _show_event_card() -> void:
 		var o: Dictionary = card.options[i]
 		var b := Button.new()
 		var text := _card_text(o.text)
-		if int(o.get("cost", 0)) > 0:
-			text += t("UI_COST", {"s": int(o.cost)})
+		var opt_cost := sim.card_option_cost(i)
+		if opt_cost > 0:
+			text += t("UI_COST", {"s": opt_cost})
 		if o.has("need_stock"):
 			text += tr("UI_NEED_STOCK")
 		b.text = text
@@ -1512,6 +1527,9 @@ func _hide_event_panel() -> void:
 
 func _close_event_card() -> void:
 	_hide_event_panel()
+	if sim.war_ready():
+		_show_war_prep()
+		return
 	# 事件卡選了「上演武場」
 	if not sim.pending_duel.is_empty():
 		var pd: Dictionary = sim.pending_duel
@@ -2041,6 +2059,8 @@ func _refresh_master_card() -> void:
 	var thr := sim.master_threshold()
 	_card_box.add_child(_bar_row(tr("UI_CULT").split(" ")[0], 100.0 * m.cultivation / thr, Color("#5b7fb5"), "%d/%d" % [int(m.cultivation), int(thr)]))
 	_card_box.add_child(_icon_line("res_faith", t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
+	if m.injured_days > 0:
+		_card_box.add_child(_label(t("OV_MASTER_INJURED", {"n": m.injured_days}), C_RED, 14))
 	_card_box.add_child(_sect_status_row())
 	_card_box.add_child(_weapon_card_row(m))
 	if sim.master_can_break():
@@ -2202,6 +2222,7 @@ func _refresh_building_card() -> void:
 	if loc == "hall":
 		_card_box.add_child(_sect_status_row())
 		_card_box.add_child(_label(t("UI_HEADCOUNT", {"n": sim.disciples.size(), "cap": sim.capacity()}), C_JADE, 15))
+		_card_box.add_child(_overlord_summary())
 		var fair := Button.new()
 		fair.text = t("UI_FAIR", {"s": int(sim.data.economy.recruit.fair_cost)})
 		fair.focus_mode = Control.FOCUS_NONE
@@ -3429,3 +3450,205 @@ func _enter_private_duel() -> void:
 		_open_duel(duel)
 	else:
 		_show_toast(tr("UI_GRIEVANCE_UNAVAILABLE"))
+
+
+# ───────────────────────── 上級宗門與守山門之戰 ─────────────────────────
+# 規則在模擬層 OverlordRules；這裡只有畫面：議事大廳卡片的摘要、上級宗門面板、備戰畫面、戰報。
+
+func _overlord_color() -> Color:
+	return C_RED if sim.displeasure >= 60.0 else (Color("#b07a2a") if sim.displeasure >= 30.0 else C_JADE)
+
+
+## 議事大廳卡片上的一小塊：關係、貢金、戰事倒數、打開面板的按鈕。
+func _overlord_summary() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.add_child(HSeparator.new())
+	if not sim.vassal:
+		box.add_child(_label(t("OV_FREE_TITLE", {"overlord": sim.overlord_name}), C_JADE, 15))
+		return box
+	box.add_child(_label(t("OV_TITLE", {"overlord": sim.overlord_name}), C_INK, 15))
+	box.add_child(_label(t("OV_REL_LINE", {"rel": tr(sim.overlord_relation_key()), "d": int(sim.displeasure)}), _overlord_color(), 14))
+	box.add_child(_label(t("OV_TRIBUTE_LINE", {"t": sim.tribute_now, "debt": sim.tribute_debt}), C_MUTED, 13))
+	if sim.war_days_left() >= 0:
+		box.add_child(_label(t("OV_WAR_COUNTDOWN", {"overlord": sim.overlord_name, "n": sim.war_days_left()}), C_RED, 14))
+	var b := _card_button(tr("OV_BTN_OPEN"), "btn_yellow", _show_overlord_panel)
+	b.custom_minimum_size = Vector2(0, 36)
+	box.add_child(b)
+	return box
+
+
+func _show_overlord_panel() -> void:
+	_select(-1)
+	_ov_confirm = false
+	_refresh_overlord_panel()
+
+
+func _refresh_overlord_panel() -> void:
+	_clear_event_box()
+	var head := HBoxContainer.new()
+	var title := _label(t("OV_TITLE", {"overlord": sim.overlord_name}) if sim.vassal else t("OV_FREE_TITLE", {"overlord": sim.overlord_name}), C_RED, 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_close_button(_hide_event_panel))
+	_event_box.add_child(head)
+	if not sim.vassal:
+		_event_box.add_child(_wrap_label(tr("OV_FREE_DESC"), C_JADE, 15))
+		_place_event_panel()
+		return
+	_event_box.add_child(_bar_row(tr(sim.overlord_relation_key()), sim.displeasure, _overlord_color(), "%d" % int(sim.displeasure)))
+	_event_box.add_child(_label(t("OV_TRIBUTE_LINE", {"t": sim.tribute_now, "debt": sim.tribute_debt}), C_INK, 14))
+	if sim.tribute_withheld:
+		_event_box.add_child(_wrap_label(tr("OV_WITHHELD_NOTE"), C_RED, 13))
+	if sim.war_days_left() >= 0:
+		_event_box.add_child(_label(t("OV_WAR_COUNTDOWN", {"overlord": sim.overlord_name, "n": sim.war_days_left()}), C_RED, 15))
+	_event_box.add_child(_wrap_label(tr("OV_HELP"), C_MUTED, 13))
+	# 補繳欠款
+	if sim.tribute_debt > 0:
+		var pay := OverlordRules.pay_debt_amount(sim)
+		_event_box.add_child(_ov_button(t("OV_BTN_PAY_DEBT", {"s": pay}), "btn_green", func() -> void: sim.pay_overlord_debt(), pay <= 0))
+	# 送禮
+	var g: Dictionary = sim.data.overlord.gift
+	var gift_why := sim.overlord_gift_block_reason()
+	_event_box.add_child(_ov_button(t("OV_BTN_GIFT", {"s": int(g.cost), "r": int(g.relief)}), "btn_green", func() -> void: sim.send_overlord_gift(), gift_why != ""))
+	if gift_why == "OV_GIFT_COOLDOWN":
+		_event_box.add_child(_label(tr(gift_why), C_MUTED, 12))
+	# 暫緩／恢復納貢
+	var on := sim.tribute_withheld
+	_event_box.add_child(_ov_button(tr("OV_BTN_RESUME" if on else "OV_BTN_WITHHOLD"), "btn_yellow", func() -> void: sim.set_tribute_withheld(not on)))
+	# 贖身
+	var buy_why := sim.buyout_block_reason()
+	_event_box.add_child(_ov_button(t("OV_BTN_BUYOUT", {"s": sim.buyout_cost()}), "btn_yellow", func() -> void: sim.buy_freedom(), buy_why != ""))
+	if buy_why != "" and buy_why != "UI_NEED_STONES":
+		_event_box.add_child(_wrap_label(tr(buy_why), C_MUTED, 12))
+	# 翻臉獨立（要按兩次）
+	var ind_why := sim.independence_block_reason()
+	if _ov_confirm and ind_why == "":
+		var w: Dictionary = sim.data.overlord.war
+		var ec: Dictionary = w.enemy_count
+		var n := mini(int(ec.base) + sim.total_days / int(ec.per_days), int(ec.max)) + int(ec.independence_extra)
+		_event_box.add_child(_wrap_label(t("OV_INDEP_WARN", {"overlord": sim.overlord_name, "d": int(w.warning_days), "n": n}), C_RED, 14))
+		_event_box.add_child(_ov_button(tr("OV_INDEP_CONFIRM"), "btn_red", func() -> void: sim.declare_independence(), false, true))
+	else:
+		_event_box.add_child(_card_button(tr("OV_BTN_INDEPENDENCE"), "btn_red", func() -> void:
+			_ov_confirm = true
+			_refresh_overlord_panel(), ind_why != ""))
+		if ind_why == "OV_RETRY_LATER":
+			_event_box.add_child(_label(t(ind_why, {"n": sim.independence_retry_day - sim.total_days}), C_MUTED, 12))
+		elif ind_why == "OV_AT_WAR":
+			_event_box.add_child(_label(tr(ind_why), C_MUTED, 12))
+	_place_event_panel()
+
+
+## 上級宗門面板的按鈕：執行指令、寫日誌、存檔，再刷新面板（close = 做完關掉面板）。
+func _ov_button(text: String, style: String, cmd: Callable, disabled: bool = false, close: bool = false) -> Button:
+	var b := _card_button(text, style, func() -> void:
+		_run_command(cmd)
+		if close:
+			_hide_event_panel()
+		else:
+			_refresh_overlord_panel(), disabled)
+	b.custom_minimum_size = Vector2(0, 40)
+	return b
+
+
+## 備戰畫面：敵軍名單、我方人數、勝算、掌門要不要出戰、迎戰或投降。這段期間時間停住。
+func _show_war_prep() -> void:
+	if not sim.war_ready():
+		return
+	_select(-1)
+	_war_master_join = sim.master_can_fight()
+	_refresh_war_prep()
+
+
+func _refresh_war_prep() -> void:
+	_clear_event_box()
+	var kind := String(sim.overlord_war.kind)
+	_event_box.add_child(_label(t("OV_WAR_TITLE_" + kind.to_upper(), {"overlord": sim.overlord_name}), C_RED, 22))
+	var est := sim.war_estimate(_war_master_join)
+	_event_box.add_child(_label(t("OV_WAR_FOES", {"n": est.count_theirs, "p": int(est.theirs)}), C_INK, 15))
+	var foes: Array = []
+	for e in sim.overlord_war.enemies:
+		foes.append(t("OV_WAR_FOE_LINE", {"title": tr(String(e.title)), "name": String(e.name)}))
+	_event_box.add_child(_wrap_label("、".join(foes), C_MUTED, 13))
+	_event_box.add_child(_wrap_label(t("OV_WAR_OURS", {"n": est.count_ours, "p": int(est.ours)}), C_INK, 15))
+	var est_color := C_JADE if est.key == "OV_EST_SURE" else (Color("#b07a2a") if est.key == "OV_EST_EVEN" else C_RED)
+	_event_box.add_child(_label(t("OV_WAR_EST", {"e": tr(est.key)}), est_color, 18))
+	if sim.master_can_fight():
+		var mb := _card_button(tr("OV_WAR_MASTER_JOIN" if _war_master_join else "OV_WAR_MASTER_STAY"),
+			"btn_green" if _war_master_join else "btn_yellow", func() -> void:
+				_war_master_join = not _war_master_join
+				_refresh_war_prep())
+		mb.custom_minimum_size = Vector2(0, 38)
+		_event_box.add_child(mb)
+		if _war_master_join:
+			_event_box.add_child(_wrap_label(tr("OV_WAR_MASTER_RISK"), C_MUTED, 12))
+	else:
+		_event_box.add_child(_label(t("OV_MASTER_INJURED", {"n": sim.master.injured_days}), C_RED, 14))
+	var fight := _card_button(tr("OV_WAR_FIGHT"), "btn_red", _on_war_fight)
+	fight.custom_minimum_size = Vector2(0, 46)
+	_event_box.add_child(fight)
+	var sur := _card_button(t("OV_WAR_SURRENDER" if kind == "punish" else "OV_WAR_SURRENDER_INDEPENDENCE", {"s": sim.war_surrender_cost()}), "btn_yellow", _on_war_surrender)
+	sur.custom_minimum_size = Vector2(0, 40)
+	_event_box.add_child(sur)
+	_place_event_panel()
+
+
+func _on_war_fight() -> void:
+	var before := sim.history.size()
+	var report := sim.war_fight(_war_master_join)
+	for i in range(before, sim.history.size()):
+		_append_log(sim.history[i])
+	_sync_disciples()
+	_move_sprites()
+	_refresh_all()
+	_autosave()
+	_show_war_report(report)
+
+
+func _on_war_surrender() -> void:
+	_run_command(func() -> void: sim.war_surrender())
+	_hide_event_panel()
+	_show_toast(render_event(sim.history[-1]))
+
+
+func _war_line_text(line: Dictionary) -> String:
+	var p: Dictionary = line.params.duplicate()
+	if p.has("etitle"):
+		p["etitle"] = tr(String(p.etitle))
+	return t(String(line.key), p)
+
+
+## 戰報：一行一句，回合標題另外上色；結尾是勝負與戰死名單。
+func _show_war_report(report: Dictionary) -> void:
+	_clear_event_box()
+	var won := String(report.get("result", "")) == "win"
+	var head := HBoxContainer.new()
+	var title := _label(tr("OV_REPORT_TITLE"), C_INK, 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_label(tr("OV_REPORT_WIN" if won else "OV_REPORT_LOSE"), C_JADE if won else C_RED, 20))
+	_event_box.add_child(head)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	for line in report.get("lines", []):
+		var is_round := String(line.key) == "WAR_ROUND"
+		list.add_child(_wrap_label(_war_line_text(line), Color("#9a5a2a") if is_round else C_INK, 14 if is_round else 15))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(300, mini(int(size.y) - 260, 420))
+	scroll.add_child(list)
+	_event_box.add_child(scroll)
+	var names: Array = report.get("death_names", [])
+	if not names.is_empty():
+		_event_box.add_child(_wrap_label(t("OV_REPORT_DEATHS", {"names": "、".join(names)}), C_RED, 14))
+	var ok := _card_button(tr("OV_REPORT_CLOSE"), "btn_green", _close_war_report)
+	ok.custom_minimum_size = Vector2(0, 44)
+	_event_box.add_child(ok)
+	_place_event_panel()
+
+
+func _close_war_report() -> void:
+	_hide_event_panel()
+	if not sim.pending_card.is_empty():
+		_show_event_card()  # 掌門被俘：接著跳贖金事件

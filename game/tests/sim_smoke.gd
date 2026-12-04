@@ -199,6 +199,7 @@ func _init() -> void:
 	trader_sim.stock["herb"] = 30.0
 	print("   同一批貨直接賣收貨商人：", trader_sim.sell_to_trader(), " 靈石")
 	print("── 任務：派出 ", missions_sent, " 次，結果 ", mission_results)
+	print("── 上級宗門戰事（隨機策略）：", war_results)
 
 	# 存檔：跑半年存起來、讀回另一個 sim，兩邊再各跑半年，結果要一模一樣（含亂數）
 	var sa := SectSim.new(777)
@@ -517,6 +518,7 @@ var card_failures: Array[String] = []
 
 
 var missions_sent := 0
+var war_results := {}
 var mission_results := {}
 
 
@@ -563,6 +565,29 @@ func _tick(sim: SectSim) -> Array[Dictionary]:
 			sim.pending_card = {}
 		else:
 			sim.resolve_card(choices[sim.rng.randi_range(0, choices.size() - 1)])
+	# 上級宗門兵臨山門：畫面會停下來等玩家選，這裡隨機選「迎戰（掌門隨機出不出戰）」或「投降」
+	if sim.war_ready():
+		var r: Dictionary
+		if sim.rng.randf() < 0.8:
+			r = sim.war_fight(sim.rng.randf() < 0.5)
+		else:
+			r = sim.war_surrender()
+		var tag := String(r.get("kind", "")) + ":" + String(r.get("result", "")) + (("/" + String(r.buffer)) if String(r.get("buffer", "")) != "" else "")
+		war_results[tag] = int(war_results.get(tag, 0)) + 1
+		for line in r.get("lines", []):
+			if not _csv_has(String(line.key)):
+				card_failures.append("戰報缺翻譯 key：%s" % line.key)
+		# 掌門被俘時會直接跳「贖回掌門」事件卡
+		if not sim.pending_card.is_empty():
+			var choices: Array[int] = []
+			for i in sim.data.stories.events[sim.pending_card.id].options.size():
+				if sim.card_option_ok(i):
+					choices.append(i)
+			if choices.is_empty():
+				card_failures.append("事件 %s 一個選項都不能選" % sim.pending_card.id)
+				sim.pending_card = {}
+			else:
+				sim.resolve_card(choices[sim.rng.randi_range(0, choices.size() - 1)])
 	# The visual entry blocks time until the public bracket is resolved; do the same in headless balance runs.
 	for _round in 3:
 		if not sim._tournament_in_progress():

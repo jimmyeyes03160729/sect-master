@@ -13,7 +13,7 @@
            chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
            以及失敗時的 fail_result / fail_effects
   candidate：這張卡附一位候選人（fair / walkin / orphan / bought，見 economy.json 的 recruit.profiles），文字用 {cand}
-效果 key：duel（"spar"／"death"，主角和配角上演武場比武）、stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
+效果 key：displeasure（上級不滿值）、tribute（每月貢金永久增減）、pay_debt（補繳欠款）、hand_over（主角被押去當人質，從宗門除名）、subjugate（被迫臣服，貢金 ×1.5）、lose_technique（藏經閣隨機少一本功法）、duel（"spar"／"death"，主角和配角上演武場比武）、stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
           fortune（氣運）、faith（信仰）、technique（功法 id，或 "random:最高品階"），
           以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
           後面加 _other 是配角、加 _all 是全宗。
@@ -224,21 +224,60 @@ ev("overlord_birthday", "上級宗主大壽", "{overlord}派人來說：宗主�
     opt("送一盒「親手煉製」的丹藥", "使者聞了聞，勉強收下了。", need_stock={"pill": 3}, effects={}),
     opt("哭窮", "使者看到漏雨的議事大廳，默默把壽禮減半。", chance=0.5, effects={"stones": -10},
         fail_result="使者冷笑：「哭窮的加倍。」", fail_effects={"stones": -30, "mood_all": -3}),
-], need={"min_day": 45}, cooldown=360)
+], need={"min_day": 45, "vassal": True}, cooldown=360)
 
 ev("overlord_inspection", "上級來巡查", "{overlord}的長老突然來巡查，說要看看弟子們的修行成果。", [
     opt("叫大家趕快裝認真", "長老很滿意地走了。他一走，全宗同時倒在地上。", effects={"mood_all": -4}),
     opt("如實呈現", "長老看了看池塘邊的弟子，說：「真性情。」然後自己也去摸了一下魚。", chance=0.5, effects={"mood_all": 3},
         fail_result="長老看到三個人在池塘摸魚，當場罰款 10 靈石。", fail_effects={"stones": -10}),
     opt("請他吃飯", "長老吃得很開心，走的時候說下次還要來。大家的臉都綠了。", cost=12, effects={"loyalty_all": 1}),
-], need={"min_day": 30})
+], need={"min_day": 30, "vassal": True})
 
 ev("overlord_poach", "上級要人", "{overlord}看上了{name}，想把人調去上級宗門。", [
     opt("不放人", "使者臉色很難看，下個月的「關係費」看來要多付了。{name}很感動。", effects={"stones": -15, "loyalty": 8}),
     opt("讓{name}自己決定", "{name}想了一晚，說：「我是這裡的人。」", chance_stat="loyalty",
         effects={"loyalty": 10, "mood": 5},
         fail_result="{name}說想去見見世面，下山去上級宗門見習半個月。", fail_effects={"away": 15, "mood": 5}),
-], need={"min_day": 120}, cooldown=360, weight=6)
+], need={"min_day": 120, "vassal": True}, cooldown=360, weight=6)
+
+ev("overlord_raise", "上級加價", "{overlord}來函：「近來開銷大，各附屬宗門每月貢金一律加 10 靈石。」", [
+    opt("認了", "回信寫得很恭敬，{overlord}很滿意。", effects={"tribute": 10, "displeasure": -5}),
+    opt("派人去討價還價", "使者說得口沫橫飛，對方最後只加 5 靈石。", chance=0.5, effects={"tribute": 5},
+        fail_result="對方嫌你們不識相，照加 10 靈石，還記了一筆。", fail_effects={"tribute": 10, "displeasure": 10}),
+    opt("一口回絕", "回信只有兩個字：「不給。」{overlord}氣得摔了茶杯。", effects={"displeasure": 25}),
+], need={"vassal": True, "min_day": 60}, cooldown=240, weight=8)
+
+ev("overlord_pills", "上級要丹藥", "{overlord}的使者遞來一張單子：宗主要閉關，限你們交出 6 顆丹藥。", [
+    opt("交出 6 顆丹藥", "使者點了點數量，滿意地走了。", need_stock={"pill": 6}, effects={"displeasure": -10}),
+    opt("用 40 靈石抵", "使者收了靈石，說下不為例。", cost=40, effects={"displeasure": -5}),
+    opt("推說煉丹爐炸了", "使者看了一眼好端端的煉丹房，冷笑一聲。", effects={"displeasure": 15}),
+], need={"vassal": True, "min_day": 45}, cooldown=200, weight=8)
+
+ev("overlord_levy", "徵調苦力", "{overlord}要修山門，點名要{name}去當一個月苦力。", [
+    opt("讓{name}去", "{name}扛著扁擔下山，臨走前回頭看了掌門一眼。", effects={"away": 30, "mood": -10, "displeasure": -10}),
+    opt("塞紅包給使者，換個說法", "使者收了紅包，說{name}「腰不好」，換別家去了。", cost=25, effects={"displeasure": -2}),
+    opt("不放人", "使者冷笑：「好，我會如實稟報。」{name}很感動。", effects={"displeasure": 15, "loyalty": 5}),
+], need={"vassal": True, "min_day": 30}, cooldown=180, weight=8)
+
+ev("overlord_draft", "上級徵兵", "{overlord}跟鄰近的宗門起了衝突，要各附屬宗門派人助陣。使者點名要{name}。", [
+    opt("派{name}去", "{name}隨軍出征，半個月後灰頭土臉地回來，還帶回一點戰利品。", chance=0.75,
+        effects={"away": 15, "stones": 20, "displeasure": -15, "mood": 5},
+        fail_result="{name}在戰場上被流矢射中，被抬了回來。", fail_effects={"rest": 20, "displeasure": -10, "mood": -10}),
+    opt("說{name}正在閉關", "使者盯著正在池塘邊摸魚的{name}看了很久。", effects={"displeasure": 20}),
+], need={"vassal": True, "min_day": 90}, cooldown=240, weight=6)
+
+ev("overlord_collector", "討債使者", "{overlord}派了兩個凶神惡煞的使者來，說是來「關心」你們的欠款。", [
+    opt("把欠款補上（有多少繳多少）", "使者數完靈石，臉色緩和了一點。", effects={"pay_debt": True}),
+    opt("塞紅包給使者", "使者把紅包揣進懷裡：「我就說你們最近手頭緊。」", cost=30, effects={"displeasure": -10}),
+    opt("把使者轟出去", "使者被{name}用掃帚掃出山門，邊跑邊喊：「你們等著！」", effects={"displeasure": 30, "mood_all": 3}),
+], need={"vassal": True, "displeasure_min": 60, "debt_min": 1}, cooldown=60, weight=14)
+
+ev("master_captured", "贖回掌門", "掌門被{overlord}押走了。使者說：拿東西來換人。", [
+    opt("付贖金", "靈石送過去，掌門一瘸一拐地回到山門。", cost_var="ransom_due", effects={}),
+    opt("交出一本功法", "一本功法換回了掌門。藏經閣空了一格，弟子們嘆了口氣。", need_tech=2, effects={"lose_technique": True}),
+    opt("讓{name}去當人質", "{name}含著淚下山，換回了掌門。", effects={"hand_over": True, "mood_all": -5}),
+    opt("付不出來……", "掌門在臣服書上按了手印才被放回來，往後貢金加五成。", effects={"subjugate": True}),
+], need={"trigger_only": True})
 
 ev("elder_red_envelopes", "長老的紅包", "有弟子偷偷告狀：執法長老{elder}收紅包收到袖子都塞不下了。", [
     opt("搜他的袖子", "搜出一大把靈石，全部充公。{elder}說那是他的私房錢。", effects={"stones": 12, "mood": -10}),
@@ -314,6 +353,36 @@ ev("heavenly_dog", "天狗食日", "大白天突然一片漆黑，山下的人�
 
 # ───────────────────────── 產生檔案 ─────────────────────────
 
+
+def merge_csv_rows(csv_path, prefixes, rows, to_cn):
+    """就地更新翻譯表：已有的 key 留在原位置改內容（保留英文欄），原稿裡刪掉的 key 移除，新 key 加在最後。
+    其他 key 的行一個字都不動，減少多人同時改翻譯表時的衝突。"""
+    import csv as _csv
+    import io as _io
+    new = {k: tw for k, tw in rows}
+    order = [k for k, _ in rows]
+    out, seen = [], set()
+    for line in csv_path.read_text(encoding="utf-8").splitlines():
+        key = line.split(",", 1)[0]
+        if not key.startswith(prefixes):
+            out.append(line)
+            continue
+        if key not in new or key in seen:
+            continue
+        old = next(_csv.reader(_io.StringIO(line)))
+        en = old[3] if len(old) > 3 else ""
+        buf = _io.StringIO()
+        _csv.writer(buf, lineterminator="").writerow([key, new[key], to_cn(new[key]), en])
+        out.append(buf.getvalue())
+        seen.add(key)
+    for key in order:
+        if key not in seen:
+            buf = _io.StringIO()
+            _csv.writer(buf, lineterminator="").writerow([key, new[key], to_cn(new[key]), ""])
+            out.append(buf.getvalue())
+    csv_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
 def main():
     try:
         import opencc
@@ -337,7 +406,7 @@ def main():
         for i, o in enumerate(e["options"], start=1):
             oo = {"text": f"{k}_O{i}", "result": f"{k}_R{i}", "effects": o.get("effects", {})}
             strings += [(f"{k}_O{i}", o["text"]), (f"{k}_R{i}", o["result"])]
-            for key in ("cost", "chance", "chance_stat", "need_stock", "fail_effects"):
+            for key in ("cost", "cost_var", "need_tech", "chance", "chance_stat", "need_stock", "fail_effects"):
                 if key in o:
                     oo[key] = o[key]
             if "fail_result" in o:
@@ -347,15 +416,8 @@ def main():
         stories["events"][e["id"]] = out
     (ROOT / "game/data/stories.json").write_text(json.dumps(stories, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # 翻譯表：先拿掉舊的 EV_ 開頭的行，再加回新的
-    csv_path = ROOT / "game/i18n/strings.csv"
-    lines = csv_path.read_text(encoding="utf-8").splitlines()
-    kept = [l for l in lines if not l.startswith("EV_")]
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\n")
-    for key, tw in strings:
-        w.writerow([key, tw, to_cn(tw), ""])
-    csv_path.write_text("\n".join(kept) + "\n" + buf.getvalue(), encoding="utf-8")
+    # 翻譯表：EV_ 開頭的行就地更新（位置不變），新事件加在最後
+    merge_csv_rows(ROOT / "game/i18n/strings.csv", ("EV_",), strings, to_cn)
     print(f"{len(E)} 個事件、{len(strings)} 行文字")
 
 

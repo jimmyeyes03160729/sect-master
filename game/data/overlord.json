@@ -1,0 +1,52 @@
+{
+  "_說明": "上級宗門（附庸關係、不滿值、來函、懲戒與獨立戰爭）。GDD「外交與戰爭」→「第 2 階段先做的版本」。不滿值 0~100。",
+  "start_displeasure": 10,
+  "relation_levels": [
+    {"max": 29, "key": "OV_REL_CALM"},
+    {"max": 59, "key": "OV_REL_COOL"},
+    {"max": 84, "key": "OV_REL_ANGRY"},
+    {"max": 100, "key": "OV_REL_FURIOUS"}
+  ],
+  "monthly": {"paid_relief": 3, "unpaid_displeasure": 15},
+  "debt_relief_per_stone": 0.25,
+  "debt_relief_max": 25,
+  "gift": {"cost": 40, "relief": 20, "cooldown_days": 30},
+  "buyout": {"tribute_months": 20, "max_displeasure": 60},
+  "independence": {"retry_cooldown_days": 120, "lose_tribute_mult": 1.25, "lose_displeasure": 60},
+  "war": {
+    "warning_days": 10,
+    "punish_at": 100,
+    "enemy_count": {"base": 4, "per_days": 240, "max": 8, "independence_extra": 1},
+    "enemy_power": {"base": 34, "per_year": 12, "spread": [0.75, 1.25], "independence_mult": 1.15},
+    "rounds": 3,
+    "decisiveness": 2.0,
+    "noise": [0.85, 1.15],
+    "gate_bonus_per_level": 0.06,
+    "vein_bonus_per_level": 0.02,
+    "talisman_max": 6,
+    "talisman_bonus_each": 0.02,
+    "flee_chance_timid": 0.3,
+    "upset_ratio": 1.35,
+    "upset_cult_ratio": 0.35,
+    "injury_days": [6, 20],
+    "death_chance": 0.07,
+    "death_chance_lost_mult": 1.5,
+    "shield_chance_loyal": 0.4,
+    "shield_min_loyalty": 70,
+    "estimate": {"sure": 1.35, "even": 0.85},
+    "surrender": {"min": 60, "stones_ratio": 0.25, "displeasure": 50, "tribute_add": 5},
+    "win": {"displeasure": 40, "loot_per_enemy": 20, "mood_all": 8, "independence_mood": 15, "independence_loyalty": 5, "independence_fortune": 10},
+    "lose": {"stones_ratio": 0.35, "stock_ratio": 0.3, "stock_items": ["pill", "herb"], "tribute_add": 10, "displeasure": 40, "mood_all": -8, "death_mood_all": -6},
+    "master_ko_when_won_days": 15
+  },
+  "defeat_buffer": {
+    "weights": {"injured": 35, "captured": 25, "rescued": 15, "realm_drop": 15, "subjugated": 10},
+    "injured_days": 60,
+    "rescued_master_days": 20,
+    "rescuer_death_chance": 0.35,
+    "subjugated_tribute_mult": 1.5,
+    "ransom": {"min": 80, "tribute_months": 4},
+    "captured_injury_days": 30
+  },
+  "enemy_titles": ["OV_ENEMY_OUTER", "OV_ENEMY_INNER", "OV_ENEMY_ELDER"]
+}
