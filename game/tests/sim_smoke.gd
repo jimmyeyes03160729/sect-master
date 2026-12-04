@@ -220,6 +220,36 @@ func _init() -> void:
 		else:
 			print("── 存檔讀回後再跑半年，結果一致 ✓")
 
+	# JSON 品階是數字，品階表的 key 是整數字串；驗證修練、信仰與買賣都查得到。
+	var ts := SectSim.new(7)
+	var book_ids := ["tuna", "qingmu", "shuiyue", "taishang"]
+	var prices := [60, 150, 400, 1000]
+	var multipliers := [1.0, 1.6, 2.4, 3.5]
+	for i in book_ids.size():
+		var id: String = book_ids[i]
+		var next_level := ts.master.tech_level(id) + 1
+		if ts.book_price(id) != prices[i] or ts.tech_grade_data(id).get("name_key", "") != "TG_%d" % (i + 1):
+			failures.append("功法品階／價格錯誤：" + id)
+		if not is_equal_approx(ts.tech_need(ts.master, id), float(ts.data.techniques.level_base) * next_level * multipliers[i]):
+			failures.append("功法升層所需進度錯誤：" + id)
+		if not is_equal_approx(ts.master_level_cost(id), float(ts.data.economy.master.faith_level_cost) * next_level * multipliers[i]):
+			failures.append("掌門信仰消耗錯誤：" + id)
+	var starting_stones := ts.stones
+	if ts.add_technique("qingmu", "SRC_BOOKSHOP") or ts.stones != starting_stones + 45:
+		failures.append("藏經閣收不了的功法未依品階折價")
+	ts.book_offers = ["lieyan"]
+	starting_stones = ts.stones
+	if not ts.buy_book(0) or not ts.library.has("lieyan") or ts.stones != starting_stones - 60:
+		failures.append("書鋪購買沒有正確扣款／收錄")
+	var level_before := ts.master.tech_level("tuna")
+	ts.master.tech_progress = ts.tech_need(ts.master, "tuna")
+	ts.tick_day()
+	if ts.master.tech_level("tuna") != level_before + 1:
+		failures.append("掌門每日修練未讓吐納訣升層")
+
+	_test_duel_mana(failures)
+	_test_weapon_system(failures)
+
 	# 比武：點到為止不能死人、生死格鬥一定分出生死（或饒命／叫停）、強的人大多會贏、結算後人數正確
 	for mode in ["spar", "death"]:
 		var outcomes := {}
@@ -295,6 +325,190 @@ func _init() -> void:
 		quit(1)
 
 
+func _test_duel_mana(failures: Array[String]) -> void:
+	var sim := SectSim.new(581)
+	var a: Disciple = sim.disciples[0]
+	var b: Disciple = sim.disciples[1]
+	a.element = "fire"
+	a.technique = "tuna"
+	a.tech_levels = {"tuna": 2, "lieyan": 5}
+	var f := sim.duel_fighter(a, 0)
+	if sim.duel_spell_cost(a, "lieyan") != 10:
+		failures.append("烈焰掌未同時套用熟練與同靈根折扣")
+	a.tech_levels["qingmu"] = 5
+	if sim.duel_fighter(a, 0).max_mp != f.max_mp:
+		failures.append("未主修的修煉功法不應增加法力")
+	a.technique = "qingmu"
+	var higher := sim.duel_fighter(a, 0)
+	if float(higher.max_mp) - float(f.max_mp) != 21.0 or float(higher.mp_regen) <= float(f.mp_regen):
+		failures.append("主修層數沒有增加法力或回氣")
+
+	a.technique = "lieyan"
+	a.tech_levels = {"lieyan": 2, "hanshuang": 2, "qingteng": 2, "leiting": 2, "duohun": 2, "jingang": 2}
+	var d := sim.start_duel(a.id, b.id, "spar")
+	if d == null:
+		failures.append("功法測試無法開啟比武")
+		return
+	var user: Dictionary = d.fighters[0]
+	var target: Dictionary = d.fighters[1]
+	if user.spells.any(func(sp: Dictionary) -> bool: return sp.kind == "drain"):
+		failures.append("點到為止沒有禁用奪魂")
+	target.dodge = 0.0
+	for kind in ["fireball", "lightning", "ice_shard", "heal", "shield"]:
+		var spells: Array = user.spells.filter(func(sp: Dictionary) -> bool: return sp.kind == kind)
+		if spells.size() != 1:
+			failures.append("缺少比武招式：" + kind)
+			continue
+		var spell: Dictionary = spells[0]
+		user.mp = user.max_mp
+		user.hp = float(user.max_hp) * 0.4
+		target.hp = target.max_hp
+		d.projectiles.clear()
+		var events: Array = []
+		var initial_mp := float(user.mp)
+		d._begin_cast(user, target, spell, events)
+		if not is_equal_approx(float(user.mp), initial_mp - float(spell.cost)) or user.cast.is_empty() or not d.projectiles.is_empty():
+			failures.append("功法未先扣法力再起手：" + kind)
+		user.cast.left = 0.0
+		d._act(user, target, events)
+		match kind:
+			"fireball", "ice_shard":
+				if d.projectiles.is_empty():
+					failures.append("飛行招式未生成：" + kind)
+					continue
+				var shot: Dictionary = d.projectiles[0]
+				shot.pos = target.pos
+				d._move_projectiles(0.0, events)
+				if float(target.hp) >= float(target.max_hp) or (kind == "ice_shard" and float(target.slow) <= 0.0):
+					failures.append("飛行招式未結算傷害或冰緩：" + kind)
+			"lightning":
+				if float(target.hp) >= float(target.max_hp):
+					failures.append("落雷起手完成後沒有命中")
+			"heal":
+				if float(user.hp) <= float(user.max_hp) * 0.4 or float(user.hp) > float(user.max_hp):
+					failures.append("回春沒有在最大生命值內正確補血")
+			"shield":
+				if float(user.shield) <= 0.0:
+					failures.append("金剛訣沒有產生護盾")
+
+	var death := sim.start_duel(a.id, b.id, "death")
+	var drainer: Dictionary = death.fighters[0]
+	var victim: Dictionary = death.fighters[1]
+	victim.dodge = 0.0
+	var drains: Array = drainer.spells.filter(func(sp: Dictionary) -> bool: return sp.kind == "drain")
+	if drains.size() != 1:
+		failures.append("生死格鬥未解鎖奪魂")
+	else:
+		drainer.hp = float(drainer.max_hp) * 0.5
+		drainer.mp = 20.0
+		var target_mp := float(victim.mp)
+		death._release(drainer, victim, drains[0], [])
+		var shot: Dictionary = death.projectiles[0]
+		shot.pos = victim.pos
+		death._move_projectiles(0.0, [])
+		if float(drainer.mp) <= 20.0 or float(victim.mp) >= target_mp or float(drainer.hp) <= float(drainer.max_hp) * 0.5:
+			failures.append("奪魂未吸取法力及生命")
+	user.mp = 0.0
+	if d.has_ranged(user):
+		failures.append("零法力且無符時應進入近戰")
+	user.mp = float(sim.data.duel.basic.cost)
+	if d.has_ranged(user):
+		failures.append("近戰回氣不能剛夠基礎彈就退開")
+	user.mp = float(sim.data.duel.mp.reengage_mp)
+	if not d.has_ranged(user):
+		failures.append("法力回到再交戰門檻後應可回到遠程")
+
+
+func _test_weapon_system(failures: Array[String]) -> void:
+	var sim := SectSim.new(7001, 2)
+	var a: Disciple = sim.disciples[0]
+	var b: Disciple = sim.disciples[1]
+	var public_funds := sim.stones
+	if sim.weapon_data(a.weapon_id).kind != "fist" or sim.buy_weapon(a, "town", "training_sword"):
+		failures.append("新弟子應未裝備，也不能用公款自動代付")
+		return
+	a.personal_stones = 20
+	if not sim.buy_weapon(a, "town", "training_sword") or a.personal_stones != 12 or sim.stones != public_funds:
+		failures.append("弟子買武器沒有單獨扣私房靈石")
+		return
+	if sim.buy_weapon(a, "town", "training_sword") or not sim.equip_weapon(a, "") or a.weapon_id != "" or not sim.equip_weapon(a, "training_sword"):
+		failures.append("武器重複購買或卸裝切換異常")
+	if not sim.buy_weapon(sim.master, "town", "bamboo_staff") or sim.stones != public_funds - 10:
+		failures.append("掌門武器未正確裝備或扣款")
+	if not sim.sell_weapon(sim.master, "bamboo_staff") or sim.master.weapon_id != "" or sim.stones != public_funds - 10 + sim.weapon_sell_price("bamboo_staff"):
+		failures.append("賣掉掌門裝備後未還原拳頭或折抵")
+	a.personal_stones = 100
+	a.job = "guard"
+	sim.total_days = 90
+	public_funds = sim.stones
+	if not sim._plan_weapon_trip(a, []) or not a.is_away() or String(a.errand.kind) != "weapon_shop":
+		failures.append("武器升級沒有觸發弟子自行逛店")
+		return
+	var old_id := a.weapon_id
+	var replacement := String(a.errand.id)
+	var expected_stones := a.personal_stones - int(a.errand.price) + int(a.errand.credit)
+	var saved := sim.to_save()
+	var fresh := SectSim.new(7002, 2)
+	if not fresh.load_save(saved):
+		failures.append("武器外出舊存檔載入失敗")
+		return
+	var loaded := fresh.get_disciple(a.id)
+	for i in loaded.away_days:
+		fresh._update_disciple(loaded, [])
+	if loaded.weapon_id != replacement or loaded.weapon_inventory.has(old_id) or loaded.personal_stones != expected_stones or fresh.stones != public_funds:
+		failures.append("武器外出交易結算、個人資產或途中存檔異常")
+	fresh.set_weapon_auto_trade(loaded, false)
+	fresh.total_days = 720
+	if fresh._plan_weapon_trip(loaded, []):
+		failures.append("關閉自主買賣後仍跑去武器鋪")
+
+	b.weapon_inventory.append("ash_spear")
+	sim.equip_weapon(b, "ash_spear")
+	var melee := sim.duel_fighter(b, 0)
+	var unarmed := sim.duel_fighter(Disciple.new(), 0)
+	if melee.weapon_kind != "spear" or float(melee.melee_reach) <= float(unarmed.melee_reach):
+		failures.append("槍與徒手沒有不同的攻擊距離")
+	a.away_days = 0
+	var duel := sim.start_duel(b.id, a.id, "spar")
+	if duel == null:
+		failures.append("沒有開始測試用比武")
+		return
+	var fighter: Dictionary = duel.fighters[0]
+	var target: Dictionary = duel.fighters[1]
+	fighter.mp = 0.0
+	fighter.pos = Vector2(120.0, 100.0)
+	target.pos = Vector2(155.0, 100.0)
+	fighter.act_cd = 0.0
+	var events: Array = []
+	fighter.talismans = 1
+	fighter.mp = float(fighter.max_mp)
+	for spell in fighter.spells:
+		spell.cd = 1.0
+	duel._act(fighter, target, events)
+	if not events.is_empty() or int(fighter.talismans) != 1:
+		failures.append("功法只是冷卻時不應浪費符")
+	fighter.mp = 0.0
+	duel._act(fighter, target, events)
+	if events.size() != 1 or String(events[0].t) != "talisman":
+		failures.append("仍有符時不能優先近戰")
+	fighter.act_cd = 0.0
+	events.clear()
+	duel._act(fighter, target, events)
+	if events.is_empty() or events[0].get("weapon_kind", "") != "spear" or events[0].get("weapon_id", "") != "ash_spear":
+		failures.append("符與法力用完沒有用上裝備的槍")
+	fighter.pos = target.pos - Vector2(15.0, 0.0)
+	fighter.act_cd = 0.0
+	fighter.melee_cd = 0.0
+	fighter.mp = 0.0
+	fighter.weapon_id = ""
+	fighter.weapon_kind = "fist"
+	fighter.weapon_name_key = "WEAPON_FISTS"
+	events.clear()
+	duel._act(fighter, target, events)
+	if events.is_empty() or events[0].get("weapon_kind", "") != "fist" or events[0].get("weapon_id", "?") != "":
+		failures.append("徒手時沒有拳頭攻擊事件")
+
+
 var _csv_keys: Dictionary = {}
 
 
@@ -349,6 +563,15 @@ func _tick(sim: SectSim) -> Array[Dictionary]:
 			sim.pending_card = {}
 		else:
 			sim.resolve_card(choices[sim.rng.randi_range(0, choices.size() - 1)])
+	# The visual entry blocks time until the public bracket is resolved; do the same in headless balance runs.
+	for _round in 3:
+		if not sim._tournament_in_progress():
+			break
+		var public_match := sim.open_tournament_match()
+		if public_match == null:
+			break
+		public_match.run_to_end()
+		sim.finish_tournament_match(public_match)
 	return events
 
 

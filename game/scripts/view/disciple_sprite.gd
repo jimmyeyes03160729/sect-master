@@ -7,6 +7,7 @@ const WALK_SPEED := 40.0  ## 地圖像素／秒（1 倍速）
 var disciple_id: int = -1
 var robe: Color = Color.WHITE
 var skin: String = ""           ## art.json 的角色外觀 id；空字串 = 用程式畫的佔位小人
+var appearance: Dictionary = {}
 var facing: String = "down"
 var cell: Vector2i = Vector2i.ZERO
 var path: PackedVector2Array = PackedVector2Array()
@@ -102,10 +103,12 @@ func _draw_body() -> void:
 		# 正式素材：四方向走路；到達後依姿勢坐下或躺平（面朝下）
 		var p := "walk" if walking else pose
 		var dir := facing if walking else "down"
-		var art: Variant = ArtLibrary.character_frame(skin, dir, int(_anim), p)
-		if art != null:
+		var layers := ArtLibrary.paper_doll_frames(appearance, skin, dir, int(_anim), p)
+		for art in layers:
 			var size: Vector2 = art.size
-			draw_texture_rect(art.texture, Rect2(Vector2(-size.x / 2.0, 8.0 - size.y), size), false)
+			var bounds: Vector2 = art.get("canvas_size", size)
+			draw_texture_rect(art.texture, Rect2(Vector2(-bounds.x / 2.0, 8.0 - bounds.y) + art.offset, size), false)
+		if not layers.is_empty():
 			return
 	# 影子
 	draw_rect(Rect2(Vector2(-5, 5), Vector2(10, 2)), Color(0, 0, 0, 0.25))

@@ -1,0 +1,43 @@
+{
+  "settings": {
+    "toilet_exempt_days": 30,
+    "pill_recipe_cost": 3.0,
+    "pill_craft_cooldown": 90,
+    "pill_first_day": 30,
+    "pill_ready_ratio": 0.65,
+    "pill_success_bonus": 0.20,
+    "skill_champion": 4.0,
+    "skill_finalist": 2.0,
+    "mood_champion": 7.0,
+    "mood_finalist": 3.0
+  },
+  "extra_brawl_option": {
+    "text": "TOUR_CARD_BRAWL_O",
+    "result": "TOUR_CARD_BRAWL_R",
+    "effects": {"tournament": "toilet"}
+  },
+  "foundation_card": {
+    "weight": 28,
+    "cooldown": 75,
+    "title": "TOUR_CARD_FOUNDATION_T",
+    "body": "TOUR_CARD_FOUNDATION_B",
+    "need": {"level_min": {"alchemy": 1}, "foundation_scarcity": true},
+    "options": [
+      {
+        "text": "TOUR_CARD_FOUNDATION_CONTRIBUTION",
+        "result": "TOUR_CARD_FOUNDATION_CONTRIBUTION_R",
+        "effects": {"foundation_pill": "contribution"}
+      },
+      {
+        "text": "TOUR_CARD_FOUNDATION_TOURNAMENT",
+        "result": "TOUR_CARD_FOUNDATION_TOURNAMENT_R",
+        "effects": {"tournament": "pill"}
+      },
+      {
+        "text": "TOUR_CARD_FOUNDATION_RESERVE",
+        "result": "TOUR_CARD_FOUNDATION_RESERVE_R",
+        "effects": {}
+      }
+    ]
+  }
+}

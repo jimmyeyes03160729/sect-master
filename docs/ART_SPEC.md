@@ -29,6 +29,13 @@
 - **欄 = 方向**：第 1 欄朝下（正面）、第 2 欄朝上（背面）、第 3 欄朝左、第 4 欄朝右。
 - **列 = 動作幀**：第 1～4 列走路 4 幀；第 5 列「坐著摸魚」；第 6 列「躺著睡覺」。
 
+### 紙娃娃角色分層（掌門開局造型）
+
+- 對齊參考：`game/assets/art/hand/chars/disciple_celadon_m.png`、`disciple_rose_f.png`。交件使用一個圖層一張透明 PNG，4 欄 × 6 列，匯入規格每格 96 × 96。欄依序為朝下、朝上、朝左、朝右；第 0 列站立，可同時作走路第一幀；第 1–3 列其餘步態，第 4 列盤坐，第 5 列躺睡。
+- 每格所有圖層共享同一身體比例、朝向、頸部與腳底錨點；站姿參考頸部 (48,48)、腳底 (48,94)。各姿勢允許不同頸部位置，但同一姿勢所有款式要一致。勿畫背景、文字、格線或預覽外框。
+- 依序疊加衣著／身體、髮型／完整頭部、表情。原本神情隨頭部；額外表情需為沿臉部內側的遮覆圖塊，蓋住原眼鼻嘴、不蓋髮絲輪廓，背面透明。若各頭型臉位置有差異，交各頭型對應的表情素材，不要硬套。
+- 在 `game/data/appearances.json` 的 `*_labels` 登記款式與翻譯 key，`layers.{body,head,expression}` 登記與 `art.json.characters` 相同格式的 atlas 項目。表情可用 `{"by_head":{"頭部ID":{atlas欄位}}}` 限定相容頭型。缺圖時沿用既有完整角色表或相容切層；未匯入的表情不會出現在可選清單。
+
 ## 3. 生圖清單與進度
 
 ### 第一批（風格定稿）
@@ -95,7 +102,13 @@ Isolated on a clean flat warm cream (#F5F2EB) background with soft ground shadow
 34. **介面小圖示**（一張圖上排一列，間隔要大）：香火（三炷香）、氣運（祥雲或錦鯉）、龍脈（盤繞的小龍）、功法（線裝書，四種顏色：黃、青、紫、金代表四個品階）。
 35. **掌門角色表**：如果想換掉現在的掌門外觀，可以重畫一套 4×6 角色表；不換也可以。
 
-### 第九批（比武畫面）尚未交圖，目前用程式畫的替代圖
+### 第九批（比武畫面）第 3 級石板擂台已套用；其餘場地與角色姿勢仍用替代素材
+- 場外私鬥：Gemini 繪製後山竹林，來源 `art_src/duel_bamboo_clearing_gemini.jpeg`；遊戲用 `game/assets/art/hand/duel/bamboo_clearing.jpeg`。正上方垂直俯視，外圍以竹葉、淺霧做框景，中央淺土色空地保留角色和法術的閱讀空間。
+- 第 3 級來源：`art_src/duel_arena_lv3_gemini.jpeg`（Gemini 桌面版）。原圖等比例保留，遊戲副本為 `game/assets/art/hand/duel/arena_lv3.jpeg`，由 `art.json` 的 `duel_floors` 依等級載入。
+- 第一批手繪法術特效來源：`art_src/duel_spell_fx_gemini.jpeg`。用 `python3 tools/process_duel_fx.py` 去洋紅色背景並切成烈焰、寒霜、落雷、回春四張透明圖，`art.json` 的 `duel_fx` 自動載入。金剛護體、奪魂、靈氣彈及爆炎符仍保留程式特效。
+- 比武武器來源：Gemini 兩列四欄兵器圖 `art_src/duel_weapons_gemini.jpeg`。執行 `python3 tools/process_duel_weapons.py`，將洋紅底去背並切成八張透明圖；`art.json` 的 `duel_weapons` 以裝備 ID 讀取，`grip_y` 是在原圖中的垂直握點比例，避免有槍纓的長槍看起來握偏。
+- 落雷改用 Gemini 獨立原圖 `art_src/duel_lightning_full_gemini.jpeg`，完整保留由細變粗的上端與落地火花。去背後四周保留透明邊；比武畫面會依擂台邊界縮放或移位，不截掉筆尖或飛行尾跡。
+- 施法浮字使用正風毛筆（MasaFont Medium）的「Sect Duel Brush」繁中子集，只改出招名稱，戰報沿用粉圓。重建方式：`python3 tools/subset_duel_brush.py <MasaFont-Medium.ttf>`，授權與來源資料在 `game/assets/fonts/LICENSE-sect-duel-brush.txt`。
 36. **比武場地（正上方俯視，不是 3/4 視角）**：圓形擂台，一張圖一個等級、四個等級由左到右：泥地圈（地上插木樁）→ 石圈地板 → 石板擂台、刻太極紋 → 大理石擂台、四角旗幟與香爐。正方形，擂台外圍留一圈草地（程式會在外圍畫圍觀弟子），不要畫人物和文字。
 37. **角色出招姿勢**（沿用現有角色表的畫法，另外加一張 4 欄 × 3 列的表，欄＝下、上、左、右）：第 1 列 出掌施法（手往前推、手上有光）、第 2 列 揮刀近戰（刀光可以不畫，程式會畫）、第 3 列 被打中往後仰。先做外門弟子、內門弟子、掌門三套就好。
 38. **法術與特效小圖**（一張圖排一列，間隔要大，米白底）：七種靈氣彈（金黃、木綠、水藍、火紅、土褐、雷紫、冰青，圓球帶小尾巴）、爆炎符（黃紙紅字符，不要真的中文字）、爆炸火花、金色護體光罩（半透明圓）、落雷（直的閃電）、奪魂黑紫霧氣。
@@ -136,3 +149,6 @@ Isolated on a clean flat warm cream (#F5F2EB) background with a soft ground shad
 - Gemini 生成的圖：商用前確認 Google 當時的服務條款允許商業使用。
 - Ninja Adventure 過渡素材已全部移除，遊戲內只用本專案的手繪素材。
 - 字型：已改用「jf open 粉圓 2.1」（SIL OFL 1.1，可商用，授權見 `game/assets/fonts/`）。
+
+### 紙娃娃：七種新增表情
+Gemini 原稿存於 `art_src/disciple_expressions_gemini.jpeg`；`python3 tools/process_paper_expressions.py` 轉成十種既有頭型的透明表情貼圖與索引。用正面站立格對位；側面、背面、走路、坐下與睡姿不拉伸臉。長老保留原有鬍鬚。

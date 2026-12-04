@@ -9,7 +9,7 @@ const TMP_PATH := "user://sect_save.tmp"
 
 
 static func exists() -> bool:
-	return FileAccess.file_exists(PATH)
+	return FileAccess.file_exists(PATH) or FileAccess.file_exists(TMP_PATH)
 
 
 ## 先寫到暫存檔再改名，寫到一半當機也不會弄壞舊存檔。
@@ -21,16 +21,26 @@ static func save(sim: SectSim) -> bool:
 	f.store_var(sim.to_save())
 	f.close()
 	var dir := DirAccess.open("user://")
+	if dir == null:
+		return false
+	# 大多數平台改名會直接蓋掉舊檔（不會出現沒有存檔的空窗）；蓋不掉的平台才先刪舊檔再改名
+	if dir.rename(TMP_PATH.get_file(), PATH.get_file()) == OK:
+		return true
 	if dir.file_exists(PATH.get_file()):
 		dir.remove(PATH.get_file())
-	return dir.rename(TMP_PATH.get_file(), PATH.get_file()) == OK
+	var ok := dir.rename(TMP_PATH.get_file(), PATH.get_file()) == OK
+	if not ok:
+		push_warning("存檔改名失敗，最新存檔留在 %s" % TMP_PATH)
+	return ok
 
 
 ## 讀進 sim；沒有存檔或讀不了回傳 false。
 static func load_into(sim: SectSim) -> bool:
 	if not exists():
 		return false
-	var f := FileAccess.open(PATH, FileAccess.READ)
+	# 正式存檔不見（刪掉舊檔後、改名前當掉）時，改讀暫存檔
+	var path := PATH if FileAccess.file_exists(PATH) else TMP_PATH
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return false
 	var v: Variant = f.get_var()
@@ -42,5 +52,8 @@ static func load_into(sim: SectSim) -> bool:
 
 static func delete() -> void:
 	var dir := DirAccess.open("user://")
-	if dir != null and dir.file_exists(PATH.get_file()):
-		dir.remove(PATH.get_file())
+	if dir == null:
+		return
+	for p in [PATH, TMP_PATH]:
+		if dir.file_exists(p.get_file()):
+			dir.remove(p.get_file())

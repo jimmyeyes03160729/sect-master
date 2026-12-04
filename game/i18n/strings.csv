@@ -356,6 +356,22 @@ UI_CHANGE_TECH,換功法,换功法,
 UI_TECH_PICK_TITLE,藏經閣（{n}／{cap} 本）,藏经阁（{n}／{cap} 本）,
 UI_TECH_ITEM,《{name}》{g}階・{el},《{name}》{g}阶・{el},
 UI_TECH_NO_EL,無屬性,无属性,
+UI_TECH_MANAGE,管理功法,管理功法,Manage techniques
+UI_TECH_ACTIVE_COUNT,同時修練 {n} 本,同时修练 {n} 本,Training {n} manuals
+UI_TECH_UNLEARNED,未習得,未习得,Not learned
+UI_TECH_BOOK_PROGRESS,第 {n} 層（{p}%）,第 {n} 层（{p}%）,Level {n} ({p}%)
+UI_TECH_ROLE_OFFENSE,進攻,进攻,Offense
+UI_TECH_ROLE_DEFENSE,防禦,防御,Defense
+UI_TECH_ROLE_ENHANCEMENT,增益,增益,Enhancement
+UI_TECH_STATE_MAIN,主修,主修,Main
+UI_TECH_STATE_SIDE,副修,副修,Side
+UI_TECH_STATE_IDLE,未排入修練,未排入修练,Not in training
+UI_TECH_SET_MAIN,設為主修,设为主修,Train as main
+UI_TECH_SET_SIDE,加入副修,加入副修,Train on the side
+UI_TECH_STOP_SIDE,暫停副修,暂停副修,Pause side training
+UI_TECH_TRAINING_HELP,進攻／防禦／增益各練一本。副修速度為主修的 45%，換書不清空進度。,进攻／防御／增益各练一本。副修速度为主修的 45%，换书不清空进度。,One manual per role. Side training runs at 45% speed. Switching preserves progress.
+UI_TECH_HP_PER_LEVEL,每層比武生命 +{n},每层比武生命 +{n},+{n} duel HP per level
+UI_TECH_DODGE_PER_LEVEL,每層比武閃避 +{n}%,每层比武闪避 +{n}%,+{n}% duel dodge per level
 UI_MASTER_CULT,修為 {c}／{need},修为 {c}／{need},
 UI_MASTER_BREAK,閉關突破（成功率 {p}%）,闭关突破（成功率 {p}%）,
 UI_MASTER_BREAK_BLESS,請祖師保佑再突破（{f} 信仰，成功率 {p}%）,请祖师保佑再突破（{f} 信仰，成功率 {p}%）,
@@ -733,3 +749,296 @@ EV_HEAVENLY_DOG_O1,掌門登高作法,掌门登高作法,
 EV_HEAVENLY_DOG_R1,掌門站在屋頂上比了幾個手勢，太陽就回來了。弟子們看掌門的眼神都變了。,掌门站在屋顶上比了几个手势，太阳就回来了。弟子们看掌门的眼神都变了。,
 EV_HEAVENLY_DOG_O2,帶大家一起躲著,带大家一起躲著,
 EV_HEAVENLY_DOG_R2,天亮之後，大家都有點不好意思。氣運好像也被吃掉了一點。,天亮之后，大家都有点不好意思。气运好像也被吃掉了一点。,
+TQ_HANSHUANG,寒霜指,寒霜指,Frost Finger
+TQD_HANSHUANG,冰刺命中可使對手短暫減速。,冰刺命中可使对手短暂减速。,An ice shard briefly slows the opponent.
+TQ_QINGTENG,青藤回生訣,青藤回生诀,Vine Renewal
+TQD_QINGTENG,危急時運轉木靈氣回復生命。,危急时运转木灵气恢复生命。,Channel wood qi to heal when low on health.
+UI_DUEL_MP,法力 {cur}/{max},法力 {cur}/{max},Mana {cur}/{max}
+UI_DUEL_PREVIEW,「{name}」法力 {max}・{weapon}：{spells},「{name}」法力 {max}・{weapon}：{spells},{name} · {weapon} · Mana {max}: {spells}
+UI_DUEL_COST,{spell} {cost},{spell} {cost},{spell} {cost}
+DUEL_FX_SLOW,霜緩,霜缓,Slowed
+DUEL_FX_BLOCK,擋下,挡下,Blocked
+UI_DUEL_MANA_SPENT,−{n} 法力,−{n} 法力,−{n} Mana
+UI_DUEL_MANA_COST,耗法 {n},耗法 {n},Mana cost {n}
+UI_DUEL_CULTIVATION_MP,主修提升法力與回氣,主修提升法力与回气,Active training improves mana and recovery
+WEAPON_FISTS,拳頭,拳头,Fists
+WEAPON_TRAINING_SWORD,桃木劍,桃木剑,Peachwood Sword
+WEAPON_BAMBOO_STAFF,青竹棍,青竹棍,Bamboo Staff
+WEAPON_IRON_SABER,玄鐵刀,玄铁刀,Black-Iron Saber
+WEAPON_ASH_SPEAR,白蠟槍,白蜡枪,Ashwood Spear
+WEAPON_JADE_SWORD,碧玉劍,碧玉剑,Jade Sword
+WEAPON_COPPER_STAFF,赤銅棍,赤铜棍,Copper Staff
+WEAPON_CRESCENT_SABER,偃月刀,偃月刀,Crescent Saber
+WEAPON_MOON_SPEAR,照月銀槍,照月银枪,Moonlit Spear
+LOG_WEAPON_TRIP,{name}帶著私房靈石去{town}的武器鋪。,{name}带着私房灵石去{town}的武器铺。,{name} took personal stones to the weapons shop in {town}.
+LOG_WEAPON_BUY,{name}花了 {price} 靈石買下並裝備{weapon}。,{name}花了 {price} 灵石买下并装备{weapon}。,{name} bought and equipped {weapon} for {price} stones.
+LOG_WEAPON_SELL,{name}賣掉{weapon}換回 {price} 靈石。,{name}卖掉{weapon}换回 {price} 灵石。,{name} sold {weapon} for {price} stones.
+UI_WEAPON_EQUIPPED,近戰：{weapon},近战：{weapon},Melee: {weapon}
+UI_WEAPON_MANAGE,兵器與武器鋪,兵器与武器铺,Weapons
+UI_WEAPON_TITLE,{name}・武器鋪,{name}・武器铺,{name} · Weapons
+UI_WEAPON_MASTER_SHOP,武器鋪・掌門裝備,武器铺・掌门装备,Weapons Shop · Master
+UI_WEAPON_SECT_FUNDS,掌門手動交易使用宗門靈石：{n},掌门手动交易使用宗门灵石：{n},Manual trades use sect stones: {n}
+UI_WEAPON_PERSONAL_FUNDS,私房靈石：{n}（不動用公款）,私房灵石：{n}（不动用公款）,Personal stones: {n}
+UI_WEAPON_INVENTORY,個人兵器袋,个人兵器袋,Personal Armory
+UI_WEAPON_EMPTY,目前沒有武器，近戰用拳頭。,目前没有武器，近战用拳头。,No weapon; uses fists in melee.
+UI_WEAPON_STOW,卸下,卸下,Stow
+UI_WEAPON_EQUIP,裝備,装备,Equip
+UI_WEAPON_BUY,買 {n},买 {n},Buy {n}
+UI_WEAPON_SELL,賣 {n},卖 {n},Sell {n}
+UI_WEAPON_OWNED,已有,已有,Owned
+UI_WEAPON_STATS,加傷 {d}・距離 {r}・{s} 秒/擊,加伤 {d}・距离 {r}・{s} 秒/击,+{d} dmg · {r} reach · {s}s/hit
+UI_WEAPON_SHOP_TOWN,{town}武器鋪,{town}武器铺,Weapons shop in {town}
+UI_WEAPON_ON_TRIP,下山逛武器鋪,下山逛武器铺,Shopping for weapons
+UI_WEAPON_AWAY,角色不在宗門，回來後才能手動調整。,角色不在宗门，回来后才能手动调整。,Manual changes are unavailable while away.
+UI_WEAPON_AUTO_ON,自主買賣：開（點一下關閉）,自主买卖：开（点一下关闭）,Auto-trade: on
+UI_WEAPON_AUTO_OFF,自主買賣：關（點一下開啟）,自主买卖：关（点一下开启）,Auto-trade: off
+UI_DUEL_WEAPON_LINE,{name}亮出{weapon}近身迎擊！,{name}亮出{weapon}近身迎击！,{name} draws {weapon} for melee!
+UI_DUEL_FIST_LINE,{name}赤手空拳上前！,{name}赤手空拳上前！,{name} rushes in barehanded!
+UI_TOURN_KIND_PUBLIC,宗門大比,宗门大比,Sect Tournament
+UI_TOURN_KIND_TOILET,茅廁杯,茅厕杯,Latrine Cup
+UI_TOURN_KIND_PILL,築基丹大比,筑基丹大比,Foundation Pill Tournament
+LOG_TOURNAMENT_START,《{kind}》開賽。四位弟子分成兩組，賽後仍是同門。,《{kind}》开赛。四位弟子分成两组，赛后仍是同门。,{kind} opens with four disciples and two semifinals.
+LOG_TOURNAMENT_MATCH,公開賽第 {round} 場：{winner} 勝過 {loser}。,公开赛第 {round} 场：{winner} 胜过 {loser}。,Match {round}: {winner} defeated {loser}.
+LOG_TOURNAMENT_FORFEIT,公開賽第 {round} 場有弟子無法上場，按棄權處理。,公开赛第 {round} 场有弟子无法上场，按弃权处理。,Match {round} was settled by forfeit.
+LOG_TOURNAMENT_CHAMPION,{name} 奪得《{kind}》冠軍，同門為其喝采。,{name} 夺得《{kind}》冠军，同门为其喝彩。,{name} wins the {kind}.
+LOG_TOURNAMENT_NO_WINNER,無人能上場，這一屆大比沒有冠軍。,无人能上场，这一届大比没有冠军。,No eligible finalist remained. No champion was named.
+LOG_TOURNAMENT_TOILET_PRIZE,{name} 取得 {days} 日的免掃茅廁令。,{name} 取得 {days} 日的免扫茅厕令。,{name} is exempt from latrine duty for {days} days.
+LOG_TOURNAMENT_PILL_PRIZE,宗門把唯一的築基丹交給 {name}，下次築基時使用。,宗门把唯一的筑基丹交给 {name}，下次筑基时使用。,The sect awarded {name} the sole Foundation Pill for their next breakthrough.
+LOG_TOURNAMENT_PILL_USED,{name} 服下築基丹，趁藥力未散閉關衝境。,{name} 服下筑基丹，趁药力未散闭关冲境。,{name} takes the Foundation Pill and attempts a breakthrough.
+LOG_TOURNAMENT_PILL_CRAFTED,煉丹房挑出三顆良品合煉，但只成了一顆築基丹。,炼丹房挑出三颗良品合炼，但只成了一颗筑基丹。,The alchemy hall refines three ordinary pills into one Foundation Pill.
+TOUR_CARD_BRAWL_O,乾脆開四人的「茅廁杯」,干脆开四人的「茅厕杯」,Host the four-person Latrine Cup
+TOUR_CARD_BRAWL_R,兩人分守一邊，另外兩人也報了名。掌門當眾宣布：點到為止，冠軍一個月免掃茅廁。,两人分守一边，另外两人也报了名。掌门当众宣布：点到为止，冠军一个月免扫茅厕。,The two rivals seed opposite sides. The champion earns a month off latrine duty.
+TOUR_CARD_FOUNDATION_T,築基丹只剩一顆,筑基丹只剩一颗,Only One Foundation Pill
+TOUR_CARD_FOUNDATION_B,丹房只成了一顆築基丹。{name} 帶著當月功勞簿來領，{other} 問能否在演武場公平爭取。,丹房只成了一颗筑基丹。{name} 带着当月功劳簿来领，{other} 问能否在演武场公平争取。,{name} cites their service record. {other} asks for a fair tournament for the only Foundation Pill.
+TOUR_CARD_FOUNDATION_CONTRIBUTION,按本月出勤貢獻分配,按本月出勤贡献分配,Award it by monthly service
+TOUR_CARD_FOUNDATION_CONTRIBUTION_R,貢獻簿當眾攤開；這顆丹交給 {name}，有據可查。,贡献簿当众摊开；这颗丹交给 {name}，有据可查。,The service ledger is opened and {name} receives the pill.
+TOUR_CARD_FOUNDATION_TOURNAMENT,辦同境界築基丹大比,办同境界筑基丹大比,Hold a same-realm tournament
+TOUR_CARD_FOUNDATION_TOURNAMENT_R,丹盒封起，獎品只在決賽後公開頒發。公平落敗不記仇。,丹盒封起，奖品只在决赛后公开颁发。公平落败不记仇。,The pill is reserved until the final. A fair loss creates no grudge.
+TOUR_CARD_FOUNDATION_RESERVE,暫時留作救急,暂时留作救急,Keep it for emergencies
+TOUR_CARD_FOUNDATION_RESERVE_R,掌門將丹盒留在煉丹房。弟子這回沒拿到丹，也沒人私下領走。,掌门将丹盒留在炼丹房。弟子这回没拿到丹，也没人私下领走。,The pill stays in the alchemy hall and nobody takes it privately.
+UI_COMPETITION,宗門大比,宗门大比,Sect Tournament
+UI_COMPETITION_RULES,選四名可出賽的弟子。兩場準決賽加一場決賽，不開殺戒。,选四名可出赛的弟子。两场半决赛加一场决赛，不开杀戒。,Pick four available disciples for two semifinals and a final.
+UI_COMPETITION_NONLETHAL,公開比武，點到為止。輸了不算結仇。,公开比武，点到为止。输了不算结仇。,Public sparring. Losing does not create a grudge.
+UI_COMPETITION_START,安排賽程（{n}／4）,安排赛程（{n}／4）,Make bracket ({n}/4)
+UI_COMPETITION_NEED_FOUR,至少要四名目前能上台的弟子。,至少要四名目前能上台的弟子。,Four available disciples are required.
+UI_COMPETITION_TBD,待定,待定,TBD
+UI_COMPETITION_FINAL,決賽,决赛,Final
+UI_COMPETITION_SEMI,準決賽,半决赛,Semifinal
+UI_COMPETITION_PAIR,{round}・{a} 對 {b},{round}・{a} 对 {b},{round}: {a} vs. {b}
+UI_COMPETITION_WIN,（{name}勝）,（{name}胜）,({name} wins)
+UI_COMPETITION_CHAMPION,本屆魁首：{name},本届魁首：{name},Tournament champion: {name}
+UI_COMPETITION_WATCH,觀看下一場,观看下一场,Watch next match
+UI_COMPETITION_UNAVAILABLE,目前無法開賽，請確認出賽弟子。,目前无法开赛，请确认出赛弟子。,The match cannot start. Check the entrants.
+UI_GRIEVANCE_PERSON,弟子恩怨（{n}）,弟子恩怨（{n}）,Grievances ({n})
+UI_GRIEVANCE_TITLE,弟子恩怨,弟子恩怨,Disciple Grievances
+UI_GRIEVANCE_NONE,目前沒有已知的恩怨。,目前没有已知的恩怨。,No known grievances.
+UI_GRIEVANCE_PAIR,{from} 對 {to},{from} 对 {to},{from} toward {to}
+UI_GRIEVANCE_WARNING,掌門留意,掌门留意,Urgent Warning
+UI_GRIEVANCE_WARNING_DESC,恩怨已深，再有衝突便可能發生場外私鬥。,恩怨已深，再有冲突便可能发生场外私斗。,Another run-in could turn this grudge into an unsanctioned duel.
+UI_GRIEVANCE_ACT_SEPARATE,先把兩人隔開,先把两人隔开,Separate them
+UI_GRIEVANCE_ACT_INVESTIGATE,查清來龍去脈,查清来龙去脉,Investigate
+UI_GRIEVANCE_ACT_COMPENSATE,歸還或補償,归还或补偿,Return or compensate
+UI_GRIEVANCE_ACT_WARD,給對方護身法寶（消耗 1 件）,给对方护身法宝（消耗 1 件）,Give a protective artifact (costs 1)
+UI_GRIEVANCE_ACT_PUNISH,公開裁罰（可能加深恩怨）,公开裁罚（可能加深恩怨）,Public punishment (may worsen grudge)
+UI_GRIEVANCE_LEAVE,關閉,关闭,Close
+UI_GRIEVANCE_SEPARATED,目前隔開中，還有 {n} 日。,目前隔开中，还有 {n} 日。,Separated for {n} more days.
+UI_GRIEVANCE_PRIVATE,後山私鬥,后山私斗,Backhill Duel
+UI_GRIEVANCE_PRIVATE_DESC,兩人即將開打。現在仍可隔開；一旦開打，就沒有認輸保命。,两人即将开打。现在仍可隔开；一旦开打，就没有认输保命。,"You can still separate them. After the fight begins, the loser will die."
+UI_GRIEVANCE_STOP_BEFORE,立刻隔開，阻止私鬥,立刻隔开，阻止私斗,Stop the duel before it begins
+UI_GRIEVANCE_WATCH,任由兩人開打,任由两人开打,Let the duel begin
+UI_GRIEVANCE_UNAVAILABLE,現在不能這麼做，請查看最新日誌。,现在不能这么做，请查看最新日志。,Action unavailable. Check the latest log.
+UI_DUEL_PRIVATE_SITE,後山竹林・場外生死鬥,后山竹林・场外生死斗,Bamboo Clearing · Duel to the Death
+UI_DUEL_PRIVATE_BLOCKED,先手被擋,先手被挡,Opening blocked
+UI_DUEL_PRIVATE_DETECTED,先手被察覺,先手被察觉,Opening detected
+UI_DUEL_PRIVATE_LOSS,對方起手損失：生命 {hp}、法力 {mp},对方起手损失：生命 {hp}、法力 {mp},Opening loss: {hp} HP and {mp} mana
+UI_COMPETITION_COOLDOWN,距離下次公開大比還有 {n} 日。,距离下次公开大比还有 {n} 日。,{n} days until the next public tournament.
+GR_RISK_COLD,關係不睦,关系不睦,Frayed relationship
+GR_RISK_COMPLAINT,已有怨聲,已有怨声,Complaint likely
+GR_RISK_WARNING,高風險預警,高风险预警,High risk warning
+GR_RISK_PRIVATE,可能場外生死鬥,可能场外生死斗,Private duel imminent
+GR_CLUE_UNKNOWN,沒有確認的線索,没有确认的线索,No confirmed lead
+GR_CLUE_BRAWL,曾因茅廁之爭起口角,曾因茅厕之争起口角,Argued over the latrine
+GR_CLUE_PUNISH,未查明起因便受公罰,未查明起因便受公罚,Punished without a fair inquiry
+GR_CLUE_FOUL,認輸後仍遭重手所傷,认输后仍遭重手所伤,Seriously hurt after surrender
+GR_CLUE_CREDIT,值日名冊上有具名爭議,值日名册上有具名争议,A disputed name on the duty roll
+GR_CLUE_WEAPON,武器鋪似乎有相關紀錄,武器铺似乎有相关记录,The shop may have a record
+GR_CLUE_RUMOR,只有傳話還沒有證據,只有传话还没有证据,An unconfirmed rumor
+GR_CLUE_ELDER,調解使人更覺不公,调解使人更觉不公,Mediation felt unfair
+GR_CLUE_PROVEN,筆錄或帳簿已查明,笔录或账簿已查明,Confirmed in the records
+GR_APPROACH_CHALLENGE,攔路挑戰,拦路挑战,Challenge
+GR_APPROACH_AMBUSH,暗處伏擊,暗处伏击,Ambush
+GR_APPROACH_ROT,蝕靈暗手,蚀灵暗手,Spirit rot
+LOG_GR_COLD,{name}跟{other}說話明顯帶刺。,{name}跟{other}说话明显带刺。,{name} takes a sour tone with {other}.
+LOG_GR_COMPLAINT,{name}不肯與{other}搭班並向同門抱怨。,{name}不肯与{other}搭班并向同门抱怨。,{name} refuses to partner with {other}.
+LOG_GR_WARNING,弟子回報：{name}與{other}的恩怨可能升級。,弟子回报：{name}与{other}的恩怨可能升级。,{name} and {other} may come to blows.
+LOG_GR_SEPARATE,掌門安排{name}和{other}分開值勤。,掌门安排{name}和{other}分开值勤。,The master separates {name} and {other}.
+LOG_GR_FALSE,查清傳話之後，{name}知道這回誤會了{other}。,查清传话之后，{name}知道这回误会了{other}。,{name} learns the rumor about {other} was false.
+LOG_GR_PROVEN,證據證實{name}對{other}提出的這項申訴。,证据证实{name}对{other}提出的这项申诉。,Evidence backs the complaint by {name} about {other}.
+LOG_GR_RETURNED,核對帳目後，{name}領回遺失的{weapon}。,核对账目后，{name}领回遗失的{weapon}。,{name} retrieves the missing {weapon}.
+LOG_GR_COMPENSATED,掌門承認{name}遭受損失並依實情補償。,掌门承认{name}遭受损失并依实情补偿。,The master compensates {name} for the proven loss.
+LOG_GR_UNFAIR,{other}未等到查證就遭公罰，心裡反而更不服。,{other}未等到查证就遭公罚，心里反而更不服。,{other} resents being punished without an inquiry.
+LOG_GR_PROPORTIONATE,事證清楚，掌門依門規處理{name}與{other}的爭議。,事证清楚，掌门依门规处理{name}与{other}的争议。,The master rules on the proven dispute.
+LOG_GR_WARD,掌門交給{other}一件護身法器，防一次場外先手。,掌门交给{other}一件护身法器，防一次场外先手。,{other} receives a one-use protective artifact.
+LOG_GR_ELDER_SEPARATE,執法長老先攔下{name}與{other}，請掌門處理。,执法长老先拦下{name}与{other}，请掌门处理。,An elder separates the two and reports to the master.
+LOG_GR_ELDER_OK,執法長老私下與{name}和{other}談開了一些。,执法长老私下与{name}和{other}谈开了一些。,Private mediation eases the grievance.
+LOG_GR_ELDER_FAIL,調解話說重了，{name}和{other}都不覺得公平。,调解话说重了，{name}和{other}都不觉得公平。,Mediation backfires and damages trust.
+LOG_GR_PRIVATE_START,山道無人時，{name}與{other}起了場外生死鬥。,山道无人时，{name}与{other}起了场外生死斗。,{name} and {other} begin a private lethal duel.
+LOG_GR_PRIVATE_DEATH,場外生死鬥落幕：{winner}生還，{loser}死去。,场外生死斗落幕：{winner}生还，{loser}死去。,{winner} survives the private duel. {loser} dies.
+GR_STORY_WEAPON_T,武器去了哪裡,武器去了哪里,The Missing Weapon
+GR_STORY_WEAPON_B,{name}聽說{other}擅自拿兵器去山下，兩人各說各話。武器鋪的帳可以調來核對。,{name}听说{other}擅自拿兵器去山下，两人各说各话。武器铺的账可以调来核对。,{name} hears that {other} took a weapon to town. The shop can check its records.
+GR_STORY_CREDIT_T,值日簿上的名字,值日簿上的名字,Names on the Duty Roll
+GR_STORY_CREDIT_B,{name}發現自己做完的差事記在{other}名下，值日簿和原簽都還在。,{name}发现自己做完的差事记在{other}名下，值日簿和原签都还在。,{name} finds their work credited to {other}. The original slip is still available.
+GR_STORY_RESCUE_T,危難中伸手,危难中伸手,A Helping Hand
+GR_STORY_RESCUE_B,{name}在滑倒時被{other}拉住。兩人仍不太說話，但有人親眼看見。,{name}在滑倒时被{other}拉住。两人仍不太说话，但有人亲眼看见。,{other} catches {name} in a fall before witnesses.
+GR_STORY_CHECK,先查原始紀錄,先查原始记录,Check the records
+GR_STORY_CHECK_R,掌門請人核對武器鋪與公開筆錄。,掌门请人核对武器铺与公开笔录。,The master checks the shop records.
+GR_STORY_CREDIT_R,名單核對完畢，原來做事的人也拿回功勞。,名单核对完毕，原来做事的人也拿回功劳。,The original worker receives due credit.
+GR_STORY_WAIT,暫時不處理,暂时不处理,Leave it for now
+GR_STORY_WAIT_R,當事人散去，事情暫時沒有定論。,当事人散去，事情暂时没有定论。,The matter is left unresolved.
+GR_STORY_PUNISH,先當眾責怪被指的人,先当众责怪被指的人,Reprimand the accused
+GR_STORY_PUNISH_R,眾人聽完處置，卻還不知道究竟誰做了什麼。,众人听完处置，却还不知道究竟谁做了什么。,The reprimand happens without a clear finding.
+GR_STORY_RESCUE,請同門如實說明,请同门如实说明,Ask the witnesses
+GR_STORY_RESCUE_R,{name}終於願意承認{other}這回幫了忙。,{name}终于愿意承认{other}这回帮了忙。,{name} acknowledges the help from {other}.
+GR_PACT_SPARRING,收起生死狀，只准公開切磋,收起生死状，只准公开切磋,Allow a public spar only
+GR_PACT_SPARRING_R,宗門不准以公開比武定生死，改為點到為止。,宗门不准以公开比武定生死，改为点到为止。,The sect permits only a nonlethal spar.
+UI_GRIEVANCE_INTERVENTION,介入結果,介入结果,Intervention result
+UI_GRIEVANCE_CONTINUE_CASE,回到案件,回到案件,Back to the case
+UI_MASTER_NAMED,掌門・{name},掌门・{name},Sect Leader · {name}
+UI_RENAME,改名,改名,Rename
+UI_RENAME_HINT,最多 {n} 個字元。確認後立即存檔。,最多 {n} 个字符。确认后立即存档。,Up to {n} characters. Saved immediately.
+UI_RENAME_EMPTY,請輸入名字。,请输入名字。,Enter a name.
+UI_RENAME_LONG,名字不能超過 {n} 個字元。,名字不能超过 {n} 个字符。,The name must be {n} characters or fewer.
+UI_RENAME_INVALID,名字不能包含換行或不可見的控制字元。,名字不能包含换行或不可见的控制字符。,Names cannot contain line breaks or invisible control characters.
+UI_RENAME_DUPLICATE,本門已有同名的人。,本门已有同名的人。,Someone in this sect already uses that name.
+UI_RENAME_NOT_MEMBER,只能替本門成員改名。,只能替本门成员改名。,Only members of your sect can be renamed.
+UI_RENAME_CANCEL,取消,取消,Cancel
+UI_RENAME_SAVE,確認改名,确认改名,Save name
+LOG_MEMBER_RENAMED,{old}改名為{new}。,{old}改名为{new}。,{old} changed their name to {new}.
+UI_FOUNDER_TITLE,創立宗門・掌門造型,创立宗门・掌门造型,Found your sect · Create its leader
+UI_FOUNDER_HINT,選一個造型，或分開搭配髮型、衣著與表情。,选一个造型，或分开搭配发型、衣着与表情。,Pick a style or mix its individual parts.
+UI_FOUNDER_RESTART_HINT,確認開宗才會覆寫舊存檔。取消可返回原宗門。,确认开宗才会覆写旧存档。取消可返回原宗门。,Your old save is replaced only when you begin.
+UI_FOUNDER_HEAD,頭部,头部,Head
+UI_FOUNDER_BODY,衣著,衣着,Outfit
+UI_FOUNDER_EXPRESSION,表情,表情,Face
+UI_FOUNDER_BEGIN,開宗立派,开宗立派,Found sect
+UI_FOUNDER_SAVE_FAILED,存檔失敗，請再試一次。,存档失败，请再试一次。,Could not save. Try again.
+LOOK_JADE,青衫,青衫,Jade
+LOOK_APRICOT,杏衣,杏衣,Apricot
+LOOK_INK,墨衣,墨衣,Indigo
+LOOK_ROSE,絳衣,绛衣,Rose
+LOOK_ELDER,白眉,白眉,Elder
+LOOK_HEAD_JADE,束髮青巾,束发青巾,Bound hair
+LOOK_HEAD_APRICOT,短髮珠簪,短发珠簪,Pin and bob
+LOOK_HEAD_INK,散髮束帶,散发束带,Headband
+LOOK_HEAD_ROSE,雙髻,双髻,Twin buns
+LOOK_HEAD_ELDER,白髮長鬚,白发长须,White beard
+LOOK_BODY_JADE,青衫布袍,青衫布袍,Jade robe
+LOOK_BODY_APRICOT,杏色短衫,杏色短衫,Apricot coat
+LOOK_BODY_INK,墨衣勁裝,墨衣劲装,Indigo tunic
+LOOK_BODY_ROSE,絳色交領,绛色交领,Rose robe
+LOOK_BODY_ELDER,素白道袍,素白道袍,White robe
+LOOK_EXPRESSION_NATURAL,原本神情,原本神情,Natural
+LOOK_EXPRESSION_HAPPY,開心,开心,Happy
+LOOK_EXPRESSION_SMUG,得意,得意,Smug
+LOOK_EXPRESSION_CONFUSED,困惑,困惑,Confused
+LOOK_EXPRESSION_NERVOUS,緊張,紧张,Nervous
+LOOK_EXPRESSION_ANGRY,憤怒,愤怒,Angry
+LOOK_EXPRESSION_HURT,受傷,受伤,Hurt
+LOOK_EXPRESSION_DEFEATED,落敗,落败,Defeated
+UI_START_NOTICE,遊玩小提醒,游玩小提醒,Before you play
+UI_START_NOTICE_TEXT,「休息一下　也是修行」,「休息一下　也是修行」,A little rest is part of the journey.
+UI_START_NOTICE_DETAIL,遊戲適度，記得起身伸個懶腰。,游戏适度，记得起身伸个懒腰。,Play in moderation and take a moment to stretch.
+UI_START_STUDIO,摸魚工作室,摸鱼工作室,Moyu Studio
+UI_START_PRODUCTION,呈 獻,呈 献,P R E S E N T S
+UI_START_SKIP,略過開場,略过开场,Skip intro
+UI_START_GAME,摸魚掌門人,摸鱼掌门人,Moyu Sect Master
+UI_START_KICKER,宗 門 經 營 誌,宗 门 经 营 志,A SECT MANAGEMENT SIM
+UI_START_TAGLINE,弟子各有想法，掌門得想辦法。,弟子各有想法，掌门得想办法。,Your disciples have plans. So should you.
+UI_START_CONTINUE,繼續經營,继续经营,Continue
+UI_START_NEW,創立宗門,创立宗门,Found a sect
+UI_START_NO_SAVE,尚無可讀取的宗門存檔,暂无可读取的宗门存档,No readable sect save
+UI_START_EXISTING,本機宗門存檔可繼續,本地宗门存档可继续,Local sect save available
+UI_START_AUDIO,聲音設定,声音设置,Audio settings
+UI_START_MUSIC,背景音樂,背景音乐,Music
+UI_START_SFX,遊戲音效,游戏音效,Sound effects
+UI_START_BACK,返回首頁,返回首页,Return to title
+UI_START_OVERWRITE,已有存檔，新局確認後會取代它。,已有存档，新局确认后会取代它。,Starting a new sect will replace the current save.
+UI_START_REPLACE,取代存檔並開宗,取代存档并开宗,Replace save and start
+UI_START_TAP_AUDIO,輕觸開啟聲音,轻触开启声音,Tap to enable sound
+LOC_WORK_PLOT,工坊空地,工坊空地,Workshop Plot
+LOC_AGRO_PLOT,靈土空地,灵土空地,Spirit Plot
+BLD_FX_FREE_WORK,可自由建造多座煉丹房、煉器房、符籙堂或弟子房，同類建築可疊加產出與容量。,可自由建造多座炼丹房、炼器房、符箓堂或弟子房，同类建筑可叠加产出与容量。,Build extra Alchemy/Forge/Talisman/Dormitory plots; same-type buildings stack output.
+BLD_FX_FREE_AGRO,可自由開墾多塊藥園（靈田）、靈獸園或聚靈陣，同類設施可疊加產出。,可自由开垦多块药园（灵田）、灵兽园或聚灵阵，同类设施可叠加产出。,Build extra Spirit Fields, Beast Gardens, or Spirit Arrays; same-type buildings stack output.
+UI_FREE_PLOT_PICK,選擇要在此地基建造的設施：,选择要在此地基建造的设施：,Choose a facility to build here:
+UI_BUILD_AS,建造{name}（{s} 靈石）,建造{name}（{s} 灵石）,Build {name} ({s} stones)
+UI_DEMOLISH,拆除改建（退 {s} 靈石）,拆除改建（退 {s} 灵石）,Demolish (refund {s})
+UI_SAME_TYPE_STACK,同類設施共 {n} 座（總倍率 ×{m}）,同类设施共 {n} 座（总倍率 ×{m}）,Total {n} of this type (×{m})
+UI_DEMOLISH_DORM_IN_USE,拆除後床位不足，無法拆除,拆除后床位不足，无法拆除,Not enough beds if demolished
+UI_VEIN_MAX,龍脈已達上限，無需再蓋聚靈陣,龙脉已达上限，无需再建聚灵阵,Spirit vein is already at max
+UI_WORK_SLOTS,工位：{used}／{cap}（單座 {own} 位）,工位：{used}／{cap}（单座 {own} 位）,Work slots: {used}/{cap} ({own} here)
+UI_WORK_SLOTS_CROWDED,工位擁擠：{used}／{cap}（效率 ×{m}，多蓋一座或升級可擴位）,工位拥挤：{used}／{cap}（效率 ×{m}，多盖一座或升级可扩位）,Crowded: {used}/{cap} (×{m}, build/upgrade for more slots)
+BLD_NAMED_SLOT,{name}・{idx},{name}・{idx},{name} {idx}
+NUM_1,甲,甲,#1
+NUM_2,乙,乙,#2
+NUM_3,丙,丙,#3
+NUM_4,丁,丁,#4
+NUM_5,戊,戊,#5
+NUM_6,己,己,#6
+NUM_7,庚,庚,#7
+UI_GM_DUEL,GM 測試比武,GM 测试比武,GM Duel Sandbox
+UI_GM_DUEL_TITLE,GM 測試比武（不影響存檔）,GM 测试比武（不影响存档）,GM Duel Sandbox (No Save)
+UI_GM_SIDE_A,紅方（先手位）,红方（先手位）,Red Fighter
+UI_GM_SIDE_B,藍方（對手位）,蓝方（对手位）,Blue Fighter
+UI_GM_REALM,境界,境界,Realm
+UI_GM_WEAPON,武器,武器,Weapon
+UI_GM_ATK_TECH,進攻功法,进攻功法,Attack Tech
+UI_GM_DEF_TECH,防守功法,防守功法,Defense Tech
+UI_GM_TECH_LV,功法層數,功法层数,Tech Lv
+UI_GM_TALISMAN,符籙,符箓,Talismans
+UI_GM_NONE,無,无,None
+UI_GM_RANDOM,隨機配裝,随机配装,Randomize
+UI_GM_MODE_PRIVATE,野外私鬥,野外私斗,Wilderness
+UI_GM_FIGHTER_A,紅衣劍客,红衣剑客,Red Tester
+UI_GM_FIGHTER_B,藍衫刀客,蓝衫刀客,Blue Tester
+UI_GM_BASIC_TECH,基本功／兵器,基本功／兵器,Basic / Weapon
+DUEL_FEIGN,{name}突然躺地裝死，躲過一劫並偷回血！,{name}突然躺地装死，躲过一劫并偷回血！,{name} feigned death and sneaked a heal!
+DUEL_THORNS,反震 -{d},反震 -{d},Thorns -{d}
+TQ_TIEBUSHAN,鐵布衫,铁布衫,Iron Shirt
+TQD_TIEBUSHAN,基礎煉體基本功：每層加生命並減少近戰傷害。,基础炼体基本功：每层加生命并减少近战伤害。,Basic body training: +HP and melee damage reduction per level.
+TQ_TAXUE,踏雪無痕,踏雪无痕,Snowstep Lightness
+TQD_TAXUE,基礎輕功：每層提高比武移動速度與閃避。,基础轻功：每层提高比武移动速度与闪避。,Basic footwork: +move speed and dodge per level.
+TQ_JUQI,聚氣歸元訣,聚气归元诀,Spirit Gathering
+TQD_JUQI,養氣基本功：每層提高法力上限與回氣速度。,养气基本功：每层提高法力上限与回气速度。,Qi foundation: +max MP and MP regen per level.
+TQ_GUIXI,龜息功,龟息功,Turtle Breath
+TQD_GUIXI,閉氣養神：殘血時回氣翻倍，並增加生命。,闭气养神：残血时回气翻倍，并增加生命。,Doubles MP regen below 40% HP and adds HP.
+TQ_DUANGU,百脈鍛骨經,百脉锻骨经,Bone Forging Sutra
+TQD_DUANGU,進階煉體：大幅加生命與近戰傷害，緩速時間減半。,进阶炼体：大幅加生命与近战伤害，缓速时间减半。,Advanced body art: +HP, +melee damage, halves slow duration.
+TQ_JICHU_JIAN,基礎劍術,基础剑术,Basic Swordsmanship
+TQD_JICHU_JIAN,劍修基本功：主動近戰，持劍傷害與攻速提升且命中額外回藍。,剑修基本功：主动近战，持剑伤害与攻速提升且命中额外回蓝。,Sword fundamental: aggressive melee, faster/stronger sword hits with bonus MP restore.
+TQ_JICHU_DAO,基礎刀法,基础刀法,Basic Saber Art
+TQD_JICHU_DAO,刀客基本功：主動近戰，持刀增傷，每第 3 刀重劈 1.6 倍。,刀客基本功：主动近战，持刀增伤，每第 3 刀重劈 1.6 倍。,Saber fundamental: aggressive melee, +saber damage, every 3rd strike deals 1.6x.
+TQ_JICHU_QIANG,基礎槍法,基础枪法,Basic Spear Art
+TQD_JICHU_QIANG,槍修基本功：主動近戰，持槍加射程並附帶擊退。,枪修基本功：主动近战，持枪加射程并附带击退。,Spear fundamental: aggressive melee, +reach and knockback on hit.
+TQ_JICHU_GUN,基礎棍法,基础棍法,Basic Staff Art
+TQD_JICHU_GUN,棍修基本功：主動近戰，持棍減傷 15% 並加生命。,棍修基本功：主动近战，持棍减伤 15% 并加生命。,Staff fundamental: aggressive melee, 15% damage block and +HP.
+TQ_YUJIAN,御劍術,御剑术,Flying Sword Art
+TQD_YUJIAN,放出高速飛劍穿刺對手，威力同時吃佩劍傷害。,放出高速飞剑穿刺对手，威力同时吃佩剑伤害。,Launches a fast flying sword scaled by equipped weapon damage.
+TQ_BAWANGZHAN,霸王斬,霸王斩,Overlord Cleave
+TQD_BAWANGZHAN,瞬間突進重斬，造成高爆發傷害並直接破盾。,瞬间突进重斩，造成高爆发伤害并直接破盾。,Dashes in for a heavy cleave that shatters shields.
+TQ_TUQIANG,土牆術,土墙术,Earth Wall
+TQD_TUQIANG,黃階基礎防守：省藍短冷卻護盾，新手保命必備。,黄阶基础防守：省蓝短冷却护盾，新手保命必备。,Low-cost basic earth shield with short cooldown.
+TQ_LINGFENGBU,靈風步,灵风步,Spirit Wind Step
+TQD_LINGFENGBU,被貼身時瞬間後撤拉開距離並短暫加速，法師保命技。,被贴身时瞬间后撤拉开距离并短暂加速，法师保命技。,Blinks backward with brief haste when enemies close in.
+TQ_XUANGUIJIA,玄龜反甲訣,玄龟反甲诀,Tortoise Thorn Shell
+TQD_XUANGUIJIA,厚重護盾，盾在期間反彈 30% 所受傷害，專剋近戰。,厚重护盾，盾在期间反弹 30% 所受伤害，专克近战。,Heavy shield that reflects 30% of incoming damage while active.
+TQ_WANJIAN,萬劍歸宗,万剑归宗,Myriad Swords
+TQD_WANJIAN,天階劍道絕學：連射 5 道追蹤劍氣壓制全場。,天阶剑道绝学：连射 5 道追踪剑气压制全场。,Heaven-grade sword art: fires 5 homing sword waves.
+TQ_XUANBINGZHEN,九天玄冰陣,九天玄冰阵,Nine-Heavens Frost Array
+TQD_XUANBINGZHEN,天階冰法絕學：玄冰爆裂造成高傷並長時間深度緩速。,天阶冰法绝学：玄冰爆裂造成高伤并长时间深度缓速。,Heaven-grade frost array: heavy burst damage and long freeze slow.
+TQ_ZHUANGSI,裝死秘笈,装死秘笈,Feign Death Manual
+TQD_ZHUANGSI,摸魚奇門：危急時自動躺平裝昏避開一擊並偷回血。,摸鱼奇门：危急时自动躺平装昏避开一击并偷回血。,Moyu art: fakes KO in danger to evade and sneak-heal.
+TQ_HUASHUIBU,滑水步,滑水步,Slackstep Glide
+TQD_HUASHUIBU,摸魚輕功：比武移速與閃避大增，但平常也更愛摸魚。,摸鱼轻功：比武移速与闪避大增，但平常也更爱摸鱼。,Moyu footwork: great speed and dodge, slight slack tendency.
+TQ_KEYAO,嗑藥心經,嗑药心经,Pill-Popper Sutra
+TQD_KEYAO,富修基本功：比武自動多帶 1 張符籙且符籙傷害 +20%。,富修基本功：比武自动多带 1 张符箓且符箓伤害 +20%。,Adds +1 free talisman in duels and +20% talisman damage.
+LOG_DEMOLISH,拆除了{loc}，收回 {s} 靈石。,拆除了{loc}，收回 {s} 灵石。,Demolished {loc}, refunded {s} stones.

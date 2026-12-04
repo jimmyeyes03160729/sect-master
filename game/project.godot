@@ -8,7 +8,13 @@ config_version=5
 config/name="摸魚掌門人"
 config/description="手機豎屏修仙宗門經營遊戲（第 1 階段核心原型）"
 run/main_scene="res://scenes/main.tscn"
+run/max_fps.web=30
+run/low_processor_mode.web=true
 config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[autoload]
+
+SectAudio="*res://scripts/core/sect_audio.gd"
 
 [display]
 
@@ -37,4 +43,4 @@ locale/fallback="zh_TW"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/canvas_textures/default_texture_filter=0
+textures/canvas_textures/default_texture_filter=2

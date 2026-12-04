@@ -1,0 +1,40 @@
+{
+  "_說明": "單向弟子恩怨與場外私鬥；僅遊戲抽象數值。",
+  "thresholds": {"cold":30,"complaint":55,"warning":70,"private":85},
+  "minor_decay": {"quiet_days":7,"weekly_loss":3},
+  "separation_days":7,
+  "mediation_days":7,
+  "manual_repeat_days":3,
+  "minimum_high_notice_days":1,
+  "compensation_stones":12,
+  "encounter_limit":2,
+  "elder_min_trust":60,
+  "elder_success_base":0.72,
+  "elder_success_relief":15,
+  "elder_failure_gain":8,
+  "loyalty_loss":5,
+  "opening": {"ambush_hp_limit":0.20,"rot_mana_limit":0.30,"detect_midpoint":46,"detect_per_point":0.008,"noticed_damage_factor":0.25,"defense_grade":2,"ambush_defense":"jingang","rot_defense":"qingmu"},
+  "causes": {
+    "brawl":{"amount":6,"clue":"GR_CLUE_BRAWL","truth":"true","major":false,"verified":true},
+    "unfair_punishment":{"amount":14,"clue":"GR_CLUE_PUNISH","truth":"true","major":false,"verified":true},
+    "foul":{"amount":26,"clue":"GR_CLUE_FOUL","truth":"true","major":true,"verified":true},
+    "credit":{"amount":16,"clue":"GR_CLUE_CREDIT","truth":"true","major":false,"verified":false},
+    "weapon_loss":{"amount":26,"clue":"GR_CLUE_WEAPON","truth":"true","major":true,"verified":false},
+    "weapon_rumor":{"amount":14,"clue":"GR_CLUE_RUMOR","truth":"false","major":false,"verified":false},
+    "elder_failure":{"amount":8,"clue":"GR_CLUE_ELDER","truth":"true","major":false,"verified":true}
+  },
+  "stories": {
+    "grievance_weapon": {
+      "title":"GR_STORY_WEAPON_T","body":"GR_STORY_WEAPON_B","grievance_type":"weapon","cooldown":75,"weight":12,"need":{"min_day":80},
+      "options":[{"text":"GR_STORY_CHECK","result":"GR_STORY_CHECK_R","effects":{}},{"text":"GR_STORY_WAIT","result":"GR_STORY_WAIT_R","effects":{}},{"text":"GR_STORY_PUNISH","result":"GR_STORY_PUNISH_R","effects":{}}]
+    },
+    "grievance_credit": {
+      "title":"GR_STORY_CREDIT_T","body":"GR_STORY_CREDIT_B","grievance_type":"credit","cooldown":50,"weight":12,"need":{"min_day":70},
+      "options":[{"text":"GR_STORY_CHECK","result":"GR_STORY_CREDIT_R","effects":{}},{"text":"GR_STORY_WAIT","result":"GR_STORY_WAIT_R","effects":{}},{"text":"GR_STORY_PUNISH","result":"GR_STORY_PUNISH_R","effects":{}}]
+    },
+    "grievance_rescue": {
+      "title":"GR_STORY_RESCUE_T","body":"GR_STORY_RESCUE_B","grievance_type":"rescue","cooldown":85,"weight":8,"need":{"min_day":90},
+      "options":[{"text":"GR_STORY_RESCUE","result":"GR_STORY_RESCUE_R","effects":{"loyalty":2,"loyalty_other":2}},{"text":"GR_STORY_WAIT","result":"GR_STORY_WAIT_R","effects":{}}]
+    }
+  }
+}

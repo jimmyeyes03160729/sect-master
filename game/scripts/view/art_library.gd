@@ -71,6 +71,10 @@ static func character_frame(skin: String, dir: String, frame: int, pose: String)
 	var entry: Variant = data().get("characters", {}).get(skin)
 	if entry == null:
 		return null
+	return _character_frame_entry(entry, dir, frame, pose)
+
+
+static func _character_frame_entry(entry: Dictionary, dir: String, frame: int, pose: String) -> Variant:
 	var cell := int(entry.get("cell", 16))
 	var col := int(entry.dirs.get(dir, 0))
 	var row := int(entry.get("idle_row", 0))
@@ -87,6 +91,139 @@ static func character_frame(skin: String, dir: String, frame: int, pose: String)
 		return null
 	var ppu := float(entry.get("ppu", data().get("ppu", 1)))
 	return {"texture": tex, "size": Vector2(cell, cell) / ppu, "offset": Vector2.ZERO}
+
+
+## 以既有完整角色表當缺件備援；正式紙娃娃圖層沿用相同格子與腳底原點。
+static func member_skin(d: Disciple) -> String:
+	return "sect_master" if d.id < 0 else skin_for_job(d.job, d.look_index())
+
+
+static func paper_doll_frames(parts: Dictionary, fallback: String, dir: String, frame: int, pose: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if parts.is_empty():
+		var legacy: Variant = character_frame(fallback, dir, frame, pose)
+		if legacy != null:
+			out.append(legacy)
+		return out
+	var cfg: Dictionary = GameData.get_table("appearances")
+	var head := String(parts.get("head", fallback))
+	var body := String(parts.get("body", head))
+	var expression := String(parts.get("expression", "natural"))
+	var head_art: Variant = _paper_layer(cfg, "head", head, dir, frame, pose)
+	var body_art: Variant = _paper_layer(cfg, "body", body, dir, frame, pose)
+	var expression_art: Variant = _paper_layer(cfg, "expression", expression, dir, frame, pose, head)
+	var base: Variant = character_frame(head, dir, frame, pose)
+	if base == null:
+		base = character_frame(fallback, dir, frame, pose)
+	if head_art == null and body_art == null and (head == body or pose == "sleep"):
+		if base != null:
+			out.append(base)
+	else:
+		var dir_index := maxi(0, ["down", "up", "left", "right"].find(dir))
+		var cuts: Dictionary = cfg.legacy_cut
+		if body_art == null:
+			body_art = _cut_paper_frame(character_frame(body, dir, frame, pose), int(cuts.get(body, [51, 49, 51, 51])[dir_index]), false)
+		if head_art == null:
+			head_art = _cut_paper_frame(base, int(cuts.get(head, [51, 49, 51, 51])[dir_index]), true)
+		if body_art != null and head_art != null:
+			out.assign([body_art, head_art])
+		elif base != null:
+			out.append(base)
+	if expression_art != null:
+		if out.size() == 2 and base != null and head_art != null:
+			var cropped_head: AtlasTexture = head_art.texture
+			var original_head: AtlasTexture = base.texture
+			if cropped_head.atlas == original_head.atlas and cropped_head.region.size.y < original_head.region.size.y:
+				var y_scale: float = head_art.size.y * original_head.region.size.y / (cropped_head.region.size.y * base.size.y)
+				expression_art.canvas_size = base.size
+				expression_art.size.y *= y_scale
+		out.append(expression_art)
+	return out
+
+
+## Front-facing close-up; uses the same layer offsets and mixed heads as the map.
+static func paper_portrait_frames(parts: Dictionary, fallback: String) -> Array[Dictionary]:
+	var clipped: Array[Dictionary] = []
+	for art in paper_doll_frames(parts, fallback, "down", 0, "idle"):
+		var canvas: Vector2 = art.get("canvas_size", art.size)
+		var window := Rect2(canvas * Vector2(0.16, 0.02), canvas * Vector2(0.68, 0.60))
+		var original := Rect2(art.offset, art.size)
+		var crop := original.intersection(window)
+		if not crop.has_area():
+			continue
+		var atlas: AtlasTexture = art.texture
+		var ratio: Vector2 = atlas.region.size / original.size
+		var source := Rect2(atlas.region.position + (crop.position - original.position) * ratio, crop.size * ratio)
+		var tex := _region(atlas.atlas.resource_path, [source.position.x, source.position.y, source.size.x, source.size.y])
+		clipped.append({"texture": tex, "size": crop.size, "offset": crop.position - window.position, "canvas_size": window.size})
+	return clipped
+
+
+## Reactions are view-only. The player's chosen resting expression never changes in the save.
+static func member_portrait_parts(d: Disciple) -> Dictionary:
+	var parts := d.appearance.duplicate()
+	var skin := member_skin(d)
+	if parts.is_empty():
+		parts = {"head": skin, "body": skin, "expression": "natural"}
+	if d.injured_days > 0:
+		parts.expression = "hurt"
+	elif d.punish_days > 0:
+		parts.expression = "nervous"
+	elif d.mood <= 30.0:
+		parts.expression = "angry"
+	elif d.mood >= 90.0:
+		parts.expression = "happy"
+	return parts
+
+
+static func _paper_entry(cfg: Dictionary, slot: String, id: String, head: String = "") -> Variant:
+	var entry: Variant = cfg.layers.get(slot, {}).get(id)
+	if entry is Dictionary and entry.has("by_head"):
+		return entry.by_head.get(head)
+	return entry
+
+
+static func expression_choices(head: String) -> Array[String]:
+	var cfg := GameData.get_table("appearances")
+	var choices: Array[String] = ["natural"]
+	for id in cfg.expression_labels:
+		var entry: Variant = _paper_entry(cfg, "expression", id, head)
+		if id != "natural" and entry != null and ResourceLoader.exists(String(entry.sheet)):
+			choices.append(String(id))
+	return choices
+
+
+static func _paper_layer(cfg: Dictionary, slot: String, id: String, dir: String, frame: int, pose: String, head: String = "") -> Variant:
+	var entry: Variant = _paper_entry(cfg, slot, id, head)
+	if entry == null or not ResourceLoader.exists(String(entry.sheet)):
+		return null
+	if entry.has("front_rect"):
+		if dir != "down" or pose != "idle":
+			return null
+		var rect: Array = entry.front_rect
+		var tex := _region(String(entry.sheet), rect)
+		var bounds := Vector2(float(rect[2]), float(rect[3])) / float(entry.ppu)
+		return {"texture": tex, "size": bounds, "offset": Vector2.ZERO}
+	return _character_frame_entry(entry, dir, frame, pose)
+
+
+static func _cut_paper_frame(art: Variant, neck: int, top: bool) -> Variant:
+	if art == null:
+		return null
+	var atlas: AtlasTexture = art.texture
+	# Both pieces meet at the standard preview neck line (48), regardless of source.
+	var region := atlas.region
+	var sy: float = art.size.y / region.size.y
+	var target_neck := 48.0 * sy
+	if not top:
+		region.position.y += neck
+	region.size.y = neck if top else region.size.y - neck
+	var tex := _region(atlas.atlas.resource_path, [region.position.x, region.position.y, region.size.x, region.size.y])
+	return {
+		"texture": tex, "size": Vector2(art.size.x, target_neck if top else art.size.y - target_neck),
+		"offset": Vector2(0, 0.0 if top else target_neck),
+		"canvas_size": art.size,
+	}
 
 
 ## 依職司挑弟子外觀；同一職司有多款（例如男女）時依弟子編號輪流。
@@ -122,5 +259,6 @@ static func _region(sheet_path: String, r: Variant) -> Texture2D:
 	var atlas := AtlasTexture.new()
 	atlas.atlas = sheet
 	atlas.region = Rect2(r[0], r[1], r[2], r[3])
+	atlas.filter_clip = true
 	_cache[key] = atlas
 	return atlas

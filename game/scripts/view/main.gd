@@ -14,6 +14,7 @@ const DAY_SECONDS := 3.0          ## 1 倍速下一天幾秒（原型先放慢�
 const SPEEDS := [0, 1, 2, 4]
 const SIT_ACTIVITIES := ["slack", "sleep", "self_cultivate", "rest"]
 const UI_DIR := "res://assets/art/hand/ui/"
+const StartScreen = preload("res://scripts/view/start_screen.gd")
 
 # 配色：宣紙 + 墨色 + 朱紅 + 青玉
 const C_INK := Color("#3b2a20")
@@ -84,7 +85,86 @@ var _duel_view: DuelView
 var _duel_pick: Array = []        ## 比武設定：選了哪兩位弟子
 var _duel_mode := "spar"
 var _duel_tal := 0
-var _duel_confirm := false        ## 生死格鬥要按第二次確認
+var _tournament_match_open := false
+var _tournament_after_card := false
+var _picked_tournament: Array = []
+var run_title_screen := true
+var skip_boot_splash := false
+var _start_screen: Control
+var _start_has_save := false
+var _gameplay_started := false
+static var _resume_after_new_sect := false
+var run_founder_setup := true ## 測試可略過首次開局介面；正式遊戲預設開啟。
+var _choosing_founder := false
+var _founder_restart := false
+var _founder_parts: Dictionary = {}
+var _gm_duel_active := false
+var _gm_duel_from_title := false
+var _gm_duel_fighters: Array[Disciple] = []
+var _gm_cfg := {
+	"mode": "spar",
+	"a": {"realm": 4, "weapon": "jade_sword", "basic": "jichu_jian", "atk": "yujian", "def": "qingteng", "lv": 3, "tal": 2},
+	"b": {"realm": 4, "weapon": "crescent_saber", "basic": "jichu_dao", "atk": "bawangzhan", "def": "xuanguijia", "lv": 3, "tal": 2},
+}
+
+
+var _web_document: JavaScriptObject
+var _web_visibility_callback: JavaScriptObject
+var _web_background_pause := false
+var _overlay_was_active := false
+var _web_render_gate := false
+var _web_next_draw_usec: int = 0
+const WEB_FRAME_USEC := 33333
+const WEB_FRAME_TOLERANCE_USEC := 1000
+
+
+func _attach_web_visibility() -> void:
+	if not OS.has_feature("web"):
+		return
+	_web_render_gate = true
+	_web_document = JavaScriptBridge.get_interface("document")
+	if _web_document == null:
+		return
+	_web_visibility_callback = JavaScriptBridge.create_callback(_on_web_visibility_changed)
+	_web_document.addEventListener("visibilitychange", _web_visibility_callback)
+	_on_web_visibility_changed([])
+
+
+func _exit_tree() -> void:
+	if _web_render_gate:
+		RenderingServer.render_loop_enabled = true
+	if _web_document != null and _web_visibility_callback != null:
+		_web_document.removeEventListener("visibilitychange", _web_visibility_callback)
+	if _web_background_pause:
+		get_tree().paused = false
+		_web_background_pause = false
+
+
+func _on_web_visibility_changed(_args: Array) -> void:
+	_set_web_hidden(bool(_web_document.hidden))
+
+
+func _set_web_hidden(hidden: bool) -> void:
+	# Pause only what's owned by this handler, not an existing gameplay pause.
+	if hidden and not _web_background_pause and not get_tree().paused:
+		_autosave()
+		_web_background_pause = true
+		if _web_render_gate:
+			RenderingServer.render_loop_enabled = false
+		get_tree().paused = true
+	elif not hidden and _web_background_pause:
+		get_tree().paused = false
+		_web_background_pause = false
+		_web_next_draw_usec = 0
+
+
+## Web's non-threaded build is paced by requestAnimationFrame, not OS sleeping.
+func _web_draw_due(now_usec: int) -> bool:
+	if now_usec + WEB_FRAME_TOLERANCE_USEC < _web_next_draw_usec:
+		return false
+	# Keep an even cadence when browser callbacks arrive slightly early; don't burst after a stall.
+	_web_next_draw_usec = maxi(_web_next_draw_usec + WEB_FRAME_USEC, now_usec + WEB_FRAME_USEC - WEB_FRAME_TOLERANCE_USEC)
+	return true
 
 
 func _ready() -> void:
@@ -96,7 +176,8 @@ func _ready() -> void:
 	rng.randomize()
 	sim = SectSim.new()
 	var loaded := SectSim.new()
-	if SaveGame.load_into(loaded):
+	var has_save := SaveGame.load_into(loaded)
+	if has_save:
 		sim = loaded
 		sim._add_log("LOG_LOADED", {})
 	_build_ui()
@@ -104,19 +185,63 @@ func _ready() -> void:
 	for ev in sim.history:
 		_append_log(ev)
 	_refresh_all()
-	if not sim.pending_card.is_empty():
+	_start_has_save = has_save
+	if run_title_screen and run_founder_setup and not _resume_after_new_sect:
+		_open_start_screen()
+	else:
+		_resume_after_new_sect = false
+		_enter_sect()
+	_attach_web_visibility()
+
+
+func _open_start_screen() -> void:
+	_start_screen = StartScreen.new()
+	_start_screen.has_save = _start_has_save
+	_start_screen.skip_intro = skip_boot_splash
+	_start_screen.continue_requested.connect(_enter_sect)
+	_start_screen.new_game_requested.connect(_begin_from_title)
+	_start_screen.gm_duel_requested.connect(_open_gm_duel_from_title)
+	add_child(_start_screen)
+
+
+func _open_gm_duel_from_title() -> void:
+	if is_instance_valid(_start_screen):
+		_start_screen.hide()
+	_show_gm_duel_setup(true)
+
+
+func _begin_from_title() -> void:
+	_start_screen.hide()
+	_open_founder_setup(_start_has_save or SaveGame.exists())
+
+
+func _enter_sect() -> void:
+	_gameplay_started = true
+	if is_instance_valid(_start_screen):
+		_start_screen.hide()
+		_start_screen.queue_free()
+		_start_screen = null
+	var audio := get_node_or_null("/root/SectAudio")
+	if audio != null:
+		audio.play_music("sect")
+	if not _start_has_save and run_founder_setup and not SaveGame.exists():
+		_open_founder_setup(false)
+	elif not sim.pending_card.is_empty():
 		_show_event_card()  # 上次離開時卡片還沒選
 	elif not sim.fair_candidates.is_empty():
 		_show_fair()
 	elif not sim.pending_duel.is_empty():
 		_close_event_card()  # 上次事件卡選了上演武場，還沒開打
+	elif not _poll_grievances() and not sim.tournament.is_empty():
+		_show_tournament()
 
 
 # ───────────────────────── 存檔 ─────────────────────────
 
 ## 單一存檔、自動覆寫：月結、重大事件、玩家下指令、App 切到背景時都存。
 func _autosave() -> void:
-	SaveGame.save(sim)
+	if _gameplay_started and not _choosing_founder:
+		SaveGame.save(sim)
 
 
 func _notification(what: int) -> void:
@@ -126,7 +251,6 @@ func _notification(what: int) -> void:
 		_autosave()
 
 
-## 放棄宗門重開：要連按兩次（第一次按鈕變成「確定？」），刪存檔後整個畫面重來。
 func _on_show_names(on: bool) -> void:
 	Settings.set_value("show_names", on)
 	if _master_sprite != null:
@@ -137,29 +261,136 @@ func _on_show_names(on: bool) -> void:
 		sp.queue_redraw()
 
 
+## 連按兩次進入新局造型選擇；確認開宗前不碰舊存檔。
 func _on_restart_pressed() -> void:
 	if not _restart_armed:
 		_restart_armed = true
 		_restart_btn.text = tr("UI_RESTART_CONFIRM")
 		return
-	SaveGame.delete()
-	get_tree().reload_current_scene()
+	_open_founder_setup(true)
+
+
+func _open_founder_setup(restart: bool) -> void:
+	_choosing_founder = true
+	_founder_restart = restart
+	_founder_parts = GameData.get_table("appearances").presets.jade.duplicate()
+	_render_founder_setup()
+
+
+func _render_founder_setup() -> void:
+	var cfg := GameData.get_table("appearances")
+	_clear_event_box()
+	_event_box.add_child(_label(tr("UI_FOUNDER_TITLE"), C_INK, 21))
+	var hint := "UI_FOUNDER_RESTART_HINT" if _founder_restart else "UI_FOUNDER_HINT"
+	if _founder_restart and is_instance_valid(_start_screen):
+		hint = "UI_START_OVERWRITE"
+	_event_box.add_child(_wrap_label(tr(hint), C_MUTED, 13))
+	var preview := _avatar("sect_master", 86, _founder_parts)
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_event_box.add_child(preview)
+	var preset_strip := HBoxContainer.new()
+	var presets: Dictionary = cfg.presets
+	for preset_id in presets:
+		var preset: Dictionary = presets[preset_id]
+		var btn := _card_button(tr(preset.name_key), "btn_yellow", func() -> void:
+			_founder_parts = preset.duplicate()
+			_render_founder_setup())
+		btn.autowrap_mode = TextServer.AUTOWRAP_OFF
+		btn.add_theme_font_size_override("font_size", 12)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		preset_strip.add_child(btn)
+	_event_box.add_child(preset_strip)
+	for slot: String in ["head", "body", "expression"]:
+		_event_box.add_child(_founder_slot(slot, cfg[slot + "_labels"]))
+	var actions := HBoxContainer.new()
+	if _founder_restart or is_instance_valid(_start_screen):
+		var cancel := _card_button(tr("UI_START_BACK" if is_instance_valid(_start_screen) else "UI_RENAME_CANCEL"), "btn_yellow", _cancel_founder_restart)
+		cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(cancel)
+	var confirm_key := "UI_START_REPLACE" if _founder_restart else "UI_FOUNDER_BEGIN"
+	var begin := _card_button(tr(confirm_key), "btn_red" if _founder_restart else "btn_green", _finish_founder_setup)
+	begin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(begin)
+	_event_box.add_child(actions)
+	_place_event_panel()
+
+
+func _founder_slot(slot: String, labels: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var field := _label(tr("UI_FOUNDER_" + slot.to_upper()), C_INK, 14)
+	field.custom_minimum_size.x = 46
+	row.add_child(field)
+	var value := _label(tr(labels.get(_founder_parts[slot], "")), C_JADE, 14)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ids: Array = ArtLibrary.expression_choices(_founder_parts.head) if slot == "expression" else labels.keys()
+	for direction in [-1, 1]:
+		if direction > 0:
+			row.add_child(value)
+		var arrow := _card_button("‹" if direction < 0 else "›", "btn_yellow", func() -> void:
+			_founder_parts[slot] = ids[posmod(ids.find(_founder_parts[slot]) + direction, ids.size())]
+			if slot == "head" and not ArtLibrary.expression_choices(_founder_parts.head).has(_founder_parts.expression):
+				_founder_parts.expression = "natural"
+			_render_founder_setup(), ids.size() < 2)
+		arrow.custom_minimum_size.x = 45
+		row.add_child(arrow)
+	return row
+
+
+func _cancel_founder_restart() -> void:
+	_choosing_founder = false
+	_restart_armed = false
+	_restart_btn.text = tr("UI_RESTART")
+	_hide_event_panel()
+	if is_instance_valid(_start_screen):
+		_start_screen.show()
+
+
+func _finish_founder_setup() -> void:
+	var target := SectSim.new() if _founder_restart else sim
+	if not target.set_founder_appearance(_founder_parts) or not SaveGame.save(target):
+		_event_box.add_child(_wrap_label(tr("UI_FOUNDER_SAVE_FAILED"), C_RED, 13))
+		_place_event_panel()
+		return
+	if _founder_restart:
+		_resume_after_new_sect = true
+		get_tree().reload_current_scene()
+		return
+	_choosing_founder = false
+	_master_sprite.appearance = sim.master.appearance
+	_master_sprite.queue_redraw()
+	_hide_event_panel()
+	if is_instance_valid(_start_screen):
+		_enter_sect()
 
 
 # ───────────────────────── 時間推進 ─────────────────────────
 
 func _process(delta: float) -> void:
+	if _web_render_gate:
+		RenderingServer.render_loop_enabled = _web_draw_due(Time.get_ticks_usec())
+	if not _gameplay_started:
+		return
 	var mult: int = SPEEDS[speed]
 	for s in _sprites.values():
 		s.time_scale = maxf(float(mult), 0.0)
 	if mult > 0 and not _event_panel.visible and not _duel_view.visible:  # 事件卡、收徒大會、派人選單、比武時時間暫停
 		_day_acc += delta * mult
-		while _day_acc >= DAY_SECONDS:
+		while _day_acc >= DAY_SECONDS and not _event_panel.visible and not _duel_view.visible:
 			_day_acc -= DAY_SECONDS
 			_advance_day()
 	_update_away_visibility()
-	_update_fx(delta)
-	_overlay.queue_redraw()
+	var overlay_active := not _fx.is_empty() or _shake > 0.0
+	if not overlay_active:
+		for s in _sprites.values():
+			if s.visible and s.is_walking():
+				overlay_active = true
+				break
+	if overlay_active or _overlay_was_active:
+		_overlay.queue_redraw()
+	_overlay_was_active = overlay_active
+	if not _fx.is_empty() or _shake > 0.0 or _map.position != _map_base:
+		_update_fx(delta)
 	if _toast_time > 0.0:
 		_toast_time -= delta
 		_toast.modulate.a = clampf(_toast_time, 0.0, 1.0)
@@ -183,6 +414,8 @@ func _advance_day() -> void:
 		if ev.type == "fx" and ev.fx == "caught":
 			_fx.append({"target": ev.target, "catcher": ev.catcher, "age": 0.0, "stamp_at": -1.0})
 	_refresh_all()
+	if not _event_panel.visible and not _duel_view.visible:
+		_poll_grievances()
 
 
 # ───────────────────────── 弟子小人 ─────────────────────────
@@ -209,9 +442,10 @@ func _sync_disciples() -> void:
 func _spawn_master() -> void:
 	var s := DiscipleSprite.new()
 	s.disciple_id = -1
-	s.display_name = tr("UI_MASTER")
+	s.display_name = _member_name(sim.master)
 	s.show_name = Settings.get_value("show_names")
-	s.skin = "sect_master"
+	s.skin = ArtLibrary.member_skin(sim.master)
+	s.appearance = sim.master.appearance
 	s.pose = "idle"
 	var c := _map.pick_stand_cell(sim.master.location, rng, {})
 	s.cell = c
@@ -227,16 +461,23 @@ func _spawn_one(d: Disciple, taken: Dictionary, names_on: bool) -> void:
 	s.display_name = d.name
 	s.show_name = names_on
 	s.robe = _robe_color(d)
-	s.skin = ArtLibrary.skin_for_job(d.job, d.look_index())
+	s.skin = ArtLibrary.member_skin(d)
+	s.appearance = d.appearance
 	s.pose = _pose_for(d.activity)
-	var c := _map.pick_stand_cell(d.location, rng, taken)
+	var dest_loc := _resolve_sprite_loc(d)
+	var c := _map.pick_stand_cell(dest_loc, rng, taken)
 	taken[c] = true
 	s.cell = c
 	s.position = _map.cell_center(c)
 	s.sitting = SIT_ACTIVITIES.has(d.activity)
 	_map.add_child(s)
 	_sprites[d.id] = s
-	_last_location[d.id] = d.location
+	_last_location[d.id] = dest_loc
+
+
+## 同類設施蓋了多座時，把弟子分散到各座已蓋好的地塊上，避免全部擠在原本那一座。
+func _resolve_sprite_loc(d: Disciple) -> String:
+	return sim.stand_location(d)  # 設施類型／施工地基的換算在模擬層（SectSim.stand_location）
 
 
 func _move_sprites() -> void:
@@ -246,16 +487,18 @@ func _move_sprites() -> void:
 	for d in sim.disciples:
 		var s: DiscipleSprite = _sprites[d.id]
 		s.robe = _robe_color(d)
-		s.skin = ArtLibrary.skin_for_job(d.job, d.look_index())
+		s.skin = ArtLibrary.member_skin(d)
+		s.appearance = d.appearance
 		s.pose = _pose_for(d.activity)
 		var sit := SIT_ACTIVITIES.has(d.activity)
-		if _last_location.get(d.id, "") == d.location:
+		var dest_loc := _resolve_sprite_loc(d)
+		if _last_location.get(d.id, "") == dest_loc:
 			s.sitting = sit
 			s.queue_redraw()
 			continue
-		_last_location[d.id] = d.location
+		_last_location[d.id] = dest_loc
 		taken.erase(s.cell)
-		var target := _map.pick_stand_cell(d.location, rng, taken)
+		var target := _map.pick_stand_cell(dest_loc, rng, taken)
 		taken[target] = true
 		var from_cell := _map.cell_at(s.position)
 		if not s.visible:
@@ -281,6 +524,7 @@ func _update_away_visibility() -> void:
 		var s: DiscipleSprite = _sprites[d.id]
 		if d.is_away() and not s.is_walking() and s.visible:
 			s.visible = false
+			_overlay.queue_redraw()
 			if _selected_id == d.id:
 				_refresh_card()
 
@@ -306,10 +550,20 @@ func t(key: String, params: Dictionary = {}) -> String:
 	return tr(key).format(params)
 
 
+func _member_name(d: Disciple) -> String:
+	return tr("UI_MASTER") if d == sim.master and d.name.is_empty() else d.name
+
+
+func _master_title() -> String:
+	return tr("UI_MASTER") if sim.master.name.is_empty() else t("UI_MASTER_NAMED", {"name": sim.master.name})
+
+
 func render_event(ev: Dictionary) -> String:
 	var p: Dictionary = ev.params.duplicate()
 	for k in ev.tparams:
 		p[k] = tr(ev.tparams[k])
+	if p.has("loc") and p.has("loc_idx") and String(p.loc_idx) != "":
+		p["loc"] = t("BLD_NAMED_SLOT", {"name": p.loc, "idx": p.loc_idx})
 	for k in ev.nested:
 		var n: Dictionary = ev.nested[k]
 		var np: Dictionary = n.params.duplicate()
@@ -326,7 +580,7 @@ func _realm_text(d: Disciple) -> String:
 
 func _activity_text(d: Disciple, short: bool) -> String:
 	if d.is_away():
-		return t("UI_AWAY")
+		return tr("UI_WEAPON_ON_TRIP") if d.errand.get("kind", "") == "weapon_shop" else t("UI_AWAY")
 	if d.injured_days > 0 and not short:
 		return t("UI_INJURED", {"n": d.injured_days})
 	var a: Dictionary = sim.data.activities[d.activity]
@@ -388,7 +642,7 @@ func _build_map() -> void:
 	_map.label_font = _font
 	_map.placeholder_text = func(loc: String) -> String:
 		var lv := sim.building_level(loc)
-		var nm := tr(sim.data.map.locations[loc].name_key)
+		var nm := _plot_display_name(loc)
 		return nm if lv <= 0 else t("BLD_LV_LABEL", {"name": nm, "lv": tr(sim.data.buildings.level_keys[lv])})
 	_map.y_sort_enabled = true  # 弟子依 y 座標前後遮擋
 	_map.setup(sim.data.map)
@@ -424,6 +678,8 @@ func _zoom_min() -> float:
 
 ## 把拖曳位置限制在地圖範圍內，套用到地圖節點。
 func _apply_camera() -> void:
+	if _overlay != null:
+		_overlay.queue_redraw()
 	var size_px := _map.map_size_px() * _zoom
 	var view := _map_holder.size
 	var top := HUD_H - 40.0          # 上方留一點，讓豪華大殿的屋頂露出來
@@ -557,9 +813,10 @@ func _build_sheet() -> void:
 	_sheet.offset_left = 6
 	_sheet.offset_right = -6
 	_sheet.offset_bottom = -DOCK_H + 2
-	_sheet.offset_top = -DOCK_H - SHEET_H
 	_sheet.visible = false
 	add_child(_sheet)
+	resized.connect(_layout_sheet)
+	_layout_sheet()
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -579,7 +836,8 @@ func _build_sheet() -> void:
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 6)
 	_list_scroll.add_child(_list_box)
-	var mrow := _card_button(tr("UI_MASTER"), "btn_red", _open_master)
+	var mrow := _card_button(_master_title(), "btn_red", _open_master)
+	mrow.set_meta("master", true)
 	mrow.custom_minimum_size = Vector2(0, 40)
 	mrow.add_theme_font_size_override("font_size", 16)
 	_list_box.add_child(mrow)
@@ -597,6 +855,7 @@ func _build_sheet() -> void:
 	_biz_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_biz_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(_biz_scroll)
+	_biz_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	_biz_box = VBoxContainer.new()
 	_biz_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_biz_box.add_theme_constant_override("separation", 6)
@@ -617,6 +876,12 @@ func _build_sheet() -> void:
 	names_toggle.add_theme_color_override("font_hover_pressed_color", C_INK)
 	names_toggle.toggled.connect(_on_show_names)
 	_settings_view.add_child(names_toggle)
+	var gm_btn := _card_button(tr("UI_GM_DUEL"), "btn_yellow", func() -> void:
+		_set_tab(-1)
+		_show_gm_duel_setup(false)
+	)
+	gm_btn.custom_minimum_size = Vector2(0, 44)
+	_settings_view.add_child(gm_btn)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_settings_view.add_child(spacer)
@@ -648,7 +913,7 @@ func _make_row(d: Disciple) -> Button:
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	var av := _avatar(ArtLibrary.skin_for_job(d.job, d.look_index()), 46)
+	var av := _avatar(ArtLibrary.member_skin(d), 46, ArtLibrary.member_portrait_parts(d))
 	av.name = "Avatar"
 	av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(av)
@@ -659,6 +924,9 @@ func _make_row(d: Disciple) -> Button:
 	row.add_child(names)
 	var n := _label(d.name, C_INK, 16)
 	n.name = "Name"
+	n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	n.clip_text = true
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	names.add_child(n)
 	var j := _label("", C_MUTED, 12)
 	j.name = "Job"
@@ -715,6 +983,8 @@ func _build_toast() -> void:
 # ───────────────────────── 更新顯示 ─────────────────────────
 
 func _refresh_all() -> void:
+	if _overlay != null:
+		_overlay.queue_redraw()
 	_stones_label.text = str(sim.stones)
 	_faith_label.text = str(int(sim.faith))
 	_stones_label.add_theme_color_override("font_color", C_RED if sim.stones < 0 else C_INK)
@@ -722,18 +992,24 @@ func _refresh_all() -> void:
 	var akey := "ALIGN_RIGHTEOUS" if a >= 25 else ("ALIGN_DEMONIC" if a <= -25 else "ALIGN_NEUTRAL")
 	_date_label.text = "%s · %s" % [t("UI_DATE", {"y": sim.year, "m": sim.month, "d": sim.day}), tr(akey)]
 	for b in _list_box.get_children():
-		if not b.has_meta("id"):
-			continue  # 掌門那一列
+		if b.has_meta("master"):
+			b.text = _master_title()
+			continue
 		var d := sim.get_disciple(b.get_meta("id"))
 		var row: HBoxContainer = b.get_child(0)
-		var skin := ArtLibrary.skin_for_job(d.job, d.look_index())
-		if b.get_meta("skin", "") != skin:
-			b.set_meta("skin", skin)
+		var name_label := row.find_child("Name", true, false) as Label
+		name_label.text = d.name
+		b.tooltip_text = d.name
+		var skin := ArtLibrary.member_skin(d)
+		var display_parts := ArtLibrary.member_portrait_parts(d)
+		var appearance_key := [skin, display_parts]
+		if b.get_meta("skin", []) != appearance_key:
+			b.set_meta("skin", appearance_key.duplicate(true))
 			var old_av := row.get_node_or_null("Avatar")
 			if old_av != null:
 				row.remove_child(old_av)
 				old_av.queue_free()
-			var av := _avatar(skin, 46)
+			var av := _avatar(skin, 46, display_parts)
 			av.name = "Avatar"
 			av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(av)
@@ -752,7 +1028,7 @@ func _refresh_all() -> void:
 		l.clip_text = true
 		doing.add_child(l)
 		(row.get_node("Mood") as ProgressBar).value = d.mood
-	_map.set_buildings(sim.levels, String(sim.construction.get("loc", "")))
+	_map.set_buildings(sim.levels, String(sim.construction.get("loc", "")), sim.plot_types)
 	if _tab == 3:
 		_refresh_business()
 	if _card.visible:
@@ -760,12 +1036,17 @@ func _refresh_all() -> void:
 
 
 func _append_log(ev: Dictionary) -> void:
-	var date := "[color=#a08a68]%d/%d[/color]  " % [ev.m, ev.d]
 	var text := render_event(ev)
-	if String(ev.key).begins_with("LOG_MONTH") or ev.key == "LOG_UNPAID":
-		text = "[color=#b8432f]%s[/color]" % text
-	_log_view.append_text(date + text + "\n")
-	_ticker_label.text = render_event(ev)
+	_log_view.push_color(Color("#a08a68"))
+	_log_view.add_text("%d/%d  " % [ev.m, ev.d])
+	_log_view.pop()
+	var highlight: bool = String(ev.key).begins_with("LOG_MONTH") or ev.key == "LOG_UNPAID"
+	if highlight:
+		_log_view.push_color(Color("#b8432f"))
+	_log_view.add_text(text + "\n")
+	if highlight:
+		_log_view.pop()
+	_ticker_label.text = text
 
 
 func _show_month_toast(ev: Dictionary) -> void:
@@ -793,6 +1074,11 @@ func _set_speed(i: int) -> void:
 		b.add_theme_color_override("font_color", C_PAPER if SPEEDS[i] == 0 else C_INK)
 
 
+func _layout_sheet() -> void:
+	var top_in_view := clampf(size.y - DOCK_H - SHEET_H, 8.0, maxf(8.0, size.y - DOCK_H - 84.0))
+	_sheet.offset_top = top_in_view - size.y
+
+
 ## i = -1 收起面板；0 = 弟子名冊；1 = 日誌。
 func _set_tab(i: int) -> void:
 	_tab = i
@@ -815,6 +1101,8 @@ func _set_tab(i: int) -> void:
 # ───────────────────────── 角色卡 ─────────────────────────
 
 func _select(disciple_id: int) -> void:
+	if _overlay != null:
+		_overlay.queue_redraw()
 	_selected_id = disciple_id
 	_master_open = false
 	for id in _sprites:
@@ -856,11 +1144,11 @@ func _refresh_card() -> void:
 	# 頭像＋名字＋境界
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
-	head.add_child(_avatar(ArtLibrary.skin_for_job(d.job, d.look_index()), 68))
+	head.add_child(_avatar(ArtLibrary.member_skin(d), 68, ArtLibrary.member_portrait_parts(d)))
 	var nb := VBoxContainer.new()
 	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nb.add_theme_constant_override("separation", 2)
-	nb.add_child(_label(d.name, C_INK, 24))
+	nb.add_child(_character_name_label(d.name, 24))
 	nb.add_child(_label("%s · %s" % [_realm_text(d), _job_text(d)], C_JADE, 14))
 	var traits: Array[String] = []
 	for tr_id in d.traits:
@@ -871,7 +1159,7 @@ func _refresh_card() -> void:
 		trait_line += "　" + t("UI_ELDER_STYLE", {"s": tr(st)})
 	nb.add_child(_label(trait_line, C_MUTED, 13))
 	head.add_child(nb)
-	head.add_child(_close_button(_select.bind(-1)))
+	head.add_child(_character_card_actions(d.id))
 	_card_box.add_child(head)
 
 	# 正在做什麼
@@ -903,11 +1191,11 @@ func _refresh_card() -> void:
 	if not sk_text.is_empty():
 		_card_box.add_child(_label(t("UI_SKILL_LINE", {"list": "・".join(sk_text)}), C_MUTED, 13))
 	var trow := HBoxContainer.new()
-	var tlabel := _label(_tech_text(d), Color("#5b4fa0"), 13)
+	var tlabel := _label(t("UI_TECH_ACTIVE_COUNT", {"n": sim.active_techniques(d).size()}), Color("#5b4fa0"), 13)
 	tlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	trow.add_child(tlabel)
 	var tb := Button.new()
-	tb.text = tr("UI_CHANGE_TECH")
+	tb.text = tr("UI_TECH_MANAGE")
 	tb.focus_mode = Control.FOCUS_NONE
 	tb.custom_minimum_size = Vector2(64, 28)
 	tb.add_theme_font_size_override("font_size", 12)
@@ -915,6 +1203,12 @@ func _refresh_card() -> void:
 	tb.pressed.connect(_show_tech_picker.bind(d.id))
 	trow.add_child(tb)
 	_card_box.add_child(trow)
+	_card_box.add_child(_weapon_card_row(d))
+	var grudges := sim.grievance_rows(d.id)
+	var grievance_button := _card_button(t("UI_GRIEVANCE_PERSON", {"n": grudges.size()}),
+		"btn_red" if not grudges.is_empty() else "btn_yellow", _show_grievances.bind(d.id))
+	grievance_button.custom_minimum_size.y = 29
+	_card_box.add_child(grievance_button)
 
 	# 職司
 	_card_box.add_child(_label(tr("UI_JOB"), C_INK, 15))
@@ -1033,6 +1327,8 @@ func _card_text(key: String) -> String:
 
 
 func _clear_event_box() -> void:
+	_event_panel.custom_minimum_size.x = 330
+	_event_panel.set_meta("business_popup", false)
 	for c in _event_box.get_children():
 		_event_box.remove_child(c)
 		c.queue_free()
@@ -1093,7 +1389,9 @@ func _add_event_art(event_id: String) -> void:
 func _on_card_option(i: int) -> void:
 	var card_id: String = sim.pending_card.id
 	var before := sim.history.size()
+	var tournament_was_empty := sim.tournament.is_empty()
 	var res := sim.resolve_card(i)
+	_tournament_after_card = tournament_was_empty and not sim.tournament.is_empty()
 	for j in range(before, sim.history.size()):
 		_append_log(sim.history[j])
 	_autosave()
@@ -1124,7 +1422,7 @@ func _candidate_box(c: Dictionary, text_w: float = 230.0) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var skin := ArtLibrary.skin_for_job(String(sim.data.economy.recruit.new_job), int(c.look) if int(c.get("look", -1)) >= 0 else int(c.id))
-	row.add_child(_avatar(skin, 46))
+	row.add_child(_avatar(skin, 46, c.get("appearance", {})))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	col.add_child(_label(String(c.name), C_INK, 17))
@@ -1207,19 +1505,29 @@ func _tr_dict(d: Dictionary) -> Dictionary:
 	return out
 
 
-func _close_event_card() -> void:
+func _hide_event_panel() -> void:
 	_event_panel.visible = false
 	_event_dim.visible = false
+
+
+func _close_event_card() -> void:
+	_hide_event_panel()
 	# 事件卡選了「上演武場」
 	if not sim.pending_duel.is_empty():
 		var pd: Dictionary = sim.pending_duel
 		sim.pending_duel = {}
-		var duel := sim.start_duel(int(pd.a), int(pd.b), String(pd.mode), 0, 0, true)
+		var duel := sim.start_duel(int(pd.a), int(pd.b), "spar", 0, 0, true)
 		if duel == null:
-			var why := sim.duel_block_reason(sim.get_disciple(int(pd.a)), sim.get_disciple(int(pd.b)), String(pd.mode), true)
+			var why := sim.duel_block_reason(sim.get_disciple(int(pd.a)), sim.get_disciple(int(pd.b)), "spar", true)
 			_show_toast(t("UI_DUEL_FAILED", {"why": tr(why)}))
 		else:
 			_open_duel(duel)
+			return
+	if _poll_grievances():
+		return
+	if _tournament_after_card:
+		_tournament_after_card = false
+		_show_tournament()
 
 
 func _place_event_panel() -> void:
@@ -1235,7 +1543,7 @@ func _place_event_panel() -> void:
 func _biz_signature() -> String:
 	var parts := [sim.sellable_stock(), sim.mission_board, sim.month, sim.stones, sim.book_offers, sim.library.size()]
 	for d in sim.disciples:
-		parts.append([d.id, d.job, d.away_days, d.errand.get("kind", ""), d.injured_days])
+		parts.append([d.id, d.name, d.job, d.away_days, d.errand.get("kind", ""), d.injured_days])
 	return var_to_str(parts)
 
 
@@ -1250,19 +1558,19 @@ func _refresh_business() -> void:
 	var m: Dictionary = sim.data.market
 
 	# 倉庫
-	_biz_box.add_child(_label(tr("UI_WAREHOUSE"), C_INK, 18))
+	_biz_box.add_child(_biz_label(tr("UI_WAREHOUSE"), C_INK, 18))
 	var goods := sim.sellable_stock()
 	if goods.is_empty():
-		_biz_box.add_child(_label(tr("UI_EMPTY_STOCK"), C_MUTED, 14))
+		_biz_box.add_child(_biz_label(tr("UI_EMPTY_STOCK"), C_MUTED, 14))
 	else:
 		var parts: Array = []
 		for p in goods:
 			parts.append(t("UI_STOCK_LINE", {"p": tr(m.products[p].name_key), "n": goods[p]}))
-		_biz_box.add_child(_label("　".join(parts), C_INK, 15))
+		_biz_box.add_child(_biz_label("　".join(parts), C_INK, 15))
 	var towns: Array = GameData.entries(m.towns)
-	_biz_box.add_child(_label(t("UI_PRICE_HEAD", {"t1": tr(m.towns[towns[0]].name_key), "t2": tr(m.towns[towns[1]].name_key)}), C_MUTED, 12))
+	_biz_box.add_child(_biz_label(t("UI_PRICE_HEAD", {"t1": tr(m.towns[towns[0]].name_key), "t2": tr(m.towns[towns[1]].name_key)}), C_MUTED, 12))
 	for p in m.products:
-		_biz_box.add_child(_label(t("UI_PRICE_LINE", {"p": tr(m.products[p].name_key), "a": "%.1f" % sim.trader_price(p), "b": "%.1f" % sim.price(towns[0], p), "c": "%.1f" % sim.price(towns[1], p)}), C_MUTED, 13))
+		_biz_box.add_child(_biz_label(t("UI_PRICE_LINE", {"p": tr(m.products[p].name_key), "a": "%.1f" % sim.trader_price(p), "b": "%.1f" % sim.price(towns[0], p), "c": "%.1f" % sim.price(towns[1], p)}), C_MUTED, 13))
 	if not goods.is_empty():
 		var est := 0.0
 		for p in goods:
@@ -1270,7 +1578,7 @@ func _refresh_business() -> void:
 		_biz_box.add_child(_biz_button(t("UI_SELL_TRADER", {"s": int(est)}), "btn_yellow", _on_sell_trader))
 		var merchants := sim.available_merchants()
 		if merchants.is_empty():
-			_biz_box.add_child(_label(tr("UI_NO_MERCHANT"), C_MUTED, 13))
+			_biz_box.add_child(_biz_label(tr("UI_NO_MERCHANT"), C_MUTED, 13))
 		else:
 			var mer: Disciple = merchants[0]
 			for town in towns:
@@ -1284,73 +1592,60 @@ func _refresh_business() -> void:
 		if not d.is_away() or d.errand.is_empty():
 			continue
 		var what := ""
-		if d.errand.kind == "caravan":
-			what = t("UI_ON_CARAVAN", {"town": tr(m.towns[d.errand.town].name_key)})
-		else:
-			what = t("UI_ON_MISSION", {"title": tr(sim.data.missions.missions[d.errand.id].title)})
-		_biz_box.add_child(_label(t("UI_ON_ROAD", {"name": d.name, "what": what, "d": d.away_days}), C_JADE, 13))
+		match String(d.errand.kind):
+			"caravan":
+				what = t("UI_ON_CARAVAN", {"town": tr(m.towns[d.errand.town].name_key)})
+			"mission":
+				what = t("UI_ON_MISSION", {"title": tr(sim.data.missions.missions[d.errand.id].title)})
+			"weapon_shop":
+				what = t("UI_WEAPON_SHOP_TOWN", {"town": tr(m.towns[d.errand.town].name_key)})
+			_:
+				continue
+		_biz_box.add_child(_biz_label(t("UI_ON_ROAD", {"name": d.name, "what": what, "d": d.away_days}), C_JADE, 13))
+
+	_biz_box.add_child(HSeparator.new())
+	_biz_box.add_child(_biz_button(tr("UI_WEAPON_MASTER_SHOP"), "btn_yellow", _show_weapon_shop.bind(sim.master)))
 
 	# 書鋪
 	_biz_box.add_child(HSeparator.new())
-	_biz_box.add_child(_label(tr("UI_BOOKSHOP"), C_INK, 18))
+	_biz_box.add_child(_biz_label(tr("UI_BOOKSHOP"), C_INK, 18))
 	if sim.book_offers.is_empty():
-		_biz_box.add_child(_label(tr("UI_BOOK_EMPTY"), C_MUTED, 14))
+		_biz_box.add_child(_biz_label(tr("UI_BOOK_EMPTY"), C_MUTED, 14))
 	for i in sim.book_offers.size():
 		var bid: String = sim.book_offers[i]
-		var brow := HBoxContainer.new()
-		var bk2 := _book_tex(bid)
-		if bk2 != null:
-			brow.add_child(_icon_tex(bk2, 28))
-		var bcol := VBoxContainer.new()
-		bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bcol.add_theme_constant_override("separation", 0)
-		bcol.add_child(_label(_tech_item_text(bid), _grade_color(bid).darkened(0.35), 15))
-		var bd := _label(tr(sim.tech_data(bid).desc_key), C_MUTED, 12)
-		bd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bd.custom_minimum_size.x = 160
-		bcol.add_child(bd)
+		var book := VBoxContainer.new()
+		var header := HBoxContainer.new()
+		var icon := _book_tex(bid)
+		if icon != null:
+			header.add_child(_icon_tex(icon, 23))
+		header.add_child(_biz_label(_tech_item_text(bid), _grade_color(bid).darkened(0.35), 15))
+		book.add_child(header)
+		book.add_child(_biz_label(_tech_description(bid), C_MUTED, 12))
 		var why_b := sim.library_block_reason(bid)
 		if why_b != "":
-			bcol.add_child(_label(tr(why_b), C_RED, 12))
-		brow.add_child(bcol)
+			book.add_child(_biz_label(tr(why_b), C_RED, 12))
 		var bb := _card_button(t("UI_BOOK_BUY", {"s": sim.book_price(bid)}), "btn_green", _on_buy_book.bind(i), why_b != "" or sim.stones < sim.book_price(bid))
-		bb.custom_minimum_size = Vector2(96, 38)
-		bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		brow.add_child(bb)
-		_biz_box.add_child(brow)
+		bb.custom_minimum_size.y = 38
+		book.add_child(bb)
+		_biz_box.add_child(book)
 
 	# 任務榜
 	var sep := HSeparator.new()
 	_biz_box.add_child(sep)
-	_biz_box.add_child(_label(tr("UI_MISSIONS"), C_INK, 18))
+	_biz_box.add_child(_biz_label(tr("UI_MISSIONS"), C_INK, 18))
 	if sim.mission_board.is_empty():
-		_biz_box.add_child(_label(tr("UI_MISSION_EMPTY"), C_MUTED, 14))
+		_biz_box.add_child(_biz_label(tr("UI_MISSION_EMPTY"), C_MUTED, 14))
 	for i in sim.mission_board.size():
 		var ms: Dictionary = sim.data.missions.missions[sim.mission_board[i]]
-		var row := HBoxContainer.new()
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 0)
+		var row := VBoxContainer.new()
 		var title := tr(ms.title)
 		if ms.kind == "dark":
 			title += "（" + tr("UI_MISSION_DARK") + "）"
-		col.add_child(_label(title, C_RED if ms.kind == "dark" else C_INK, 16))
-		var desc := _label(tr(ms.desc), C_MUTED, 12)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.custom_minimum_size.x = 220
-		col.add_child(desc)
+		row.add_child(_biz_label(title, C_RED if ms.kind == "dark" else C_INK, 16))
+		row.add_child(_biz_label(tr(ms.desc), C_MUTED, 12))
 		var reward := str(int(ms.reward)) if int(ms.reward) > 0 else tr("UI_MISSION_REWARD_GOODS")
-		col.add_child(_label(t("UI_MISSION_LINE", {"diff": int(ms.difficulty), "d": int(ms.days), "r": reward}), C_JADE, 12))
-		row.add_child(col)
-		var b := Button.new()
-		b.text = tr("UI_MISSION_SEND")
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(56, 38)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_style_button(b, "btn_green", "btn_green")
-		b.add_theme_color_override("font_color", Color.WHITE)
-		b.pressed.connect(_show_mission_picker.bind(i))
-		row.add_child(b)
+		row.add_child(_biz_label(t("UI_MISSION_LINE", {"diff": int(ms.difficulty), "d": int(ms.days), "r": reward}), C_JADE, 12))
+		row.add_child(_biz_button(tr("UI_MISSION_SEND"), "btn_green", _show_mission_picker.bind(i)))
 		_biz_box.add_child(row)
 
 
@@ -1360,11 +1655,35 @@ func _on_buy_book(i: int) -> void:
 	_refresh_business()
 
 
+## Unlike event copy, business lines must never set a minimum width on the shared sheet.
+func _biz_label(text: String, color: Color, font_size: int) -> Label:
+	var label := _label(text, color, font_size)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+
+func _place_business_popup() -> void:
+	_event_panel.set_meta("business_popup", true)
+	_event_dim.visible = true
+	_event_panel.visible = true
+	var width := minf(330.0, size.x - 12.0)
+	# Give wrapped children a real width before measuring height; otherwise first layout
+	# measures words in a near-zero-width column and permanently enlarges the panel.
+	_event_panel.size = Vector2(width, minf(size.y - 16.0, 360.0))
+	_event_panel.position = ((size - _event_panel.size) / 2.0).floor()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _event_panel.visible and bool(_event_panel.get_meta("business_popup", false)):
+		_event_panel.size = Vector2(width, 0)
+		_event_panel.position = ((size - _event_panel.size) / 2.0).floor()
+
+
 func _biz_button(text: String, style: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.custom_minimum_size = Vector2(290, 38)
+	b.custom_minimum_size = Vector2(0, 38)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 14)
 	_style_button(b, style, style)
@@ -1393,29 +1712,24 @@ func _show_mission_picker(board_i: int) -> void:
 	var mid: String = sim.mission_board[board_i]
 	var ms: Dictionary = sim.data.missions.missions[mid]
 	_clear_event_box()
-	_event_box.add_child(_label(tr("UI_PICK_TITLE"), C_RED, 22))
-	_event_box.add_child(_wrap_label(tr(ms.title) + "：" + tr(ms.desc), C_INK, 14))
+	_event_panel.custom_minimum_size.x = minf(330.0, size.x - 12.0)
+	_event_box.add_child(_biz_label(tr("UI_PICK_TITLE"), C_RED, 22))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = clampf(size.y - 155.0, 100.0, 320.0)
+	_event_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	list.add_child(_biz_label(tr(ms.title) + "：" + tr(ms.desc), C_INK, 14))
 	var people := sim.available_for_mission()
 	people.sort_custom(func(a: Disciple, b: Disciple) -> bool: return sim.mission_chance(a, mid) > sim.mission_chance(b, mid))
 	for d in people:
 		var job_text := tr(sim.data.jobs[d.job].name_key) if d.job != "" else tr("UI_NO_JOB")
-		var b := Button.new()
-		b.text = t("UI_PICK_LINE", {"name": d.name, "job": job_text, "p": int(round(sim.mission_chance(d, mid) * 100.0))})
-		b.custom_minimum_size = Vector2(290, 38)
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 14)
-		_style_button(b, "btn_yellow", "btn_yellow")
-		b.pressed.connect(_on_send_mission.bind(d.id, board_i))
-		_event_box.add_child(b)
-	var cancel := Button.new()
-	cancel.text = tr("UI_CANCEL")
-	cancel.custom_minimum_size = Vector2(290, 38)
-	cancel.focus_mode = Control.FOCUS_NONE
-	cancel.flat = true
-	cancel.add_theme_color_override("font_color", C_MUTED)
-	cancel.pressed.connect(_close_event_card)
-	_event_box.add_child(cancel)
-	_place_event_panel()
+		list.add_child(_biz_button(t("UI_PICK_LINE", {"name": d.name, "job": job_text, "p": int(round(sim.mission_chance(d, mid) * 100.0))}),
+			"btn_yellow", _on_send_mission.bind(d.id, board_i)))
+	_event_box.add_child(_biz_button(tr("UI_CANCEL"), "btn_yellow", _close_event_card))
+	_place_business_popup()
 
 
 func _on_send_mission(id: int, board_i: int) -> void:
@@ -1428,47 +1742,77 @@ func _on_send_mission(id: int, board_i: int) -> void:
 
 # ───────────────────────── 功法與掌門 ─────────────────────────
 
-func _tech_text(d: Disciple) -> String:
-	if d.technique == "":
-		return tr("UI_TECH_NONE")
-	var td := sim.tech_data(d.technique)
-	var pct := int(100.0 * d.tech_progress / sim.tech_need(d, d.technique)) if d.tech_level(d.technique) < int(sim.data.techniques.max_level) else 100
-	return t("UI_TECH_LINE", {"tech": tr(td.name_key), "n": d.tech_level(d.technique), "p": pct})
+func _tech_progress_text(d: Disciple, id: String) -> String:
+	var level := d.tech_level(id)
+	if level == 0:
+		return tr("UI_TECH_UNLEARNED")
+	var pct := clampi(int(100.0 * d.tech_progress_for(id) / sim.tech_need(d, id)), 0, 100) if level < int(sim.data.techniques.max_level) else 100
+	return t("UI_TECH_BOOK_PROGRESS", {"n": level, "p": pct})
 
 
 func _tech_item_text(id: String) -> String:
 	var td := sim.tech_data(id)
 	var el := tr(sim.data.talents.elements[td.element].name_key) if String(td.element) != "" else tr("UI_TECH_NO_EL")
-	return t("UI_TECH_ITEM", {"name": tr(td.name_key), "g": tr(sim.data.techniques.grades[str(td.grade)].name_key), "el": el})
+	return t("UI_TECH_ITEM", {"name": tr(td.name_key), "g": tr(sim.tech_grade_data(id).name_key), "el": el})
+
+
+func _tech_description(id: String, learner: Disciple = null) -> String:
+	var td := sim.tech_data(id)
+	var description := tr("UI_TECH_ROLE_" + sim.technique_role(id).to_upper()) + " · " + tr(td.desc_key)
+	if td.has("duel"):
+		var cost := int(td.duel.cost) if learner == null else sim.duel_spell_cost(learner, id)
+		description += " · " + t("UI_DUEL_MANA_COST", {"n": cost})
+	elif td.kind == "cultivate":
+		description += " · " + tr("UI_DUEL_CULTIVATION_MP")
+	var mods: Dictionary = td.get("battle_modifiers", {})
+	if mods.has("hp_per_level"):
+		description += " · " + t("UI_TECH_HP_PER_LEVEL", {"n": int(mods.hp_per_level)})
+	if mods.has("dodge_per_level"):
+		description += " · " + t("UI_TECH_DODGE_PER_LEVEL", {"n": snappedf(100.0 * float(mods.dodge_per_level), 0.1)})
+	return description
 
 
 func _grade_color(id: String) -> Color:
-	return Color(String(sim.data.techniques.grades[str(sim.tech_data(id).grade)].color))
+	return Color(String(sim.tech_grade_data(id).color))
 
 
-## 換功法選單：列出藏經閣所有功法。
+## 功法選單：每本書的修練狀態、升層進度及主修／副修切換。
 func _show_tech_picker(disciple_id: int) -> void:
-	var d := sim.get_disciple(disciple_id)
+	var d := sim.master if disciple_id == -1 else sim.get_disciple(disciple_id)
 	if d == null:
 		return
 	_clear_event_box()
 	_event_box.add_child(_label(t("UI_TECH_PICK_TITLE", {"n": sim.library.size(), "cap": sim.library_capacity()}), C_RED, 20))
+	_event_box.add_child(_wrap_label(tr("UI_TECH_TRAINING_HELP"), C_MUTED, 12))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(298, minf(310.0, maxf(94.0, size.y - 300.0)))
+	var books := VBoxContainer.new()
+	books.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(books)
+	_event_box.add_child(scroll)
 	for id in sim.library:
-		var b := Button.new()
-		b.text = _tech_item_text(id) + ("　" + str(d.tech_level(id)) + "層" if d.tech_level(id) > 0 else "")
-		b.icon = _book_tex(id)
-		b.add_theme_constant_override("icon_max_width", 20)
-		b.custom_minimum_size = Vector2(290, 34)
-		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 14)
-		b.add_theme_color_override("font_color", _grade_color(id).darkened(0.35))
-		_style_button(b, "btn_green" if d.technique == id else "btn_yellow", "btn_yellow")
-		b.pressed.connect(func() -> void:
-			_close_event_card()
-			_run_command(func() -> void: sim.set_technique(d, id)))
-		_event_box.add_child(b)
-		var desc := _wrap_label(tr(sim.tech_data(id).desc_key), C_MUTED, 12)
-		_event_box.add_child(desc)
+		var status := sim.tech_training_role(d, id)
+		var status_key := "UI_TECH_STATE_" + status.to_upper() if status != "" else "UI_TECH_STATE_IDLE"
+		books.add_child(_wrap_label(_tech_item_text(id), _grade_color(id).darkened(0.35), 14))
+		books.add_child(_wrap_label(tr(status_key) + " · " + _tech_progress_text(d, id), Color("#5b4fa0"), 12))
+		var desc := _wrap_label(_tech_description(id, d), C_MUTED, 12)
+		books.add_child(desc)
+		var btns := HBoxContainer.new()
+		if status != "main":
+			var main_btn := _card_button(tr("UI_TECH_SET_MAIN"), "btn_yellow", _on_tech_training.bind(d, id, true))
+			main_btn.custom_minimum_size.x = 110
+			btns.add_child(main_btn)
+		var role_free := d.technique.is_empty() or sim.technique_role(d.technique) != sim.technique_role(id)
+		if role_free:
+			var side_btn := _card_button(tr("UI_TECH_STOP_SIDE" if status == "side" else "UI_TECH_SET_SIDE"), "btn_green", _on_tech_training.bind(d, id, false))
+			side_btn.custom_minimum_size.x = 110
+			btns.add_child(side_btn)
+		if btns.get_child_count() > 0:
+			books.add_child(btns)
+		else:
+			btns.queue_free()
+		books.add_child(HSeparator.new())
 	var cancel := Button.new()
 	cancel.text = tr("UI_CANCEL")
 	cancel.flat = true
@@ -1479,6 +1823,110 @@ func _show_tech_picker(disciple_id: int) -> void:
 	_place_event_panel()
 
 
+func _on_tech_training(d: Disciple, id: String, is_main: bool) -> void:
+	_run_command(func() -> void:
+		if is_main:
+			sim.set_technique(d, id)
+		else:
+			sim.set_side_technique(d, id))
+	_show_tech_picker(d.id)
+
+
+func _weapon_card_row(d: Disciple) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := _label(t("UI_WEAPON_EQUIPPED", {"weapon": tr(sim.weapon_data(d.weapon_id).name_key)}), C_MUTED, 13)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var button := _card_button(tr("UI_WEAPON_MANAGE"), "btn_yellow", _show_weapon_shop.bind(d))
+	button.custom_minimum_size = Vector2(82, 28)
+	row.add_child(button)
+	return row
+
+
+func _on_weapon_action(d: Disciple, action: String, id: String = "", town: String = "") -> void:
+	_run_command(func() -> void:
+		match action:
+			"buy":
+				sim.buy_weapon(d, town, id)
+			"sell":
+				sim.sell_weapon(d, id)
+			"equip":
+				sim.equip_weapon(d, id)
+			"auto":
+				sim.set_weapon_auto_trade(d, not d.weapon_auto_trade)
+	)
+	_show_weapon_shop(d)
+
+
+func _show_weapon_shop(d: Disciple) -> void:
+	_clear_event_box()
+	_event_panel.custom_minimum_size.x = minf(330.0, size.x - 12.0)
+	var head := HBoxContainer.new()
+	var title := _biz_label(t("UI_WEAPON_TITLE", {"name": _member_name(d)}), C_INK, 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_close_button(_close_event_card))
+	_event_box.add_child(head)
+	_event_box.add_child(_biz_label(t("UI_WEAPON_EQUIPPED", {"weapon": tr(sim.weapon_data(d.weapon_id).name_key)}), C_JADE, 15))
+	_event_box.add_child(_biz_label(t("UI_WEAPON_SECT_FUNDS" if d == sim.master else "UI_WEAPON_PERSONAL_FUNDS",
+		{"n": sim.weapon_wallet(d)}), C_MUTED, 13))
+	var away := d.is_away()
+	if d != sim.master:
+		_event_box.add_child(_card_button(tr("UI_WEAPON_AUTO_ON" if d.weapon_auto_trade else "UI_WEAPON_AUTO_OFF"), "btn_yellow",
+			_on_weapon_action.bind(d, "auto")))
+	if away:
+		_event_box.add_child(_biz_label(tr("UI_WEAPON_AWAY"), C_RED, 13))
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = clampf(size.y - 258.0, 100.0, 330.0)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 5)
+	scroll.add_child(list)
+	_event_box.add_child(scroll)
+
+	list.add_child(_biz_label(tr("UI_WEAPON_INVENTORY"), C_INK, 16))
+	if d.weapon_inventory.is_empty():
+		list.add_child(_biz_label(tr("UI_WEAPON_EMPTY"), C_MUTED, 13))
+	for id in d.weapon_inventory:
+		var w := sim.weapon_data(id)
+		var gear := VBoxContainer.new()
+		gear.add_child(_biz_label(tr(w.name_key), C_JADE if d.weapon_id == id else C_INK, 14))
+		var actions := HBoxContainer.new()
+		var equipped := d.weapon_id == id
+		var eq := _card_button(tr("UI_WEAPON_STOW" if equipped else "UI_WEAPON_EQUIP"), "btn_yellow",
+			_on_weapon_action.bind(d, "equip", "" if equipped else id), away)
+		var sell := _card_button(t("UI_WEAPON_SELL", {"n": sim.weapon_sell_price(id)}), "btn_yellow",
+			_on_weapon_action.bind(d, "sell", id), away)
+		eq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(eq)
+		actions.add_child(sell)
+		gear.add_child(actions)
+		list.add_child(gear)
+
+	for town in sim.data.weapons.shop:
+		list.add_child(HSeparator.new())
+		list.add_child(_biz_label(t("UI_WEAPON_SHOP_TOWN", {"town": tr(sim.data.market.towns[town].name_key)}), C_INK, 16))
+		for id in sim.weapon_offers(town):
+			var w := sim.weapon_data(id)
+			var row := HBoxContainer.new()
+			var info := VBoxContainer.new()
+			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info.add_child(_biz_label(tr(w.name_key), C_INK, 14))
+			info.add_child(_biz_label(t("UI_WEAPON_STATS", {"d": int(w.damage), "r": int(w.reach), "s": "%.2f" % float(w.cooldown)}), C_MUTED, 11))
+			var cost := sim.weapon_buy_price(id)
+			var owned := d.weapon_inventory.has(id)
+			var buy := _card_button(tr("UI_WEAPON_OWNED") if owned else t("UI_WEAPON_BUY", {"n": cost}), "btn_green",
+				_on_weapon_action.bind(d, "buy", id, town), away or owned or sim.weapon_wallet(d) < cost)
+			buy.custom_minimum_size = Vector2(85, 34)
+			row.add_child(info)
+			row.add_child(buy)
+			list.add_child(row)
+	_place_business_popup()
+
+
 func _open_master() -> void:
 	_selected_id = -1
 	_selected_building = ""
@@ -1486,6 +1934,71 @@ func _open_master() -> void:
 	_card.visible = true
 	_dim.visible = true
 	_refresh_card()
+
+
+func _character_name_label(display: String, font_size: int) -> Label:
+	var label := _label(display, C_INK, font_size)
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+func _character_card_actions(member_id: int) -> VBoxContainer:
+	var actions := VBoxContainer.new()
+	var close := _close_button(_select.bind(-1))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	actions.add_child(close)
+	var rename := _card_button(tr("UI_RENAME"), "btn_yellow", _show_rename.bind(member_id))
+	rename.custom_minimum_size = Vector2(58, 28)
+	actions.add_child(rename)
+	return actions
+
+
+func _show_rename(member_id: int) -> void:
+	var member := sim.master if member_id == sim.master.id else sim.get_disciple(member_id)
+	if member == null or _event_panel.visible:
+		return
+	_clear_event_box()
+	var title := _label(tr("UI_RENAME"), C_INK, 20)
+	_event_box.add_child(title)
+	var input := LineEdit.new()
+	input.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	input.text = member.name
+	input.placeholder_text = _member_name(member)
+	input.custom_minimum_size.y = 40
+	input.keep_editing_on_text_submit = true
+	_event_box.add_child(input)
+	var message := _wrap_label(t("UI_RENAME_HINT", {"n": SectSim.MEMBER_NAME_LIMIT}), C_MUTED, 13)
+	_event_box.add_child(message)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	_event_box.add_child(buttons)
+	var save := func() -> void:
+		var old := member.name
+		var error := sim.rename_member(member_id, input.text)
+		if not error.is_empty():
+			message.text = t(error, {"n": SectSim.MEMBER_NAME_LIMIT})
+			message.add_theme_color_override("font_color", C_RED)
+			_place_event_panel()
+			return
+		_hide_event_panel()
+		if old != member.name:
+			var sprite: DiscipleSprite = _master_sprite if member == sim.master else _sprites.get(member.id)
+			if sprite != null:
+				sprite.display_name = _member_name(member)
+				sprite.queue_redraw()
+			_append_log(sim.history.back())
+			_refresh_all()
+			_autosave()
+	var cancel_btn := _card_button(tr("UI_RENAME_CANCEL"), "btn_yellow", _hide_event_panel)
+	var save_btn := _card_button(tr("UI_RENAME_SAVE"), "btn_green", save)
+	for b in [cancel_btn, save_btn]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(b)
+	input.text_submitted.connect(func(_value: String) -> void: save.call())
+	_place_event_panel()
+	input.grab_focus()
+	input.select_all()
 
 
 func _card_button(text: String, style: String, cb: Callable, disabled: bool = false) -> Button:
@@ -1514,21 +2027,22 @@ func _refresh_master_card() -> void:
 	var cfg: Dictionary = sim.data.economy.master
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
-	head.add_child(_avatar("sect_master", 64))
+	head.add_child(_avatar(ArtLibrary.member_skin(m), 64, ArtLibrary.member_portrait_parts(m)))
 	var nb := VBoxContainer.new()
 	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nb.add_theme_constant_override("separation", 1)
-	nb.add_child(_label(tr("UI_MASTER"), C_INK, 22))
+	nb.add_child(_character_name_label(_master_title(), 22))
 	nb.add_child(_label(_realm_text(m), C_JADE, 14))
 	nb.add_child(_label(t("UI_MASTER_LINE", {"root": m.root, "comp": m.comprehension, "con": m.constitution, "el": tr(sim.data.talents.elements[m.element].name_key)}), C_MUTED, 12))
 	head.add_child(nb)
-	head.add_child(_close_button(_select.bind(-1)))
+	head.add_child(_character_card_actions(m.id))
 	_card_box.add_child(head)
 
 	var thr := sim.master_threshold()
 	_card_box.add_child(_bar_row(tr("UI_CULT").split(" ")[0], 100.0 * m.cultivation / thr, Color("#5b7fb5"), "%d/%d" % [int(m.cultivation), int(thr)]))
 	_card_box.add_child(_icon_line("res_faith", t("UI_FAITH_RATE", {"n": int(sim.faith), "r": "%.1f" % sim.faith_per_day()}), Color("#9a5a2a"), 14))
 	_card_box.add_child(_sect_status_row())
+	_card_box.add_child(_weapon_card_row(m))
 	if sim.master_can_break():
 		_card_box.add_child(_card_button(t("UI_MASTER_BREAK", {"p": int(sim.master_break_chance(false) * 100)}), "btn_green", func() -> void:
 			_run_command(func() -> void: sim.master_breakthrough(false))))
@@ -1539,6 +2053,7 @@ func _refresh_master_card() -> void:
 			_run_command(func() -> void: sim.master_infuse()), sim.faith < float(cfg.faith_infuse_cost)))
 
 	_card_box.add_child(_label(tr("UI_MASTER_TECHS"), C_INK, 15))
+	_card_box.add_child(_card_button(tr("UI_TECH_MANAGE"), "btn_green", _show_tech_picker.bind(-1)))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(300, mini(sim.library.size(), 3) * 78)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1559,17 +2074,10 @@ func _refresh_master_card() -> void:
 		var lv := m.tech_level(id)
 		row.add_child(_label(_tech_item_text(id) + ("　%d 層" % lv if lv > 0 else ""), _grade_color(id).darkened(0.35), 14))
 		item.add_child(row)
-		if m.technique == id:
-			item.add_child(_label(_tech_text(m), Color("#5b4fa0"), 12))
+		if sim.tech_training_role(m, id) != "":
+			item.add_child(_label(tr("UI_TECH_STATE_" + sim.tech_training_role(m, id).to_upper()) + " · " + _tech_progress_text(m, id), Color("#5b4fa0"), 12))
 		var btns := HBoxContainer.new()
 		btns.add_theme_constant_override("separation", 6)
-		if m.technique != id:
-			var pb := _card_button(tr("UI_MASTER_PRACTICE"), "btn_yellow", func() -> void:
-				_run_command(func() -> void: sim.set_technique(sim.master, id)))
-			pb.autowrap_mode = TextServer.AUTOWRAP_OFF
-			pb.custom_minimum_size = Vector2(92, 30)
-			pb.add_theme_font_size_override("font_size", 13)
-			btns.add_child(pb)
 		if lv < int(sim.data.techniques.max_level):
 			var cost := sim.master_level_cost(id)
 			var lb := _card_button(t("UI_MASTER_LEVEL", {"f": int(cost), "n": lv + 1}), "btn_red", func() -> void:
@@ -1598,12 +2106,14 @@ func _refresh_building_card() -> void:
 		c.queue_free()
 	var lv := sim.building_level(loc)
 	var b: Dictionary = sim.data.buildings
+	var is_free := sim.is_free_plot(loc)
+	var btype := sim.plot_type(loc)
 	var building_here: bool = String(sim.construction.get("loc", "")) == loc
 
 	# 圖＋名字＋等級
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
-	var key := "plot" if lv <= 0 else "%s_%d" % [loc, lv]
+	var key := "plot" if (lv <= 0 or btype == "") else "%s_%d" % [btype, lv]
 	if building_here:
 		key = "construction"
 	var art: Variant = ArtLibrary.prop("buildings", key)
@@ -1613,7 +2123,7 @@ func _refresh_building_card() -> void:
 	var nb := VBoxContainer.new()
 	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nb.add_theme_constant_override("separation", 2)
-	nb.add_child(_label(tr(sim.data.map.locations[loc].name_key), C_INK, 24))
+	nb.add_child(_label(_plot_display_name(loc), C_INK, 24))
 	var lv_text := tr(b.level_keys[lv]) if lv <= 0 else t("UI_LEVEL_LINE", {"lv": tr(b.level_keys[lv]), "n": lv})
 	nb.add_child(_label(lv_text, C_JADE, 15))
 	head.add_child(nb)
@@ -1621,7 +2131,8 @@ func _refresh_building_card() -> void:
 	_card_box.add_child(head)
 
 	# 效果：現在 → 下一級
-	var fx_key: String = b.plots[loc].effect_key
+	var fx_plot_id := btype if btype != "" else loc
+	var fx_key: String = b.plots[fx_plot_id].effect_key
 	var table: String = {"BLD_FX_JOB": "job_mult", "BLD_FX_MEDITATION": "meditation_mult", "BLD_FX_GATE": "gate_mult"}.get(fx_key, "")
 	var fx_text := tr(fx_key)
 	if table != "":
@@ -1631,9 +2142,8 @@ func _refresh_building_card() -> void:
 		fx_text = t(fx_key, {"m": _mult_text(now_m)})
 		if lv < int(b.max_level):
 			fx_text += "（→ ×%s）" % _mult_text(next_m)
-	if loc == "dorm":
-		var caps: Array = b.dorm_capacity
-		fx_text = t("BLD_FX_DORM_CAP", {"n": sim.capacity(), "m": caps[mini(lv + 1, caps.size() - 1)]})
+	if btype == "dorm":
+		fx_text = t("BLD_FX_DORM_CAP", {"n": sim.capacity(), "m": sim.capacity_after_upgrade(loc)})
 	elif loc == "library":
 		var cap: Array = b.library_capacity
 		var mg: Array = b.library_max_grade
@@ -1642,7 +2152,7 @@ func _refresh_building_card() -> void:
 	elif loc == "temple":
 		var tm: Array = sim.data.economy.faith.temple_mult
 		fx_text = t("BLD_FX_TEMPLE", {"m": _mult_text(float(tm[maxi(lv, 0)]))}) + "（→ ×%s）" % _mult_text(float(tm[mini(maxi(lv, 0) + 1, tm.size() - 1)]))
-	elif loc == "array":
+	elif btype == "array":
 		fx_text = t("BLD_FX_ARRAY", {"m": maxi(lv, 0)})
 	elif loc == "training":
 		fx_text = t("BLD_FX_TRAINING", {"m": _mult_text(sim.building_mult("training_skill_mult", "training")), "p": maxi(lv, 0) * int(sim.data.missions.power.training_per_level)})
@@ -1650,6 +2160,25 @@ func _refresh_building_card() -> void:
 	fx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fx.custom_minimum_size.x = 290  # 自動換行的字要有寬度，不然卡片會被撐得超高
 	_card_box.add_child(fx)
+
+	# 生產設施軟工位與擁擠提示
+	if btype != "" and lv > 0 and sim.uses_work_slots(btype):
+		var used := sim.workers_at(btype)
+		var cap := sim.work_slots_for(btype)
+		var own := sim.plot_work_slots(loc)
+		if used > cap:
+			var cm := sim.crowding_mult(btype)
+			var cw := _label(t("UI_WORK_SLOTS_CROWDED", {"used": used, "cap": cap, "m": _mult_text(cm)}), C_RED, 13)
+			cw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cw.custom_minimum_size.x = 290
+			_card_box.add_child(cw)
+		else:
+			_card_box.add_child(_label(t("UI_WORK_SLOTS", {"used": used, "cap": cap, "own": own}), C_JADE, 14))
+
+	# 同類型複數設施疊加提示
+	if btype != "" and sim.building_count(btype) > 1 and table != "":
+		var stack_text := t("UI_SAME_TYPE_STACK", {"n": sim.building_count(btype), "m": _mult_text(sim.building_mult(table, btype))})
+		_card_box.add_child(_label(stack_text, C_JADE, 14))
 
 	# 藏經閣：列出收藏
 	if loc == "library":
@@ -1668,6 +2197,7 @@ func _refresh_building_card() -> void:
 	# 演武場：比武
 	if loc == "training" and lv >= 1:
 		_card_box.add_child(_card_button(tr("UI_DUEL"), "btn_red", _show_duel_setup))
+		_card_box.add_child(_card_button(tr("UI_COMPETITION"), "btn_green", _open_tournament_panel))
 	# 議事大廳：人數與收徒大會
 	if loc == "hall":
 		_card_box.add_child(_sect_status_row())
@@ -1690,6 +2220,32 @@ func _refresh_building_card() -> void:
 		var pct := 100.0 * float(sim.construction.done) / float(sim.construction.need)
 		_card_box.add_child(_bar_row(t("UI_BUILDING", {"p": int(pct)}).split(" ")[0], pct, Color("#c08a3e"), "%d%%" % int(pct)))
 		_card_box.add_child(_label(tr("UI_BUILD_HINT"), C_MUTED, 13))
+	elif is_free and lv <= 0:
+		_card_box.add_child(_label(tr("UI_FREE_PLOT_PICK"), C_INK, 15))
+		var first_block := ""
+		for cand in sim.allowed_plot_types(loc):
+			var ctype := String(cand)
+			var c_reason := sim.build_block_reason(loc, ctype)
+			if first_block == "" and c_reason != "":
+				first_block = c_reason
+			var c_cost := sim.build_cost(loc, ctype)
+			var btn := Button.new()
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.custom_minimum_size = Vector2(0, 42)
+			btn.add_theme_font_size_override("font_size", 15)
+			btn.text = t("UI_BUILD_AS", {"name": tr(sim.data.map.locations[ctype].name_key), "s": int(c_cost.stones)})
+			_style_button(btn, "btn_green", "btn_green")
+			btn.add_theme_color_override("font_color", Color.WHITE)
+			btn.add_theme_color_override("font_hover_color", Color.WHITE)
+			btn.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.6))
+			btn.disabled = c_reason != ""
+			btn.pressed.connect(_on_build_typed.bind(loc, ctype))
+			_card_box.add_child(btn)
+		if first_block != "" and first_block != "UI_NEED_STONES":
+			var msg := tr(first_block)
+			if first_block == "UI_NEED_HALL":
+				msg = t(first_block, {"lv": tr(b.level_keys[1])})
+			_card_box.add_child(_label(msg, C_RED, 13))
 	else:
 		var reason := sim.build_block_reason(loc)
 		var cost := sim.build_cost(loc)
@@ -1714,11 +2270,23 @@ func _refresh_building_card() -> void:
 			if reason == "UI_NEED_HALL":
 				msg = t(reason, {"lv": tr(b.level_keys[lv + 1])})
 			_card_box.add_child(_label(msg, C_RED if reason != "UI_MAX_LEVEL" else C_MUTED, 14))
+		if is_free and lv > 0:
+			var refund := sim.demolish_refund(loc)
+			var d_reason := sim.demolish_block_reason(loc)
+			_card_box.add_child(_card_button(t("UI_DEMOLISH", {"s": refund}), "btn_red", _on_demolish.bind(loc), d_reason != ""))
+			if d_reason != "":
+				_card_box.add_child(_label(tr(d_reason), C_RED, 13))
 
 	_card.size = Vector2.ZERO
 	_card.reset_size()
 	_card.position = ((size - _card.size) / 2.0).floor()
 	_card.position.y = maxf(_card.position.y - 20.0, HUD_H)
+
+
+func _plot_display_name(loc: String) -> String:
+	var base := tr(sim.plot_name_key(loc))
+	var suf := sim.plot_suffix_key(loc)
+	return base if suf == "" else t("BLD_NAMED_SLOT", {"name": base, "idx": tr(suf)})
 
 
 func _mult_text(m: float) -> String:
@@ -1727,6 +2295,17 @@ func _mult_text(m: float) -> String:
 
 func _on_build(loc: String) -> void:
 	_run_command(func() -> void: sim.start_build(loc))
+
+
+func _on_build_typed(loc: String, btype: String) -> void:
+	_run_command(func() -> void: sim.start_build_typed(loc, btype))
+
+
+func _on_demolish(loc: String) -> void:
+	_run_command(func() -> void:
+		sim.demolish_plot(loc)
+		_move_sprites()
+	)
 
 
 func _bar_row(label_text: String, value: float, color: Color, value_text: String = "") -> HBoxContainer:
@@ -2108,13 +2687,29 @@ func _icon_tex(tex: Texture2D, px: int) -> TextureRect:
 
 
 ## 玉框頭像：從角色表朝下站立那格裁出頭部。
-func _avatar(skin: String, px: int) -> Control:
+func _avatar(skin: String, px: int, parts: Dictionary = {}) -> Control:
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = Vector2(px, px)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _styles.jade != null:
-		var sc := px / 160.0 * 0.9
+		var sc := px / 160.0 * (0.78 if not parts.is_empty() else 0.9)
 		frame.add_theme_stylebox_override("panel", NineStyle.make(_styles.jade, Vector4(34, 34, 34, 34), sc, Vector4(1, 1, 1, 1)))
+	if not parts.is_empty():
+		var overlay := Control.new()
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(overlay)
+		for layer in ArtLibrary.paper_portrait_frames(parts, skin):
+			var layer_rect := TextureRect.new()
+			layer_rect.texture = layer.texture
+			layer_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			layer_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var canvas: Vector2 = layer.get("canvas_size", layer.size)
+			layer_rect.anchor_left = float(layer.offset.x / canvas.x) * 0.96 + 0.02
+			layer_rect.anchor_top = float(layer.offset.y / canvas.y) * 0.96 + 0.02
+			layer_rect.anchor_right = float((layer.offset.x + layer.size.x) / canvas.x) * 0.96 + 0.02
+			layer_rect.anchor_bottom = float((layer.offset.y + layer.size.y) / canvas.y) * 0.96 + 0.02
+			overlay.add_child(layer_rect)
+		return frame
 	var art: Variant = ArtLibrary.character_frame(skin, "down", 0, "idle")
 	if art != null:
 		var face := AtlasTexture.new()
@@ -2164,7 +2759,6 @@ func _show_duel_setup() -> void:
 	_duel_pick = []
 	_duel_mode = "spar"
 	_duel_tal = 0
-	_duel_confirm = false
 	_refresh_duel_setup()
 
 
@@ -2176,22 +2770,7 @@ func _refresh_duel_setup() -> void:
 	head.add_child(title)
 	head.add_child(_close_button(_close_event_card))
 	_event_box.add_child(head)
-	# 點到為止／生死格鬥
-	var modes := HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 8)
-	for m in ["spar", "death"]:
-		var mb := _card_button(tr("UI_DUEL_SPAR" if m == "spar" else "UI_DUEL_DEATH"),
-			("btn_red" if m == "death" else "btn_green") if _duel_mode == m else "btn_yellow",
-			func() -> void:
-				_duel_mode = m
-				_duel_confirm = false
-				_duel_tal = mini(_duel_tal, sim.duel_talisman_max(m))
-				_refresh_duel_setup())
-		mb.custom_minimum_size = Vector2(140, 36)
-		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		modes.add_child(mb)
-	_event_box.add_child(modes)
-	_event_box.add_child(_wrap_label(tr("UI_DUEL_SPAR_DESC" if _duel_mode == "spar" else "UI_DUEL_DEATH_DESC"), C_MUTED, 13))
+	_event_box.add_child(_wrap_label(tr("UI_DUEL_SPAR_DESC"), C_MUTED, 13))
 	# 選人
 	_event_box.add_child(_label(tr("UI_DUEL_PICK"), C_INK, 14))
 	var grid := GridContainer.new()
@@ -2216,7 +2795,6 @@ func _refresh_duel_setup() -> void:
 				_duel_pick.erase(did)
 			elif _duel_pick.size() < 2:
 				_duel_pick.append(did)
-			_duel_confirm = false
 			_refresh_duel_setup())
 		grid.add_child(b)
 	var scroll := ScrollContainer.new()
@@ -2224,6 +2802,19 @@ func _refresh_duel_setup() -> void:
 	scroll.custom_minimum_size = Vector2(296, mini(int(ceil(sim.disciples.size() / 2.0)), 4) * 40)
 	scroll.add_child(grid)
 	_event_box.add_child(scroll)
+	for did in _duel_pick:
+		var selected := sim.get_disciple(did)
+		if selected == null:
+			continue
+		var fighter := sim.duel_fighter(selected, 0)
+		var costs := PackedStringArray()
+		for sp in fighter.spells:
+			if _duel_mode == "spar" and bool(sp.get("evil", false)):
+				continue
+			costs.append(t("UI_DUEL_COST", {"spell": tr(sp.name_key), "cost": sp.cost}))
+		_event_box.add_child(_wrap_label(t("UI_DUEL_PREVIEW", {"name": selected.name,
+			"max": int(floor(float(fighter.max_mp))), "spells": " / ".join(costs),
+			"weapon": tr(fighter.weapon_name_key)}), C_MUTED, 12))
 	# 帶符
 	var have := int(floor(float(sim.stock.get("talisman", 0.0))))
 	var cap := mini(sim.duel_talisman_max(_duel_mode), have / 2)
@@ -2251,9 +2842,7 @@ func _refresh_duel_setup() -> void:
 		why = "DUEL_NO_PAIR"
 	else:
 		why = sim.duel_block_reason(sim.get_disciple(_duel_pick[0]), sim.get_disciple(_duel_pick[1]), _duel_mode)
-	if _duel_confirm:
-		_event_box.add_child(_wrap_label(tr("UI_DUEL_DEATH_WARN"), C_RED, 14))
-	var go := _card_button(tr("UI_DUEL_CONFIRM" if _duel_confirm else "UI_DUEL_START"), "btn_red", _on_duel_start, why != "")
+	var go := _card_button(tr("UI_DUEL_START"), "btn_red", _on_duel_start, why != "")
 	go.custom_minimum_size = Vector2(0, 42)
 	_event_box.add_child(go)
 	if why != "" and _duel_pick.size() == 2:
@@ -2262,14 +2851,10 @@ func _refresh_duel_setup() -> void:
 
 
 func _on_duel_start() -> void:
-	if _duel_mode == "death" and not _duel_confirm:
-		_duel_confirm = true
-		_refresh_duel_setup()
-		return
 	var duel := sim.start_duel(int(_duel_pick[0]), int(_duel_pick[1]), _duel_mode, _duel_tal, _duel_tal)
 	if duel == null:
 		return
-	_close_event_card()
+	_hide_event_panel()
 	_open_duel(duel)
 
 
@@ -2278,24 +2863,37 @@ func _open_duel(duel: DuelSim) -> void:
 	_set_tab(-1)
 	var used := {}
 	for i in 2:
-		var d := sim.get_disciple(int(duel.fighters[i].id))
-		_duel_view.skins[i] = ArtLibrary.skin_for_job(d.job, d.look_index())
+		var d: Disciple = _gm_duel_fighters[i] if (_gm_duel_active and i < _gm_duel_fighters.size()) else sim.get_disciple(int(duel.fighters[i].id))
+		_duel_view.skins[i] = ArtLibrary.member_skin(d)
+		_duel_view.appearances[i] = d.appearance.duplicate()
 		_duel_view.realm_texts[i] = _realm_text(d)
 		used[d.id] = true
 	var watchers: Array = []
 	for d in sim.disciples:
 		if not used.has(d.id) and not d.is_away() and watchers.size() < 8:
 			watchers.append(ArtLibrary.skin_for_job(d.job, d.look_index()))
-	_duel_view.spectators = watchers
-	_duel_view.floor_level = maxi(sim.building_level("training"), 0)
+	_duel_view.spectators = [] if duel.mode == "private" else watchers
+	_duel_view.set_meta("competition_title", _tournament_title() if _tournament_match_open else (tr("UI_GM_DUEL") if _gm_duel_active else ""))
+	_duel_view.floor_level = 3 if _gm_duel_active else maxi(sim.building_level("training"), 0)
 	_duel_view.set_meta("result_line", "")
 	_duel_view.open(duel)
 
 
 ## 比武結束（只會呼叫一次）：結算、寫日誌、戰死的人從地圖和名冊拿掉。
 func _on_duel_over(duel: DuelSim) -> void:
+	if _gm_duel_active:
+		var win_i := int(duel.result.get("winner", -1))
+		var lose_i := int(duel.result.get("loser", -1))
+		if win_i >= 0 and lose_i >= 0:
+			var out_key := "DUEL_RES_" + String(duel.result.get("outcome", "surrender")).to_upper()
+			_duel_view.set_meta("result_line", t(out_key, {"winner": duel.fighters[win_i].name, "loser": duel.fighters[lose_i].name}))
+		return
 	var before := sim.history.size()
-	var res := sim.finish_duel(duel)
+	var res := {"dead": -1}
+	if _tournament_match_open:
+		sim.finish_tournament_match(duel)
+	else:
+		res = sim.finish_duel(duel)
 	for j in range(before, sim.history.size()):
 		_append_log(sim.history[j])
 	if sim.history.size() > before:
@@ -2306,8 +2904,258 @@ func _on_duel_over(duel: DuelSim) -> void:
 
 
 func _on_duel_close() -> void:
+	if _gm_duel_active:
+		_gm_duel_active = false
+		_gm_duel_fighters.clear()
+		_show_gm_duel_setup(_gm_duel_from_title)
+		return
+	var was_tournament := _tournament_match_open
+	_tournament_match_open = false
 	_move_sprites()
 	_refresh_all()
+	if _poll_grievances():
+		return
+	if was_tournament or _tournament_after_card:
+		_tournament_after_card = false
+		_show_tournament()
+
+
+# ───────────────────────── GM 測試比武沙盒 ─────────────────────────
+
+func _show_gm_duel_setup(from_title: bool) -> void:
+	_gm_duel_from_title = from_title
+	_select(-1)
+	_clear_event_box()
+	var head := HBoxContainer.new()
+	var title := _label(tr("UI_GM_DUEL_TITLE"), C_RED, 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_close_button(_close_gm_duel_setup))
+	_event_box.add_child(head)
+
+	# 比武模式：點到為止／生死格鬥／野外私鬥
+	var mode_row := HBoxContainer.new()
+	mode_row.add_theme_constant_override("separation", 6)
+	for pair in [["spar", "UI_DUEL_SPAR"], ["death", "UI_DUEL_DEATH"], ["private", "UI_GM_MODE_PRIVATE"]]:
+		var m_id: String = pair[0]
+		var active := String(_gm_cfg.mode) == m_id
+		var mb := _card_button(tr(pair[1]), "btn_red" if active else "btn_yellow", func() -> void:
+			_gm_cfg.mode = m_id
+			_show_gm_duel_setup(_gm_duel_from_title)
+		)
+		mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb.custom_minimum_size = Vector2(0, 34)
+		mode_row.add_child(mb)
+	_event_box.add_child(mode_row)
+
+	# 紅／藍雙方配裝表（可捲動，手機直屏也能順暢點選）
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, clampf(size.y * 0.48, 240.0, 420.0))
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	list.add_child(_gm_side_block("a", tr("UI_GM_SIDE_A"), C_RED))
+	list.add_child(_gm_side_block("b", tr("UI_GM_SIDE_B"), Color("#2c5f8a")))
+	sc.add_child(list)
+	_event_box.add_child(sc)
+
+	# 底部按鈕：隨機配裝＋開打
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 8)
+	var rnd_btn := _card_button(tr("UI_GM_RANDOM"), "btn_yellow", _gm_randomize)
+	rnd_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rnd_btn.custom_minimum_size = Vector2(0, 42)
+	foot.add_child(rnd_btn)
+	var go_btn := _card_button(tr("UI_DUEL_START"), "btn_red", _on_gm_duel_start)
+	go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go_btn.custom_minimum_size = Vector2(0, 42)
+	foot.add_child(go_btn)
+	_event_box.add_child(foot)
+	_place_event_panel()
+
+
+func _close_gm_duel_setup() -> void:
+	_hide_event_panel()
+	if _gm_duel_from_title and is_instance_valid(_start_screen):
+		_start_screen.show()
+		var audio := get_node_or_null("/root/SectAudio")
+		if audio != null:
+			audio.play_music("title")
+
+
+func _gm_side_block(side_key: String, heading: String, accent: Color) -> PanelContainer:
+	var cfg: Dictionary = _gm_cfg[side_key]
+	var box := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.95, 0.90, 0.78, 0.72)
+	sb.border_color = accent
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(8)
+	box.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	vb.add_child(_label(heading, accent, 15))
+
+	# 境界選項（1~12）
+	var realms: Array = []
+	for r in range(1, 13):
+		var tmp := Disciple.new()
+		tmp.realm = r
+		realms.append([r, _realm_text(tmp)])
+	vb.add_child(_gm_option_row(tr("UI_GM_REALM"), realms, int(cfg.realm), func(v: Variant) -> void: cfg.realm = int(v)))
+
+	# 武器選項（拳頭 + 全部武器）
+	var weapons: Array = [["", tr("WEAPON_FISTS")]]
+	for wid in sim.data.weapons.weapons:
+		var wd: Dictionary = sim.data.weapons.weapons[wid]
+		weapons.append([wid, "%s (+%d)" % [tr(wd.name_key), int(wd.damage)]])
+	vb.add_child(_gm_option_row(tr("UI_GM_WEAPON"), weapons, String(cfg.weapon), func(v: Variant) -> void: cfg.weapon = String(v)))
+
+	# 基本功／兵器流、進攻功法、防守功法
+	var basic_opts: Array = [["", tr("UI_GM_NONE")]]
+	var atk_opts: Array = [["", tr("UI_GM_NONE")]]
+	var def_opts: Array = [["", tr("UI_GM_NONE")]]
+	for tid in sim.data.techniques.techniques:
+		var td: Dictionary = sim.data.techniques.techniques[tid]
+		if td.has("duel"):
+			var dk: String = String(td.duel.get("kind", ""))
+			var label := "%s (%dMP)" % [tr(td.name_key), int(td.duel.get("cost", 0))]
+			if dk in ["shield", "heal", "blink_back"]:
+				def_opts.append([tid, label])
+			else:
+				atk_opts.append([tid, label])
+		elif td.has("battle_modifiers") or String(td.kind) == "cultivate":
+			basic_opts.append([tid, tr(td.name_key)])
+	vb.add_child(_gm_option_row(tr("UI_GM_BASIC_TECH"), basic_opts, String(cfg.get("basic", "")), func(v: Variant) -> void: cfg.basic = String(v)))
+	vb.add_child(_gm_option_row(tr("UI_GM_ATK_TECH"), atk_opts, String(cfg.atk), func(v: Variant) -> void: cfg.atk = String(v)))
+	vb.add_child(_gm_option_row(tr("UI_GM_DEF_TECH"), def_opts, String(cfg.def), func(v: Variant) -> void: cfg.def = String(v)))
+
+	# 功法層數 & 符籙
+	var lvs: Array = []
+	for lv in range(1, 6):
+		lvs.append([lv, "Lv.%d" % lv])
+	vb.add_child(_gm_option_row(tr("UI_GM_TECH_LV"), lvs, int(cfg.lv), func(v: Variant) -> void: cfg.lv = int(v)))
+	var tals: Array = [[0, "0"], [2, "2"], [5, "5"]]
+	vb.add_child(_gm_option_row(tr("UI_GM_TALISMAN"), tals, int(cfg.tal), func(v: Variant) -> void: cfg.tal = int(v)))
+
+	box.add_child(vb)
+	return box
+
+
+func _gm_option_row(caption: String, items: Array, current: Variant, on_pick: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var lbl := _label(caption, C_INK, 14)
+	lbl.custom_minimum_size.x = 76
+	row.add_child(lbl)
+	var opt := OptionButton.new()
+	opt.focus_mode = Control.FOCUS_NONE
+	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opt.add_theme_font_size_override("font_size", 14)
+	opt.add_theme_color_override("font_color", C_INK)
+	opt.add_theme_color_override("font_hover_color", C_INK)
+	opt.add_theme_color_override("font_pressed_color", C_INK)
+	var osb := StyleBoxFlat.new()
+	osb.bg_color = Color("#f8f1df")
+	osb.border_color = Color("#8b6f47")
+	osb.set_border_width_all(1)
+	osb.set_corner_radius_all(4)
+	osb.content_margin_left = 8
+	osb.content_margin_right = 8
+	osb.content_margin_top = 4
+	osb.content_margin_bottom = 4
+	opt.add_theme_stylebox_override("normal", osb)
+	opt.add_theme_stylebox_override("hover", osb)
+	opt.add_theme_stylebox_override("pressed", osb)
+	var sel := 0
+	for i in items.size():
+		opt.add_item(String(items[i][1]), i)
+		if items[i][0] == current:
+			sel = i
+	opt.select(sel)
+	opt.item_selected.connect(func(idx: int) -> void:
+		if idx >= 0 and idx < items.size():
+			on_pick.call(items[idx][0])
+	)
+	row.add_child(opt)
+	return row
+
+
+func _gm_randomize() -> void:
+	var wids: Array = [""]
+	wids.append_array(sim.data.weapons.weapons.keys())
+	var basics: Array = [""]
+	var atks: Array = [""]
+	var defs: Array = [""]
+	for tid in sim.data.techniques.techniques:
+		var td: Dictionary = sim.data.techniques.techniques[tid]
+		if td.has("duel"):
+			if String(td.duel.get("kind", "")) in ["shield", "heal", "blink_back"]:
+				defs.append(tid)
+			else:
+				atks.append(tid)
+		elif td.has("battle_modifiers") or String(td.kind) == "cultivate":
+			basics.append(tid)
+	for side_key in ["a", "b"]:
+		var c: Dictionary = _gm_cfg[side_key]
+		c.realm = rng.randi_range(2, 11)
+		c.weapon = wids[rng.randi_range(0, wids.size() - 1)]
+		c.basic = basics[rng.randi_range(1, basics.size() - 1)] if basics.size() > 1 else ""
+		c.atk = atks[rng.randi_range(1, atks.size() - 1)] if atks.size() > 1 else ""
+		c.def = defs[rng.randi_range(0, defs.size() - 1)]
+		c.lv = rng.randi_range(1, 5)
+		c.tal = [0, 2, 5][rng.randi_range(0, 2)]
+	_show_gm_duel_setup(_gm_duel_from_title)
+
+
+func _make_gm_disciple(side_idx: int, cfg: Dictionary) -> Disciple:
+	var d := Disciple.new()
+	d.id = -100 - side_idx
+	d.name = tr("UI_GM_FIGHTER_A" if side_idx == 0 else "UI_GM_FIGHTER_B")
+	d.realm = int(cfg.realm)
+	d.root = 68
+	d.constitution = 68
+	d.comprehension = 68
+	d.element = ["metal", "wood", "water", "fire", "earth"][side_idx % 5]
+	d.weapon_id = String(cfg.weapon)
+	d.job = "drill"
+	d.look = side_idx + 1
+	if side_idx < sim.disciples.size():
+		d.appearance = sim.disciples[side_idx].appearance.duplicate()
+	var lv := int(cfg.lv)
+	var basic_t := String(cfg.get("basic", ""))
+	var atk := String(cfg.atk)
+	var def_t := String(cfg.def)
+	if basic_t != "":
+		d.tech_levels[basic_t] = lv
+		d.technique = basic_t
+	if atk != "":
+		d.tech_levels[atk] = lv
+		if d.technique == "":
+			d.technique = atk
+		else:
+			d.tech_side["attack"] = atk
+	if def_t != "":
+		d.tech_levels[def_t] = lv
+		if d.technique == "":
+			d.technique = def_t
+		else:
+			d.tech_side["defense"] = def_t
+	return d
+
+
+func _on_gm_duel_start() -> void:
+	var da := _make_gm_disciple(0, _gm_cfg.a)
+	var db := _make_gm_disciple(1, _gm_cfg.b)
+	_gm_duel_fighters = [da, db]
+	_gm_duel_active = true
+	var fa := sim.duel_fighter(da, int(_gm_cfg.a.tal))
+	var fb := sim.duel_fighter(db, int(_gm_cfg.b.tal))
+	var duel := DuelSim.new(fa, fb, String(_gm_cfg.mode), rng.randi(), sim.data)
+	_hide_event_panel()
+	_open_duel(duel)
 
 
 func _remove_disciple_view(id: int) -> void:
@@ -2321,3 +3169,263 @@ func _remove_disciple_view(id: int) -> void:
 			b.queue_free()
 	if _selected_id == id:
 		_select(-1)
+
+
+# ───────────────────────── 宗門大比 ─────────────────────────
+
+func _person_name(id: int) -> String:
+	var person := sim.get_disciple(id)
+	return person.name if person != null else tr("UI_COMPETITION_TBD")
+
+
+func _tournament_title() -> String:
+	var kind := String(sim.tournament.get("kind", "public"))
+	return tr("UI_TOURN_KIND_" + kind.to_upper())
+
+
+func _modal_heading(title: String, close: Callable = Callable()) -> void:
+	var row := HBoxContainer.new()
+	var l := _label(title, C_RED, 21)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	if close.is_valid():
+		row.add_child(_close_button(close))
+	_event_box.add_child(row)
+
+
+func _open_tournament_panel() -> void:
+	_picked_tournament.clear()
+	_show_tournament()
+
+
+func _show_tournament() -> void:
+	_select(-1)
+	_set_tab(-1)
+	_clear_event_box()
+	if sim.tournament.is_empty():
+		_modal_heading(tr("UI_COMPETITION"), _close_event_card)
+		_event_box.add_child(_wrap_label(tr("UI_COMPETITION_RULES"), C_INK, 14))
+		var candidates := sim.tournament_candidates()
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.custom_minimum_size = Vector2(294, minf(164.0, maxf(40.0, ceilf(candidates.size() / 2.0) * 36.0)))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for id in candidates:
+			var color := "btn_green" if _picked_tournament.has(id) else "btn_yellow"
+			var d := sim.get_disciple(id)
+			var entrant := _card_button(d.name + " · " + _realm_text(d), color, _pick_tournament.bind(id))
+			entrant.custom_minimum_size.x = 142
+			grid.add_child(entrant)
+		sc.add_child(grid)
+		_event_box.add_child(sc)
+		var valid := _picked_tournament.size() == 4 and sim.can_start_tournament("public", _picked_tournament)
+		var start := _card_button(t("UI_COMPETITION_START", {"n": _picked_tournament.size()}),
+			"btn_green", _start_tournament, not valid)
+		_event_box.add_child(start)
+		if candidates.size() < 4:
+			_event_box.add_child(_wrap_label(tr("UI_COMPETITION_NEED_FOUR"), C_MUTED, 13))
+		elif sim.total_days - sim.last_public_tournament_day < 30:
+			_event_box.add_child(_wrap_label(t("UI_COMPETITION_COOLDOWN",
+				{"n": 30 - (sim.total_days - sim.last_public_tournament_day)}), C_MUTED, 13))
+	else:
+		_modal_heading(_tournament_title(), _close_event_card)
+		_event_box.add_child(_wrap_label(tr("UI_COMPETITION_NONLETHAL"), C_INK, 14))
+		var ix := 0
+		for match_data in sim.tournament.get("matches", []):
+			var a := _person_name(int(match_data.get("a", -1)))
+			var b := _person_name(int(match_data.get("b", -1)))
+			var label := t("UI_COMPETITION_PAIR", {"round": tr("UI_COMPETITION_FINAL" if ix >= 2 else "UI_COMPETITION_SEMI"),
+				"n": ix + 1, "a": a, "b": b})
+			var win := int(match_data.get("winner", -1))
+			if win >= 0:
+				label += "  " + t("UI_COMPETITION_WIN", {"name": _person_name(win)})
+			_event_box.add_child(_wrap_label(label, C_JADE if win >= 0 else C_INK, 14))
+			ix += 1
+		if String(sim.tournament.get("status", "")) == "finished":
+			_event_box.add_child(_wrap_label(t("UI_COMPETITION_CHAMPION",
+				{"name": _person_name(int(sim.tournament.get("winner", -1)))}), C_RED, 17))
+			_event_box.add_child(_card_button(tr("UI_CARD_OK"), "btn_green", _clear_tournament_result))
+		else:
+			_event_box.add_child(_card_button(tr("UI_COMPETITION_WATCH"), "btn_green", _watch_tournament_match))
+	_place_event_panel()
+
+
+func _pick_tournament(id: int) -> void:
+	if _picked_tournament.has(id):
+		_picked_tournament.erase(id)
+	elif _picked_tournament.size() < 4:
+		_picked_tournament.append(id)
+	_show_tournament()
+
+
+func _start_tournament() -> void:
+	var started: Array[bool] = [false]
+	_run_command(func() -> void: started[0] = sim.start_tournament("public", _picked_tournament))
+	if not started[0]:
+		_show_toast(tr("UI_COMPETITION_UNAVAILABLE"))
+	_show_tournament()
+
+
+func _clear_tournament_result() -> void:
+	_run_command(func() -> void: sim.clear_tournament_result())
+	_close_event_card()
+
+
+func _watch_tournament_match() -> void:
+	var before := sim.history.size()
+	var duel := sim.open_tournament_match()
+	for j in range(before, sim.history.size()):
+		_append_log(sim.history[j])
+	_autosave()
+	if duel == null:
+		if String(sim.tournament.get("status", "")) != "finished":
+			_show_toast(tr("UI_COMPETITION_UNAVAILABLE"))
+		_show_tournament()
+		return
+	_hide_event_panel()
+	_tournament_match_open = true
+	_open_duel(duel)
+
+
+# ───────────────────────── 弟子恩怨、場外決鬥 ─────────────────────────
+
+func _poll_grievances() -> bool:
+	if _event_panel.visible or _duel_view.visible:
+		return false
+	if not sim.pending_private_duel.is_empty():
+		_autosave()
+		_show_private_pending()
+		return true
+	if not sim.pending_grievance_alert.is_empty():
+		_autosave()
+		_show_grievance_alert()
+		return true
+	return false
+
+
+func _grievance_pair(row: Dictionary) -> String:
+	return t("UI_GRIEVANCE_PAIR", {"from": _person_name(int(row.get("from", -1))),
+		"to": _person_name(int(row.get("to", -1)))})
+
+
+func _show_grievances(disciple_id: int) -> void:
+	_clear_event_box()
+	_modal_heading(tr("UI_GRIEVANCE_TITLE"), _close_event_card)
+	var rows := sim.grievance_rows(disciple_id)
+	if rows.is_empty():
+		_event_box.add_child(_wrap_label(tr("UI_GRIEVANCE_NONE"), C_MUTED, 14))
+	else:
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.custom_minimum_size = Vector2(294, minf(290.0, float(rows.size()) * 58.0))
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(list)
+		_event_box.add_child(sc)
+		for row in rows:
+			var risk := tr(String(row.get("risk_key", "")))
+			var button := _card_button(_grievance_pair(row) + " · " + risk, "btn_yellow",
+				_show_grievance_case.bind(row, false))
+			list.add_child(button)
+	_place_event_panel()
+
+
+func _show_grievance_alert() -> void:
+	var row: Dictionary = sim.pending_grievance_alert.duplicate()
+	_show_grievance_case(row, true)
+
+
+func _show_grievance_case(row: Dictionary, alert: bool) -> void:
+	_select(-1)
+	_set_tab(-1)
+	_clear_event_box()
+	_modal_heading(tr("UI_GRIEVANCE_WARNING" if alert else "UI_GRIEVANCE_TITLE"))
+	_event_box.add_child(_wrap_label(_grievance_pair(row) + " · " + tr(String(row.get("risk_key", ""))), C_RED, 16))
+	var clue := String(row.get("clue_key", ""))
+	if clue != "":
+		_event_box.add_child(_wrap_label(tr(clue), C_INK, 14))
+	var safe_days := int(row.get("separated_days", 0))
+	if safe_days > 0:
+		_event_box.add_child(_wrap_label(t("UI_GRIEVANCE_SEPARATED", {"n": safe_days}), C_JADE, 13))
+	if bool(row.get("high", false)):
+		_event_box.add_child(_wrap_label(tr("UI_GRIEVANCE_WARNING_DESC"), C_MUTED, 13))
+	var id_a := int(row.get("from", -1))
+	var id_b := int(row.get("to", -1))
+	for action in ["separate", "investigate", "compensate", "ward", "punish"]:
+		var label := tr("UI_GRIEVANCE_ACT_" + action.to_upper())
+		_event_box.add_child(_card_button(label, "btn_red" if action == "punish" else "btn_yellow",
+			_apply_grievance_action.bind(id_a, id_b, action, alert), not sim.grievance_action_ok(id_a, id_b, action)))
+	_event_box.add_child(_card_button(tr("UI_GRIEVANCE_LEAVE"), "btn_green", _leave_grievance_case.bind(alert)))
+	_place_event_panel()
+
+
+func _apply_grievance_action(a: int, b: int, action: String, alert: bool) -> void:
+	var before := sim.history.size()
+	var done: Array[bool] = [false]
+	_run_command(func() -> void: done[0] = sim.intervene_grievance(a, b, action))
+	if not done[0]:
+		_show_toast(tr("UI_GRIEVANCE_UNAVAILABLE"))
+		return
+	if alert:
+		sim.dismiss_grievance_alert()
+		_autosave()
+	var updated: Dictionary = {}
+	for row in sim.grievance_rows(a):
+		if int(row.from) == a and int(row.to) == b:
+			updated = row
+			break
+	_clear_event_box()
+	_modal_heading(tr("UI_GRIEVANCE_INTERVENTION"))
+	if sim.history.size() > before:
+		_event_box.add_child(_wrap_label(render_event(sim.history[-1]), C_INK, 15))
+	if not updated.is_empty():
+		_event_box.add_child(_card_button(tr("UI_GRIEVANCE_CONTINUE_CASE"), "btn_yellow",
+			_show_grievance_case.bind(updated, false)))
+	_event_box.add_child(_card_button(tr("UI_CARD_OK"), "btn_green", _close_event_card))
+	_place_event_panel()
+
+
+func _leave_grievance_case(alert: bool) -> void:
+	if alert:
+		sim.dismiss_grievance_alert()
+		_autosave()
+	_close_event_card()
+
+
+func _show_private_pending() -> void:
+	var row: Dictionary = sim.pending_private_duel
+	_select(-1)
+	_set_tab(-1)
+	_clear_event_box()
+	_modal_heading(tr("UI_GRIEVANCE_PRIVATE"))
+	_event_box.add_child(_wrap_label(_grievance_pair(row), C_RED, 17))
+	_event_box.add_child(_wrap_label(tr("UI_GRIEVANCE_PRIVATE_DESC"), C_INK, 15))
+	_event_box.add_child(_card_button(tr("UI_GRIEVANCE_STOP_BEFORE"),
+		"btn_green", _stop_private_before.bind(int(row.get("from", -1)), int(row.get("to", -1))),
+		not sim.grievance_action_ok(int(row.get("from", -1)), int(row.get("to", -1)), "separate")))
+	_event_box.add_child(_card_button(tr("UI_GRIEVANCE_WATCH"), "btn_red", _enter_private_duel))
+	_place_event_panel()
+
+
+func _stop_private_before(a: int, b: int) -> void:
+	var done: Array[bool] = [false]
+	_run_command(func() -> void: done[0] = sim.intervene_grievance(a, b, "separate"))
+	if done[0]:
+		_close_event_card()
+	else:
+		_show_toast(tr("UI_GRIEVANCE_UNAVAILABLE"))
+
+
+func _enter_private_duel() -> void:
+	var before := sim.history.size()
+	var duel := sim.start_private_duel()
+	for j in range(before, sim.history.size()):
+		_append_log(sim.history[j])
+	_hide_event_panel()
+	_autosave()
+	if duel != null:
+		_open_duel(duel)
+	else:
+		_show_toast(tr("UI_GRIEVANCE_UNAVAILABLE"))

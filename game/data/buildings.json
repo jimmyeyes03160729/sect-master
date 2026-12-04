@@ -8,6 +8,7 @@
     "LV_4"
   ],
   "max_level": 4,
+  "max_builders": 2,
   "costs": [
     {
       "stones": 30,
@@ -35,17 +36,37 @@
     "dorm": {
       "start": 0,
       "cost_mult": 1.0,
-      "effect_key": "BLD_FX_DORM"
+      "effect_key": "BLD_FX_DORM",
+      "zone": "work",
+      "allowed": [
+        "alchemy",
+        "forge",
+        "talisman",
+        "dorm"
+      ]
     },
     "alchemy": {
       "start": 0,
       "cost_mult": 1.0,
-      "effect_key": "BLD_FX_JOB"
+      "effect_key": "BLD_FX_JOB",
+      "zone": "work",
+      "allowed": [
+        "alchemy",
+        "forge",
+        "talisman",
+        "dorm"
+      ]
     },
     "field": {
       "start": 0,
       "cost_mult": 0.7,
-      "effect_key": "BLD_FX_JOB"
+      "effect_key": "BLD_FX_JOB",
+      "zone": "agro",
+      "allowed": [
+        "field",
+        "beast",
+        "array"
+      ]
     },
     "meditation": {
       "start": 0,
@@ -70,7 +91,13 @@
     "array": {
       "start": 0,
       "cost_mult": 1.6,
-      "effect_key": "BLD_FX_ARRAY"
+      "effect_key": "BLD_FX_ARRAY",
+      "zone": "agro",
+      "allowed": [
+        "field",
+        "beast",
+        "array"
+      ]
     },
     "training": {
       "start": 0,
@@ -80,17 +107,106 @@
     "forge": {
       "start": 0,
       "cost_mult": 1.2,
-      "effect_key": "BLD_FX_JOB"
+      "effect_key": "BLD_FX_JOB",
+      "zone": "work",
+      "allowed": [
+        "alchemy",
+        "forge",
+        "talisman",
+        "dorm"
+      ]
     },
     "beast": {
       "start": 0,
       "cost_mult": 1.4,
-      "effect_key": "BLD_FX_JOB"
+      "effect_key": "BLD_FX_JOB",
+      "zone": "agro",
+      "allowed": [
+        "field",
+        "beast",
+        "array"
+      ]
     },
     "talisman": {
       "start": 0,
       "cost_mult": 1.0,
-      "effect_key": "BLD_FX_JOB"
+      "effect_key": "BLD_FX_JOB",
+      "zone": "work",
+      "allowed": [
+        "alchemy",
+        "forge",
+        "talisman",
+        "dorm"
+      ]
+    },
+    "work_plot_1": {
+      "start": 0,
+      "cost_mult": 1.0,
+      "effect_key": "BLD_FX_FREE_WORK",
+      "zone": "work",
+      "allowed": [
+        "alchemy",
+        "forge",
+        "talisman",
+        "dorm"
+      ]
+    },
+    "work_plot_2": {
+      "start": 0,
+      "cost_mult": 1.0,
+      "effect_key": "BLD_FX_FREE_WORK",
+      "zone": "work",
+      "allowed": [
+        "alchemy",
+        "forge",
+        "talisman",
+        "dorm"
+      ]
+    },
+    "work_plot_3": {
+      "start": 0,
+      "cost_mult": 1.0,
+      "effect_key": "BLD_FX_FREE_WORK",
+      "zone": "work",
+      "allowed": [
+        "alchemy",
+        "forge",
+        "talisman",
+        "dorm"
+      ]
+    },
+    "agro_plot_1": {
+      "start": 0,
+      "cost_mult": 0.9,
+      "effect_key": "BLD_FX_FREE_AGRO",
+      "zone": "agro",
+      "allowed": [
+        "field",
+        "beast",
+        "array"
+      ]
+    },
+    "agro_plot_2": {
+      "start": 0,
+      "cost_mult": 0.9,
+      "effect_key": "BLD_FX_FREE_AGRO",
+      "zone": "agro",
+      "allowed": [
+        "field",
+        "beast",
+        "array"
+      ]
+    },
+    "agro_plot_3": {
+      "start": 0,
+      "cost_mult": 0.9,
+      "effect_key": "BLD_FX_FREE_AGRO",
+      "zone": "agro",
+      "allowed": [
+        "field",
+        "beast",
+        "array"
+      ]
     }
   },
   "_效果說明": "job_mult：在這棟建築上班的職司產出倍率（0 級＝沒地方上班）。meditation_mult：在靜室修煉（閉關修煉職司、偷練）的修為倍率。dorm_mood：每位弟子每天的心情加減（弟子房越好睡得越好）。gate_mult：護衛的修為倍率。",
@@ -153,5 +269,22 @@
     1.6,
     2.0,
     2.5
+  ],
+  "extra_building_bonus": 0.1,
+  "demolish_refund": 0.5,
+  "work_slots": [
+    0,
+    2,
+    3,
+    4,
+    5
+  ],
+  "crowding_mult_per_extra": 0.85,
+  "slot_types": [
+    "alchemy",
+    "forge",
+    "talisman",
+    "field",
+    "beast"
   ]
 }

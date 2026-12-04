@@ -25,11 +25,21 @@ var constitution: int = 50    ## 根骨 1~100：戰力、受傷時間
 var element: String = ""      ## 五行靈根屬性（talents.json 的 elements）
 var skills: Dictionary = {}   ## 技藝熟練度：技藝 id → 0~100
 var ambition: String = ""     ## 志向（talents.json 的 ambitions）
-var technique: String = ""    ## 正在修練的功法 id
+var technique: String = ""    ## 主修功法 id
 var tech_levels: Dictionary = {}  ## 功法 id → 層數（1~5）
-var tech_progress: float = 0.0    ## 正在修練那本功法的進度
+var tech_progress: float = 0.0    ## 主修進度，沿用舊存檔欄位
+var tech_side: Dictionary = {}    ## 類別 → 副修功法 id
+var tech_book_progress: Dictionary = {} ## 非主修功法 id → 已累積的進度
 var errand: Dictionary = {}   ## 出門辦事：{"kind": "caravan"/"mission", ...}；空 = 一般下山或在宗門
 var look: int = -1            ## 外觀編號（-1 = 用 id 決定；招收的新弟子會隨機給，候選人預覽才會跟收下後一樣）
+var appearance: Dictionary = {}  ## 紙娃娃：head / body / expression 各保留各自的素材 ID。
+
+var weapon_id: String = ""          ## 空字串＝拳頭
+var weapon_inventory: Array[String] = []
+var personal_stones: int = 0          ## 私人月俸與交易所得
+var last_weapon_trip: int = -9999
+var weapon_auto_trade: bool = true
+var private_ward: bool = false        ## 護身法器，擋一次場外先手
 
 ## 本月統計（月結後歸零）
 var month_work_days: int = 0
@@ -42,6 +52,17 @@ func skill(id: String) -> float:
 
 func tech_level(id: String) -> int:
 	return int(tech_levels.get(id, 0))
+
+
+func tech_progress_for(id: String) -> float:
+	return tech_progress if id == technique else float(tech_book_progress.get(id, 0.0))
+
+
+func set_tech_progress_for(id: String, value: float) -> void:
+	if id == technique:
+		tech_progress = value
+	else:
+		tech_book_progress[id] = value
 
 
 ## 決定外觀用的編號。
@@ -76,7 +97,7 @@ func to_save() -> Dictionary:
 			var plain: Array = []
 			plain.assign(v)
 			v = plain
-		out[p.name] = v
+		out[p.name] = (v as Dictionary).duplicate(true) if v is Dictionary else v
 	return out
 
 
@@ -88,6 +109,10 @@ func load_save(s: Dictionary) -> void:
 		var cur: Variant = get(p.name)
 		if cur is Array:
 			(cur as Array).assign(s[p.name])
+		elif cur is Dictionary:
+			var loaded: Variant = s[p.name]
+			if loaded is Dictionary:
+				set(p.name, (loaded as Dictionary).duplicate(true))
 		else:
 			set(p.name, s[p.name])
 

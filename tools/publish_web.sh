@@ -22,12 +22,14 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 touch "$OUT/.nojekyll"
 
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD)"
-echo "▶ 推到 sect-master-web（來源 commit $COMMIT）"
+echo "▶ 推到 sect-master-web（來源 commit ${COMMIT}）"
 rm -rf "$PAGES_DIR"
 git clone --depth 1 "$PAGES_REPO" "$PAGES_DIR" 2>/dev/null || { mkdir -p "$PAGES_DIR"; git -C "$PAGES_DIR" init -q -b main; git -C "$PAGES_DIR" remote add origin "$PAGES_REPO"; }
 find "$PAGES_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -R "$OUT"/. "$PAGES_DIR"/
 git -C "$PAGES_DIR" add -A
-git -C "$PAGES_DIR" commit -q -m "網頁版更新：sect-master $COMMIT" || echo "（沒有變更）"
+NAME="$(git -C "$ROOT" log -1 --format='%an')"
+EMAIL="$(git -C "$ROOT" log -1 --format='%ae')"
+git -C "$PAGES_DIR" -c user.name="$NAME" -c user.email="$EMAIL" commit -q -m "網頁版更新：sect-master ${COMMIT}" || echo "（沒有變更）"
 git -C "$PAGES_DIR" push -u origin main
 echo "✔ 完成：https://jimmyeyes.com/sect-master-web/"

@@ -18,6 +18,10 @@ const DATA_FILES := {
 	"talents": "res://data/talents.json",
 	"techniques": "res://data/techniques.json",
 	"duel": "res://data/duel.json",
+	"grievances": "res://data/grievances.json",
+	"weapons": "res://data/weapons.json",
+	"tournament": "res://data/tournament.json",
+	"appearances": "res://data/appearances.json",
 }
 
 static var _cache: Dictionary = {}
@@ -27,6 +31,14 @@ static func get_all() -> Dictionary:
 	if _cache.is_empty():
 		for key in DATA_FILES:
 			_cache[key] = _load_json(DATA_FILES[key])
+		_cache.stories.events.merge(_cache.grievances.stories)
+		# Legacy story reused as a warning; even this formal arena encounter is now a spar.
+		var pact: Dictionary = _cache.stories.events.death_pact
+		pact.options[0] = {"text": "GR_PACT_SPARRING", "result": "GR_PACT_SPARRING_R", "effects": {"duel": "spar"}}
+		var tour: Dictionary = _cache.tournament
+		if not tour.is_empty():
+			_cache.stories.events.brawl.options.append(tour.extra_brawl_option)
+			_cache.stories.events["foundation_scarce"] = tour.foundation_card
 	return _cache
 
 

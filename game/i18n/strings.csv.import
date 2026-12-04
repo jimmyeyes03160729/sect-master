@@ -15,3 +15,5 @@ dest_files=["res://i18n/strings.zh_TW.translation", "res://i18n/strings.zh_CN.tr
 
 compress=true
 delimiter=0
+unescape_keys=false
+unescape_translations=true

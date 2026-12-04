@@ -1,0 +1,829 @@
+{
+  "presets": {
+    "jade": {
+      "name_key": "LOOK_JADE",
+      "head": "disciple_celadon_m",
+      "body": "disciple_celadon_m",
+      "expression": "natural"
+    },
+    "apricot": {
+      "name_key": "LOOK_APRICOT",
+      "head": "disciple_apricot_f",
+      "body": "disciple_apricot_f",
+      "expression": "natural"
+    },
+    "ink": {
+      "name_key": "LOOK_INK",
+      "head": "disciple_indigo_m",
+      "body": "disciple_indigo_m",
+      "expression": "natural"
+    },
+    "rose": {
+      "name_key": "LOOK_ROSE",
+      "head": "disciple_rose_f",
+      "body": "disciple_rose_f",
+      "expression": "natural"
+    },
+    "elder": {
+      "name_key": "LOOK_ELDER",
+      "head": "sect_master",
+      "body": "sect_master",
+      "expression": "natural"
+    }
+  },
+  "head_labels": {
+    "disciple_celadon_m": "LOOK_HEAD_JADE",
+    "disciple_apricot_f": "LOOK_HEAD_APRICOT",
+    "disciple_indigo_m": "LOOK_HEAD_INK",
+    "disciple_rose_f": "LOOK_HEAD_ROSE",
+    "sect_master": "LOOK_HEAD_ELDER"
+  },
+  "body_labels": {
+    "disciple_celadon_m": "LOOK_BODY_JADE",
+    "disciple_apricot_f": "LOOK_BODY_APRICOT",
+    "disciple_indigo_m": "LOOK_BODY_INK",
+    "disciple_rose_f": "LOOK_BODY_ROSE",
+    "sect_master": "LOOK_BODY_ELDER"
+  },
+  "expression_labels": {
+    "natural": "LOOK_EXPRESSION_NATURAL",
+    "happy": "LOOK_EXPRESSION_HAPPY",
+    "smug": "LOOK_EXPRESSION_SMUG",
+    "confused": "LOOK_EXPRESSION_CONFUSED",
+    "nervous": "LOOK_EXPRESSION_NERVOUS",
+    "angry": "LOOK_EXPRESSION_ANGRY",
+    "hurt": "LOOK_EXPRESSION_HURT",
+    "defeated": "LOOK_EXPRESSION_DEFEATED"
+  },
+  "disciple_heads": [
+    "disciple_bun",
+    "disciple_twinbun",
+    "disciple_amber_m",
+    "disciple_apricot_f",
+    "disciple_indigo_m",
+    "disciple_rose_f",
+    "disciple_celadon_m",
+    "disciple_ponytail",
+    "disciple_lavender_f"
+  ],
+  "layers": {
+    "head": {},
+    "body": {},
+    "expression": {
+      "happy": {
+        "by_head": {
+          "disciple_celadon_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_celadon_m.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_apricot_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_apricot_f.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_indigo_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_indigo_m.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_rose_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_rose_f.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "sect_master": {
+            "sheet": "res://assets/art/hand/expressions/sect_master.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_bun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_bun.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_twinbun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_twinbun.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_amber_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_amber_m.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_ponytail": {
+            "sheet": "res://assets/art/hand/expressions/disciple_ponytail.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_lavender_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_lavender_f.png",
+            "front_rect": [
+              0,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          }
+        }
+      },
+      "smug": {
+        "by_head": {
+          "disciple_celadon_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_celadon_m.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_apricot_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_apricot_f.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_indigo_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_indigo_m.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_rose_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_rose_f.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "sect_master": {
+            "sheet": "res://assets/art/hand/expressions/sect_master.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_bun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_bun.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_twinbun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_twinbun.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_amber_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_amber_m.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_ponytail": {
+            "sheet": "res://assets/art/hand/expressions/disciple_ponytail.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_lavender_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_lavender_f.png",
+            "front_rect": [
+              96,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          }
+        }
+      },
+      "confused": {
+        "by_head": {
+          "disciple_celadon_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_celadon_m.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_apricot_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_apricot_f.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_indigo_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_indigo_m.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_rose_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_rose_f.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "sect_master": {
+            "sheet": "res://assets/art/hand/expressions/sect_master.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_bun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_bun.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_twinbun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_twinbun.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_amber_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_amber_m.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_ponytail": {
+            "sheet": "res://assets/art/hand/expressions/disciple_ponytail.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_lavender_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_lavender_f.png",
+            "front_rect": [
+              192,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          }
+        }
+      },
+      "nervous": {
+        "by_head": {
+          "disciple_celadon_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_celadon_m.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_apricot_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_apricot_f.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_indigo_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_indigo_m.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_rose_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_rose_f.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "sect_master": {
+            "sheet": "res://assets/art/hand/expressions/sect_master.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_bun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_bun.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_twinbun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_twinbun.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_amber_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_amber_m.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_ponytail": {
+            "sheet": "res://assets/art/hand/expressions/disciple_ponytail.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_lavender_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_lavender_f.png",
+            "front_rect": [
+              288,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          }
+        }
+      },
+      "angry": {
+        "by_head": {
+          "disciple_celadon_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_celadon_m.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_apricot_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_apricot_f.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_indigo_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_indigo_m.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_rose_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_rose_f.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "sect_master": {
+            "sheet": "res://assets/art/hand/expressions/sect_master.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_bun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_bun.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_twinbun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_twinbun.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_amber_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_amber_m.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_ponytail": {
+            "sheet": "res://assets/art/hand/expressions/disciple_ponytail.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_lavender_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_lavender_f.png",
+            "front_rect": [
+              384,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          }
+        }
+      },
+      "hurt": {
+        "by_head": {
+          "disciple_celadon_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_celadon_m.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_apricot_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_apricot_f.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_indigo_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_indigo_m.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_rose_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_rose_f.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "sect_master": {
+            "sheet": "res://assets/art/hand/expressions/sect_master.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_bun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_bun.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_twinbun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_twinbun.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_amber_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_amber_m.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_ponytail": {
+            "sheet": "res://assets/art/hand/expressions/disciple_ponytail.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_lavender_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_lavender_f.png",
+            "front_rect": [
+              480,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          }
+        }
+      },
+      "defeated": {
+        "by_head": {
+          "disciple_celadon_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_celadon_m.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_apricot_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_apricot_f.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_indigo_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_indigo_m.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_rose_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_rose_f.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "sect_master": {
+            "sheet": "res://assets/art/hand/expressions/sect_master.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_bun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_bun.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_twinbun": {
+            "sheet": "res://assets/art/hand/expressions/disciple_twinbun.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_amber_m": {
+            "sheet": "res://assets/art/hand/expressions/disciple_amber_m.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_ponytail": {
+            "sheet": "res://assets/art/hand/expressions/disciple_ponytail.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          },
+          "disciple_lavender_f": {
+            "sheet": "res://assets/art/hand/expressions/disciple_lavender_f.png",
+            "front_rect": [
+              576,
+              0,
+              96,
+              96
+            ],
+            "ppu": 4
+          }
+        }
+      }
+    }
+  },
+  "legacy_cut": {
+    "disciple_celadon_m": [
+      49,
+      51,
+      49,
+      49
+    ],
+    "disciple_apricot_f": [
+      48,
+      47,
+      48,
+      48
+    ],
+    "disciple_indigo_m": [
+      48,
+      48,
+      48,
+      48
+    ],
+    "disciple_rose_f": [
+      48,
+      48,
+      48,
+      48
+    ]
+  }
+}

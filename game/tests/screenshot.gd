@@ -13,6 +13,7 @@ func _initialize() -> void:
 		_out_dir = args[0]
 	SaveGame.delete()  # 截圖一律從新開局開始
 	_main = load("res://scenes/main.tscn").instantiate()
+	_main.run_founder_setup = false
 	root.add_child(_main)
 
 
@@ -135,40 +136,151 @@ func _process(_delta: float) -> bool:
 	if _frames == 474:
 		_save("20_zoomed_out.png")
 		_main._zoom_at(Vector2(180, 320), 2.0)
-		_main.sim.levels["training"] = 2
+		_main.sim.levels["training"] = 3
 		_main.sim.stock["talisman"] = 6.0
 		_main._select_building("training")
 	if _frames == 478:
 		_save("21_training_card.png")
 		_main._show_duel_setup()
-		_main._duel_pick = [_main.sim.disciples[1].id, _main.sim.disciples[2].id]
+		_main._duel_pick = [_ready_for_duel(1), _ready_for_duel(2)]
+		_main.sim.disciples[1].tech_levels["lieyan"] = 2
+		_main.sim.disciples[2].tech_levels["hanshuang"] = 2
+		_main.sim.disciples[2].tech_levels["qingteng"] = 2
+		var armed: Disciple = _main.sim.disciples[1]
+		if not armed.weapon_inventory.has("iron_saber"):
+			armed.weapon_inventory.append("iron_saber")
+		_main.sim.equip_weapon(armed, "iron_saber")
+		_main.sim.equip_weapon(_main.sim.disciples[2], "")
 		_main._duel_tal = 2
 		_main._refresh_duel_setup()
 	if _frames == 482:
 		_save("22_duel_setup.png")
-		_main.sim.disciples[1].tech_levels["lieyan"] = 2
-		_main.sim.disciples[2].tech_levels["jingang"] = 2
 		_main._on_duel_start()
+		var weapons: Dictionary = GameData.get_table("weapons").get("weapons", {})
+		for id in weapons:
+			if ArtLibrary.get_art("duel_weapons", id) == null:
+				push_error("兵器沒有載入 Gemini 貼圖：" + String(id))
+				quit(1)
+				return true
+		if not _main._duel_view._weapon_art.has("iron_saber") or _main._duel_view._weapon_art.size() != 1:
+			push_error("戰鬥沒有顯示正確的單件裝備（或誤替空手者裝備）")
+			quit(1)
+			return true
+		if not _main._duel_view.visible or _main._duel_view.floor_art == null or _main._duel_view._spell_art.size() != 4:
+			push_error("比武截圖：無法開啟點到為止或擂台／法術貼圖沒有載入")
+			quit(1)
+			return true
 	if _frames == 560:
 		_save("23_duel_fight.png")
+	if _frames == 620:
+		var v: DuelView = _main._duel_view
+		var arena := v._arena_rect()
+		var light: Texture2D = v._spell_art["lightning"]
+		var heal: Texture2D = v._spell_art["heal"]
+		var jitter := Vector2(-3, 4)
+		var safe := v._fx_bounds(jitter).grow(0.1)
+		for edge in [arena.position, arena.end, Vector2(arena.end.x, arena.position.y), Vector2(arena.position.x, arena.end.y)]:
+			if not safe.encloses(v._lightning_rect(edge, light.get_size(), jitter)) or not safe.encloses(v._heal_rect(edge, heal.get_size(), 1.0, jitter)):
+				push_error("擂台邊緣的落雷或回春貼圖被截斷")
+				quit(1)
+				return true
+			for turn in [0.0, PI / 4.0, PI, -PI / 2.0]:
+				var extents := v._projectile_rect(Rect2(-35, -15, 53, 30), edge, turn)
+				if not safe.encloses(v._fit_fx_rect(v._fx_bounds(jitter), extents)):
+					push_error("擂台邊緣的飛行法術被截斷")
+					quit(1)
+					return true
+		for title in ["TQ_LEITING", "TQ_QINGTENG", "TQ_JINGANG", "TQ_DUOHUN"]:
+			for c in tr(title):
+				if not v.BRUSH_FONT.has_char(c.unicode_at(0)):
+					push_error("毛筆繁中字型缺字：" + c)
+					quit(1)
+					return true
+		v._speed = 0
+		var game := v.duel
+		game.fighters[0].pos = game.center() + Vector2(53, -90)
+		game.fighters[1].pos = game.center() + Vector2(-78, 45)
+		v._handle([{"t": "cast", "who": 1, "kind": "lightning", "spell": "TQ_LEITING", "cost": 25, "element": "thunder"},
+			{"t": "cast", "who": 0, "kind": "heal", "spell": "TQ_QINGTENG", "cost": 19, "element": "wood"},
+			{"t": "lightning", "who": 0, "pos": game.fighters[0].pos},
+			{"t": "heal", "who": 1, "amount": 18.0}])
+	if _frames == 624:
+		_save("28_duel_lightning_heal.png")
+		var v: DuelView = _main._duel_view
+		var game := v.duel
+		v._bolts.clear()
+		v._bursts.clear()
+		game.projectiles.clear()
+		game.fighters[0].pos = game.center() + Vector2(60, 48)
+		game.fighters[1].pos = game.center() + Vector2(-69, -10)
+		v._handle([{"t": "lightning", "who": 0, "pos": game.fighters[0].pos},
+			{"t": "heal", "who": 1, "amount": 18.0}])
+	if _frames == 628:
+		_save("29_duel_spell_titles.png")
+		_main._duel_view._speed = 1
+	if _frames == 640:
+		var v: DuelView = _main._duel_view
+		var game := v.duel
+		v._speed = 0
+		v._cast_titles.clear()
+		v._bolts.clear()
+		v._bursts.clear()
+		game.projectiles.clear()
+		game.fighters[0].pos = game.center() + Vector2(-8, 6)
+		game.fighters[1].pos = game.center() + Vector2(8, -4)
+		for fighter in game.fighters:
+			fighter.mp = 0.0
+			fighter.talismans = 0
+			fighter.cast = {}
+			fighter.act_cd = 0.0
+			fighter.melee_cd = 0.0
+		var events: Array = []
+		game._act(game.fighters[0], game.fighters[1], events)
+		game._act(game.fighters[1], game.fighters[0], events)
+		v._handle(events)
+		if v._melee_kind != ["saber", "fist"]:
+			push_error("畫面沒有辨識裝備近戰和赤手空拳")
+			quit(1)
+			return true
+	if _frames == 643:
+		_save("30_duel_weapon_and_fists.png")
+		_main._duel_view._speed = 1
 	if _frames == 700:
 		_save("24_duel_fight2.png")
 		_main._duel_view._on_skip()
 	if _frames == 790:
 		_save("25_duel_result.png")
 		_main._duel_view._on_back()
-		_main.sim.disciples[3].injured_days = 0
-		_main.sim.disciples[4].injured_days = 0
-		var duel: DuelSim = _main.sim.start_duel(_main.sim.disciples[3].id, _main.sim.disciples[4].id, "death", 0, 0)
+		var duel: DuelSim = _main.sim.start_duel(_ready_for_duel(3), _ready_for_duel(4), "death")
+		if duel == null:
+			push_error("比武截圖：無法開啟生死格鬥")
+			quit(1)
+			return true
 		_main._open_duel(duel)
 		_main._duel_view._speed = 2
 	if _frames == 1100:
 		_save("26_death_match.png")
 		_main._duel_view._on_skip()
+		if _main._duel_view.duel.paused_for == "beg":
+			_main._duel_view._answer_beg(true)
 	if _frames == 1180:
+		if not _main._duel_view.duel.over:
+			push_error("比武截圖：生死格鬥沒有到達結算畫面")
+			quit(1)
+			return true
 		_save("27_death_result.png")
 		return true
 	return false
+
+
+## 前面的測試推進了宗門時間；參賽者不能因隨機外出或受罰而沒上台。
+func _ready_for_duel(index: int) -> int:
+	var d: Disciple = _main.sim.disciples[index]
+	d.away_days = 0
+	d.injured_days = 0
+	d.punish_days = 0
+	_main.sim.last_duel.erase(d.id)
+	return d.id
 
 
 func _save(file_name: String) -> void:

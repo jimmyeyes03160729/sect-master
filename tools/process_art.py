@@ -21,7 +21,8 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art_src"
 OUT = ROOT / "game" / "assets" / "art" / "hand"
-PPU = 4  # 每個遊戲座標單位幾個像素（地圖一格 = 16 單位 = 64 像素）
+PPU = 8  # 地圖景觀與建築 2x HD（每個遊戲座標單位 8 像素，地圖一格 = 128 像素）
+CHAR_PPU = 4  # 角色表維持 4 PPU（cell=96）以相容 appearances.json 紙娃娃切線
 
 # 建築：輸出寬度（遊戲單位）
 BUILDINGS = {
@@ -351,7 +352,7 @@ def grid_cuts(solid: np.ndarray, n: int, axis: int) -> list:
 
 def do_chars(out_list):
     cols, rows = 4, 6
-    cell = CHAR_CELL * PPU
+    cell = CHAR_CELL * CHAR_PPU
     for name, src in CHARS.items():
         rgba = remove_bg(load(SRC / src))
         H, W = rgba.shape[:2]
@@ -363,7 +364,7 @@ def do_chars(out_list):
                 part = rgba[ys[r]:ys[r + 1], xs[c]:xs[c + 1]]
                 frames.append(trim(keep_main(part), alpha_min=120))
         stand_h = max(f.height for f in frames[:16])
-        scale = CHAR_HEIGHT * PPU / stand_h
+        scale = CHAR_HEIGHT * CHAR_PPU / stand_h
         sheet = Image.new("RGBA", (cols * cell, rows * cell), (0, 0, 0, 0))
         for i, f in enumerate(frames):
             s = scale

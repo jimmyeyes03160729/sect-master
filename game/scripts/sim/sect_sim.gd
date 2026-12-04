@@ -12,15 +12,19 @@ extends RefCounted
 ##   {"type": "recruit", "id": 弟子 id}   （新弟子入門）
 
 const MAX_LOG := 300
+const MEMBER_NAME_LIMIT := 12
+const NAME_SPACES := [0x20, 0xA0, 0x1680, 0x202F, 0x205F, 0x3000]
 const SAVE_VERSION := 1
 ## 存檔要保存的欄位（弟子另外處理）
 const SAVE_FIELDS := [
 	"day", "month", "year", "total_days", "stones", "stock", "overlord_name", "unpaid",
-	"history", "enforcer_id", "punishment", "levels", "construction", "_recent_lines",
+	"history", "enforcer_id", "punishment", "levels", "plot_types", "construction", "_recent_lines",
 	"pending_card", "last_card_day", "card_seen", "fair_candidates", "last_fair_day",
 	"demand", "saturation", "mission_board", "grudge",
 	"library", "book_offers", "faith", "fortune", "vein_element", "last_ritual_day",
 	"last_duel", "pending_duel",
+	"disciple_grievances", "grievance_incidents", "grievance_pair_orders", "pending_grievance_alert", "pending_private_duel",
+	"tournament", "foundation_pills", "foundation_pill_crafted_day", "tournament_pill_boost", "tournament_exempt_until", "last_public_tournament_day",
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -40,6 +44,7 @@ var history: Array[Dictionary] = []     ## 最近的日誌事件（含日期）
 var enforcer_id: int = -1           ## 執法長老是哪位弟子，-1 = 沒有
 var punishment: String = ""         ## 門規罰法（economy.json 的 enforcer.punishments）
 var levels: Dictionary = {}         ## 建築等級：地點 id → 0~4（0 = 空地基）
+var plot_types: Dictionary = {}     ## 自由地基選定的設施類型：地點 id → 設施 id（如 "alchemy" / "field"）
 var construction: Dictionary = {}   ## 施工中：{"loc", "target", "done", "need"}；空 = 沒在蓋
 var _build_units: float = 0.0       ## 今天雜役上工累積的施工量
 var pending_card: Dictionary = {}   ## 等玩家選擇的事件卡：{"id", "target", "other"}；空 = 沒有
@@ -60,6 +65,19 @@ var vein_element: String = ""       ## 龍脈屬性
 var last_ritual_day: int = -9999
 var last_duel: Dictionary = {}      ## 弟子 id → 上次比武（點到為止）是第幾天
 var pending_duel: Dictionary = {}   ## 事件卡選了「上演武場」：{"a", "b", "mode"}；表現層看到就開比武畫面
+var tournament: Dictionary = {}
+var foundation_pills: int = 0
+var foundation_pill_crafted_day: int = -9999
+var tournament_pill_boost: Dictionary = {}  ## 弟子 id → 下次築基時用丹
+var tournament_exempt_until: Dictionary = {} ## 弟子 id → 豁免掃茅廁到期日（不含）
+var last_public_tournament_day: int = -9999
+var _active_tournament_duel: DuelSim = null
+
+var disciple_grievances: Dictionary = {}    ## "from:to" → 單向恩怨
+var grievance_incidents: Dictionary = {}    ## 已結算因緣，防止相同事件重複加分
+var grievance_pair_orders: Dictionary = {}  ## 不分方向的隔離／調解時點
+var pending_grievance_alert: Dictionary = {}
+var pending_private_duel: Dictionary = {}   ## 保留到戰鬥結算，重開仍是同一戰
 
 
 func _init(seed_value: int = -1, disciple_count: int = 5) -> void:
@@ -117,6 +135,14 @@ func to_save() -> Dictionary:
 func load_save(s: Dictionary) -> bool:
 	if int(s.get("version", 0)) != SAVE_VERSION or not s.has("disciples"):
 		return false
+	_active_tournament_duel = null
+	plot_types = {}
+	tournament = {}
+	foundation_pills = 0
+	foundation_pill_crafted_day = -9999
+	tournament_pill_boost = {}
+	tournament_exempt_until = {}
+	last_public_tournament_day = -9999
 	for f in SAVE_FIELDS:
 		if not s.has(f):
 			continue
@@ -156,10 +182,12 @@ func load_save(s: Dictionary) -> bool:
 		_fill_new_fields(d)
 	if mission_board.is_empty():
 		_refresh_missions()
-	# 新版加的建築，舊存檔沒有的話補上初始等級
+	# 新版加的建築，舊存檔沒有的話補上初始等級；舊存檔已蓋好的生產建築自動補 plot_types
 	for loc in data.buildings.plots:
 		if not levels.has(loc):
 			levels[loc] = int(data.buildings.plots[loc].start)
+		if int(levels[loc]) > 0 and is_free_plot(loc) and not plot_types.has(loc) and loc in allowed_plot_types(loc):
+			plot_types[loc] = loc
 	return true
 
 
@@ -220,53 +248,320 @@ func building_level(loc: String) -> int:
 	return int(levels.get(loc, -1))
 
 
+func is_free_plot(loc: String) -> bool:
+	return not allowed_plot_types(loc).is_empty()
+
+
+func allowed_plot_types(loc: String) -> Array:
+	return data.buildings.plots.get(loc, {}).get("allowed", [])
+
+
+## 地點對應的實際建築類型（自由地基回傳選定的類型，未蓋回傳 ""；固定地基回傳自身）。
+func plot_type(loc: String) -> String:
+	if is_free_plot(loc):
+		var chosen := String(plot_types.get(loc, ""))
+		if chosen != "":
+			return chosen
+		if building_level(loc) > 0 and loc in allowed_plot_types(loc):
+			return loc
+		return ""
+	return loc
+
+
+## 顯示用的建築名稱 key（未蓋的自由地基顯示區域空地名，已選定則顯示該設施名）。
+func plot_name_key(loc: String) -> String:
+	var bt := plot_type(loc)
+	if bt != "" and data.map.locations.has(bt):
+		return String(data.map.locations[bt].name_key)
+	if is_free_plot(loc):
+		var z := String(data.buildings.plots[loc].get("zone", "work"))
+		return "LOC_WORK_PLOT" if z == "work" else "LOC_AGRO_PLOT"
+	return String(data.map.locations[loc].name_key)
+
+
+## 同類型有 2 座以上（含施工中）時回傳編號 key（NUM_1=甲、NUM_2=乙…），否則空字串。
+func plot_suffix_key(loc: String) -> String:
+	var bt := plot_type(loc)
+	if bt == "":
+		return ""
+	var group: Array[String] = []
+	for l in data.buildings.plots:
+		if plot_type(l) == bt and (building_level(l) > 0 or String(construction.get("loc", "")) == l):
+			group.append(l)
+	if group.size() < 2:
+		return ""
+	var idx := group.find(loc)
+	if idx < 0:
+		return ""
+	return "NUM_%d" % clampi(idx + 1, 1, 7)
+
+
+func _plot_log_tparams(loc: String, extra: Dictionary = {}) -> Dictionary:
+	var out := extra.duplicate()
+	out["loc"] = plot_name_key(loc)
+	var suf := plot_suffix_key(loc)
+	if suf != "":
+		out["loc_idx"] = suf
+	return out
+
+
+## 全宗已蓋好（等級 > 0）的同類型設施地點列表。
+func built_locations_of(btype: String) -> Array[String]:
+	var out: Array[String] = []
+	if btype == "":
+		return out
+	for loc in levels:
+		if int(levels[loc]) > 0 and plot_type(loc) == btype:
+			out.append(loc)
+	return out
+
+
+func building_count(btype: String) -> int:
+	return built_locations_of(btype).size()
+
+
+## 全宗某類建築的最高等級（固定地基與自由地基一起算，事件卡條件用）。
+## 只看「真的蓋了這種設施」的地基：名叫 alchemy 的地基上如果蓋的是煉器房，不算煉丹房。
+func max_building_level(btype: String) -> int:
+	var best := 0
+	for loc in levels:
+		if plot_type(loc) == btype:
+			best = maxi(best, int(levels[loc]))
+	return best
+
+
+## 是不是一種建築設施類型（固定地基本身，或自由地基可選的類型）。
+## 跟地基 id 分開判斷：不能靠「剛好有同名地基」來認定。
+func is_building_type(btype: String) -> bool:
+	if btype == "":
+		return false
+	var plots: Dictionary = data.buildings.plots
+	for loc in plots:
+		var allowed: Array = plots[loc].get("allowed", [])
+		if allowed.is_empty():
+			if loc == btype:
+				return true
+		elif btype in allowed:
+			return true
+	return false
+
+
+## 弟子實際站在哪塊地基／地點（畫面擺小人用）。
+## d.location 平常是設施類型（上班、休養，例如 "alchemy"），施工的雜役則是工地的地基 id。
+## 同類設施有多座時，依弟子編號分散到各座。
+func stand_location(d: Disciple) -> String:
+	var loc := d.location
+	if not construction.is_empty() and loc == String(construction.loc) and d.activity == "work" \
+			and (d.id in construction.get("builders", []) or d.id == int(construction.get("builder_id", -1))):
+		return loc
+	if not is_building_type(loc):
+		return loc
+	var locs := built_locations_of(loc)
+	if locs.size() > 0:
+		return locs[d.id % locs.size()]
+	# 這種設施一座都還沒蓋：同名地基是空地（或就是這種設施）才站過去，否則改到廣場
+	var here := plot_type(loc)
+	if here == "" or here == loc:
+		return loc
+	return "plaza"
+
+
 ## 這塊地基蓋到下一級要多少：{"stones", "work"}；已滿級回傳空字典。
-func build_cost(loc: String) -> Dictionary:
+func build_cost(loc: String, btype: String = "") -> Dictionary:
 	var lv := building_level(loc)
 	var b: Dictionary = data.buildings
 	if lv < 0 or lv >= int(b.max_level):
 		return {}
 	var c: Dictionary = b.costs[lv]
-	var m := float(b.plots[loc].cost_mult)
+	var cost_loc := loc
+	if is_free_plot(loc):
+		var chosen := btype if btype != "" else plot_type(loc)
+		if chosen != "" and b.plots.has(chosen):
+			cost_loc = chosen
+	var m := float(b.plots[cost_loc].cost_mult)
 	return {"stones": int(round(float(c.stones) * m)), "work": float(c.work) * m}
 
 
 ## 能不能開工：可以回傳 ""，不行回傳原因的翻譯 key（UI_MAX_LEVEL / UI_NEED_HALL / UI_NEED_STONES / UI_ONE_AT_A_TIME）。
-func build_block_reason(loc: String) -> String:
+func build_block_reason(loc: String, btype: String = "") -> String:
 	var lv := building_level(loc)
 	if lv < 0:
 		return "UI_MAX_LEVEL"
 	if lv >= int(data.buildings.max_level):
 		return "UI_MAX_LEVEL"
+	if is_free_plot(loc) and lv == 0 and btype != "" and not (btype in allowed_plot_types(loc)):
+		return "UI_MAX_LEVEL"
+	var target_type := btype if btype != "" else plot_type(loc)
+	if target_type == "array" and vein_level() >= int(data.economy.vein.max):
+		return "UI_VEIN_MAX"
 	if not construction.is_empty():
 		return "UI_ONE_AT_A_TIME"
 	if loc != "hall" and lv + 1 > building_level("hall"):
 		return "UI_NEED_HALL"
-	if stones < int(build_cost(loc).stones):
+	if stones < int(build_cost(loc, btype).stones):
 		return "UI_NEED_STONES"
 	return ""
 
 
 ## 開工（蓋新的或升級）。先付靈石，雜役上工才會推進。
 func start_build(loc: String) -> bool:
+	if is_free_plot(loc) and building_level(loc) == 0:
+		if loc in allowed_plot_types(loc):
+			return start_build_typed(loc, loc)
+		return false
 	if build_block_reason(loc) != "":
 		return false
 	var cost := build_cost(loc)
 	var lv := building_level(loc)
 	stones -= int(cost.stones)
 	construction = {"loc": loc, "target": lv + 1, "done": 0.0, "need": float(cost.work)}
-	var loc_key: String = data.map.locations[loc].name_key
+	_assign_builder()
 	if lv == 0:
-		_add_log("LOG_BUILD_START", {}, {"loc": loc_key})
+		_add_log("LOG_BUILD_START", {}, _plot_log_tparams(loc))
 	else:
-		_add_log("LOG_UPGRADE_START", {}, {"loc": loc_key, "lv": data.buildings.level_keys[lv + 1]})
+		_add_log("LOG_UPGRADE_START", {}, _plot_log_tparams(loc, {"lv": data.buildings.level_keys[lv + 1]}))
 	return true
 
 
-## 某地點的建築倍率（buildings.json 的 job_mult / meditation_mult …）。
-func building_mult(table: String, loc: String) -> float:
+## 在自由地基上選定設施並開工。
+func start_build_typed(loc: String, btype: String) -> bool:
+	if not is_free_plot(loc) or building_level(loc) != 0:
+		return false
+	if not (btype in allowed_plot_types(loc)):
+		return false
+	if build_block_reason(loc, btype) != "":
+		return false
+	var cost := build_cost(loc, btype)
+	stones -= int(cost.stones)
+	plot_types[loc] = btype
+	construction = {"loc": loc, "target": 1, "done": 0.0, "need": float(cost.work), "btype": btype}
+	_assign_builder()
+	_add_log("LOG_BUILD_START", {}, _plot_log_tparams(loc))
+	return true
+
+
+## 拆除自由地基可退還的靈石。
+func demolish_refund(loc: String) -> int:
+	if not is_free_plot(loc):
+		return 0
+	var lv := building_level(loc)
+	if lv <= 0:
+		return 0
+	var b: Dictionary = data.buildings
+	var bt := plot_type(loc)
+	var m := float(b.plots.get(bt, b.plots[loc]).cost_mult)
+	var spent := 0.0
+	for i in range(lv):
+		spent += float(b.costs[i].stones) * m
+	return int(round(spent * float(b.get("demolish_refund", 0.5))))
+
+
+## 能不能拆除自由地基：可以回傳 ""，不行回傳原因翻譯 key。
+func demolish_block_reason(loc: String) -> String:
+	if not is_free_plot(loc) or building_level(loc) <= 0:
+		return "UI_MAX_LEVEL"
+	if String(construction.get("loc", "")) == loc:
+		return "UI_ONE_AT_A_TIME"
+	if plot_type(loc) == "dorm":
+		var caps: Array = data.buildings.dorm_capacity
+		var after_sum := 0
+		for l in built_locations_of("dorm"):
+			if l != loc:
+				after_sum += int(caps[clampi(building_level(l), 0, caps.size() - 1)])
+		var after_cap := maxi(after_sum, int(caps[0]))
+		if disciples.size() > after_cap:
+			return "UI_DEMOLISH_DORM_IN_USE"
+	return ""
+
+
+## 拆除已蓋好的自由地基，退還部分靈石並清空回空地。
+func demolish_plot(loc: String) -> bool:
+	if demolish_block_reason(loc) != "":
+		return false
+	var refund := demolish_refund(loc)
+	var old_btype := plot_type(loc)
+	var log_tp := _plot_log_tparams(loc)
+	stones += refund
+	levels[loc] = 0
+	plot_types.erase(loc)
+	if old_btype != "" and built_locations_of(old_btype).is_empty():
+		for d in disciples:
+			if d.location == old_btype and d.activity == "work":
+				d.location = "plaza"
+	_add_log("LOG_DEMOLISH", {"s": refund}, log_tp)
+	return true
+
+
+## 生產設施軟工位上限與擁擠遞減。
+func uses_work_slots(btype: String) -> bool:
+	return btype in data.buildings.get("slot_types", [])
+
+
+func plot_work_slots(loc: String) -> int:
+	if not uses_work_slots(plot_type(loc)):
+		return 0
+	var arr: Array = data.buildings.get("work_slots", [0, 2, 3, 4, 5])
+	return int(arr[clampi(building_level(loc), 0, arr.size() - 1)])
+
+
+func work_slots_for(btype: String) -> int:
+	if not uses_work_slots(btype):
+		return 0
+	var total := 0
+	for l in built_locations_of(btype):
+		total += plot_work_slots(l)
+	return total
+
+
+func workers_at(btype: String) -> int:
+	if btype == "":
+		return 0
+	var count := 0
+	for d in disciples:
+		if d.is_away():
+			continue
+		var j := effective_job(d)
+		if j != "" and String(data.jobs[j].location) == btype:
+			count += 1
+	return count
+
+
+func crowding_mult(btype: String) -> float:
+	if not uses_work_slots(btype):
+		return 1.0
+	var cap := work_slots_for(btype)
+	var used := workers_at(btype)
+	if cap <= 0 or used <= cap:
+		return 1.0
+	# 工位內的人全效；超出的第 1 人 × per、第 2 人 × per²……回傳全體平均效率。
+	# 這樣「總產出 = 人數 × 平均效率」隨人數只增不減，但多塞的人越來越沒用。
+	var per := float(data.buildings.get("crowding_mult_per_extra", 0.85))
+	var eff := float(cap)
+	var w := 1.0
+	for i in range(used - cap):
+		w *= per
+		eff += w
+	return eff / float(used)
+
+
+## 某類設施（含同類複數設施）的建築倍率（buildings.json 的 job_mult / meditation_mult …）。
+## 參數是「設施類型」（例如 "alchemy"、"dorm"），不是地基 id；自由地基請先用 plot_type(loc) 換成類型。
+## 一座都沒蓋時回傳 0 級的值。同類型有多座時：取最高等級作為主倍率，每多一座額外疊加 extra_building_bonus 倍。
+func building_mult(table: String, btype: String) -> float:
 	var arr: Array = data.buildings[table]
-	return float(arr[clampi(building_level(loc), 0, arr.size() - 1)])
+	var locs := built_locations_of(btype)
+	if locs.is_empty():
+		return float(arr[0])
+	var vals: Array[float] = []
+	for l in locs:
+		vals.append(float(arr[clampi(building_level(l), 0, arr.size() - 1)]))
+	vals.sort()
+	vals.reverse()
+	var total := vals[0]
+	var extra_bonus := float(data.buildings.get("extra_building_bonus", 0.35))
+	for i in range(1, vals.size()):
+		total += vals[i] * extra_bonus
+	return total
 
 
 ## 實際在做的職司：上班地點還沒蓋的人，先去打雜（有工地就去幫忙蓋）。
@@ -278,23 +573,76 @@ func effective_job(d: Disciple) -> String:
 
 func _job_location_ready(job_id: String) -> bool:
 	var loc: String = data.jobs[job_id].location
-	return not levels.has(loc) or building_level(loc) > 0
+	return not is_building_type(loc) or not built_locations_of(loc).is_empty()
+
+
+## 工地只派少數（預設 1 名）雜役過去蓋，避免開局全宗弟子一窩蜂擠在同一個鷹架旁。
+func _is_eligible_builder(d: Disciple) -> bool:
+	return d != null and not d.is_away() and d.injured_days <= 0 and d.punish_days <= 0 and effective_job(d) == "chores"
+
+
+func _assign_builder() -> int:
+	if construction.is_empty():
+		return -1
+	var cur_id := int(construction.get("builder_id", -1))
+	if cur_id >= 0 and _is_eligible_builder(get_disciple(cur_id)):
+		return cur_id
+	var fallback := -1
+	for d in disciples:
+		if not _is_eligible_builder(d):
+			continue
+		if d.job == "chores":
+			construction["builder_id"] = d.id
+			return d.id
+		if fallback < 0:
+			fallback = d.id
+	construction["builder_id"] = fallback
+	return fallback
+
+
+func _active_builder_id() -> int:
+	if construction.is_empty():
+		return -1
+	return _assign_builder()
+
+
+## 每天最多幾名雜役去工地（buildings.json 的 max_builders）。
+func max_builders() -> int:
+	return maxi(int(data.buildings.get("max_builders", 1)), 1)
+
+
+## 這位雜役今天去不去工地。只有選了「上工」的雜役會來問，先到先得、滿額為止；
+## 所以排到的人摸魚那天，其他上工的雜役會自動遞補。名單記在 construction.builders（每天清空）。
+func _claim_build_slot(d: Disciple) -> bool:
+	if construction.is_empty() or not _is_eligible_builder(d):
+		return false
+	var today: Array = construction.get("builders", [])
+	if d.id in today:
+		return true
+	if today.size() >= max_builders():
+		return false
+	today.append(d.id)
+	construction["builders"] = today
+	return true
+
+
+func _is_building_today(d: Disciple) -> bool:
+	return not construction.is_empty() and d.id in construction.get("builders", [])
 
 
 func _progress_construction(events: Array[Dictionary]) -> void:
 	if construction.is_empty():
 		return
 	var loc: String = construction.loc
-	var loc_key: String = data.map.locations[loc].name_key
 	if _build_units <= 0.0:
 		if rng.randf() < float(data.buildings.stall_log_chance):
-			events.append(_add_log(_pick_line(data.events.stall_lines), {}, {"loc": loc_key}))
+			events.append(_add_log(_pick_line(data.events.stall_lines), {}, _plot_log_tparams(loc)))
 		return
 	construction.done = float(construction.done) + _build_units
 	if float(construction.done) >= float(construction.need):
 		levels[loc] = int(construction.target)
 		construction = {}
-		events.append(_add_log("LOG_BUILD_DONE", {}, {"loc": loc_key, "lv": data.buildings.level_keys[levels[loc]]}))
+		events.append(_add_log("LOG_BUILD_DONE", {}, _plot_log_tparams(loc, {"lv": data.buildings.level_keys[levels[loc]]})))
 		events.append({"type": "building", "loc": loc, "level": levels[loc]})
 
 
@@ -308,7 +656,7 @@ func _building_mishaps(events: Array[Dictionary]) -> void:
 		add_fortune(float(data.economy.fortune.mishap))
 		for d in disciples:
 			d.mood = clampf(d.mood + float(b.mishap_mood), 0.0, 100.0)
-		events.append(_add_log(_pick_line(data.events.mishap_lines), {"name": victim.name}, {"loc": data.map.locations[loc].name_key}))
+		events.append(_add_log(_pick_line(data.events.mishap_lines), {"name": victim.name}, _plot_log_tparams(loc)))
 		return
 
 
@@ -357,10 +705,15 @@ func _maybe_draw_card(events: Array[Dictionary]) -> void:
 func _card_cast(ev: Dictionary) -> Dictionary:
 	var need: Dictionary = ev.get("need", {})
 	for loc in need.get("level_min", {}):
-		if building_level(loc) < int(need.level_min[loc]):
+		if max_building_level(loc) < int(need.level_min[loc]):
 			return {}
+	if need.get("foundation_scarcity", false):
+		var eligible := _foundation_claimants()
+		if foundation_pills != 1 or eligible.size() < 2 or _tournament_in_progress():
+			return {}
+		return {"target": eligible[0], "other": eligible[1]}
 	for loc in need.get("level_max", {}):
-		if building_level(loc) > int(need.level_max[loc]):
+		if max_building_level(loc) > int(need.level_max[loc]):
 			return {}
 	if need.get("construction", false) and construction.is_empty():
 		return {}
@@ -373,6 +726,8 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 		return {}
 	if need.has("grudge_min") and grudge < int(need.grudge_min):
 		return {}
+	if ev.has("grievance_type"):
+		return GrievanceRules.card_cast(self, String(ev.grievance_type))
 	var tf: Dictionary = ev.get("target", {})
 	var cands: Array[Disciple] = []
 	for d in disciples:
@@ -421,6 +776,11 @@ func card_tparams() -> Dictionary:
 
 ## 選項能不能選（錢或庫存不夠就不行）。
 func card_option_ok(i: int) -> bool:
+	if pending_card.is_empty():
+		return false
+	var options: Array = data.stories.events[pending_card.id].options
+	if i < 0 or i >= options.size():
+		return false
 	var opt: Dictionary = data.stories.events[pending_card.id].options[i]
 	var cost := int(opt.get("cost", 0))
 	if cost > 0 and stones < cost:
@@ -430,12 +790,17 @@ func card_option_ok(i: int) -> bool:
 			return false
 	if opt.get("effects", {}).get("recruit", false) and not has_room():
 		return false
+	var fx: Dictionary = opt.get("effects", {})
+	if fx.has("tournament") and not can_start_tournament(String(fx.tournament), _card_tournament_seeds(String(fx.tournament))):
+		return false
+	if fx.get("foundation_pill", "") == "contribution" and (foundation_pills != 1 or _foundation_claimants().is_empty()):
+		return false
 	return true
 
 
 ## 玩家選了第 i 個選項：結算效果、寫日誌。回傳 {"result": 結果文字 key, "ok": 成功與否}。
 func resolve_card(i: int) -> Dictionary:
-	if pending_card.is_empty():
+	if not card_option_ok(i):
 		return {}
 	var ev: Dictionary = data.stories.events[pending_card.id]
 	var opt: Dictionary = ev.options[i]
@@ -451,6 +816,7 @@ func resolve_card(i: int) -> Dictionary:
 		ok = rng.randf() < pct
 	var fx: Dictionary = opt.get("effects", {}) if ok else opt.get("fail_effects", {})
 	_apply_card_effects(fx)
+	GrievanceRules.record_card(self, i)
 	var result: String = opt.result if ok else String(opt.get("fail_result", opt.result))
 	var params := card_params()
 	_add_log("LOG_CARD", {}, {"title": ev.title}, {"result": {"key": result, "params": params, "tparams": card_tparams()}})
@@ -475,6 +841,14 @@ func _apply_card_effects(fx: Dictionary) -> void:
 			tid = random_technique(int(tid.get_slice(":", 1)))
 		if tid != "":
 			add_technique(tid, "SRC_EVENT")
+	if fx.has("tournament"):
+		var kind := String(fx.tournament)
+		start_tournament(kind, _card_tournament_seeds(kind))
+	if fx.get("foundation_pill", "") == "contribution":
+		var claimants := _foundation_claimants()
+		if foundation_pills > 0 and not claimants.is_empty():
+			foundation_pills -= 1
+			_award_foundation_pill(claimants[0])
 	if fx.has("duel") and pending_card.has("other"):
 		pending_duel = {"a": int(pending_card.target), "b": int(pending_card.other), "mode": String(fx.duel)}
 	if fx.get("recruit", false) and pending_card.has("cand"):
@@ -505,10 +879,27 @@ func _apply_card_effects(fx: Dictionary) -> void:
 
 # ───────────────────────── 招收弟子 ─────────────────────────
 
-## 弟子房等級決定最多住幾人。
+## 弟子房等級決定最多住幾人（所有已建弟子房累加，未蓋任何弟子房時保底為 0 級容量）。
 func capacity() -> int:
 	var caps: Array = data.buildings.dorm_capacity
-	return int(caps[clampi(building_level("dorm"), 0, caps.size() - 1)])
+	var total := 0
+	for loc in built_locations_of("dorm"):
+		total += int(caps[clampi(building_level(loc), 0, caps.size() - 1)])
+	return maxi(total, int(caps[0]))
+
+
+## 升級某座弟子房後的宗門總容量（避免多座弟子房時預覽數字倒退）。
+func capacity_after_upgrade(loc: String) -> int:
+	var caps: Array = data.buildings.dorm_capacity
+	var lv := building_level(loc)
+	if lv < 0 or lv >= caps.size() - 1:
+		return capacity()
+	var total := 0
+	for l in built_locations_of("dorm"):
+		if l != loc:
+			total += int(caps[clampi(building_level(l), 0, caps.size() - 1)])
+	total += int(caps[clampi(lv + 1, 0, caps.size() - 1)])
+	return maxi(total, int(caps[0]))
 
 
 func has_room() -> bool:
@@ -534,6 +925,7 @@ func make_candidate(profile_id: String) -> Dictionary:
 	d.mood = rng.randf_range(float(pf.mood[0]), float(pf.mood[1]))
 	d.alignment = int(round((d.alignment + sect_alignment()) / 2.0))
 	d.look = rng.randi_range(0, 999)
+	_set_disciple_base_appearance(d)
 	var out := d.to_save()
 	out["source"] = profile_id
 	return out
@@ -609,16 +1001,63 @@ func tech_data(id: String) -> Dictionary:
 	return data.techniques.techniques[id]
 
 
-## 某人身上某類功法的加成（只算他正在修練的那本）。
+## JSON 數字可能讀成浮點數，但品階表的 key 固定是整數字串。
+func tech_grade_data(id: String) -> Dictionary:
+	return data.techniques.grades[str(int(tech_data(id).grade))]
+
+
+func technique_role(id: String) -> String:
+	var t: Dictionary = data.techniques.techniques.get(id, {})
+	if t.get("kind", "") != "combat":
+		return "enhancement"
+	var spell: Dictionary = t.get("duel", {})
+	return "defense" if spell.get("kind") in ["shield", "heal"] else "offense"
+
+
+func active_techniques(d: Disciple) -> Array[String]:
+	var ids: Array[String] = []
+	if not d.technique.is_empty() and data.techniques.techniques.has(d.technique):
+		ids.append(d.technique)
+	for role in ["offense", "defense", "enhancement"]:
+		var id := String(d.tech_side.get(role, ""))
+		if id.is_empty() or ids.has(id) or not data.techniques.techniques.has(id):
+			continue
+		if not d.technique.is_empty() and technique_role(d.technique) == role:
+			continue
+		ids.append(id)
+	return ids
+
+
+func tech_training_role(d: Disciple, id: String) -> String:
+	if d.technique == id:
+		return "main"
+	return "side" if active_techniques(d).has(id) else ""
+
+
+func set_side_technique(d: Disciple, id: String) -> bool:
+	if d == null or not library.has(id) or not data.techniques.techniques.has(id):
+		return false
+	var role := technique_role(id)
+	if not d.technique.is_empty() and technique_role(d.technique) == role:
+		return false
+	if String(d.tech_side.get(role, "")) == id:
+		d.tech_side.erase(role)
+	else:
+		d.tech_side[role] = id
+		if d.tech_level(id) == 0:
+			d.tech_levels[id] = 1
+	return true
+
+
+## 同類別至多一本在生效，主修與副修可同時供應不同用途的加成。
 func _tech_bonus(d: Disciple, kind: String, skill_id: String = "") -> float:
-	if d.technique == "" or not data.techniques.techniques.has(d.technique):
-		return 0.0
-	var t := tech_data(d.technique)
-	if t.kind != kind:
-		return 0.0
-	if kind == "craft" and String(t.get("skill", "")) != skill_id:
-		return 0.0
-	return float(t.per_level) * d.tech_level(d.technique)
+	var bonus := 0.0
+	for id in active_techniques(d):
+		var t := tech_data(id)
+		if t.kind != kind or (kind == "craft" and String(t.get("skill", "")) != skill_id):
+			continue
+		bonus = maxf(bonus, float(t.per_level) * d.tech_level(id))
+	return bonus
 
 
 ## 修為倍率：龍脈、靈根屬性對上龍脈、修煉類功法。
@@ -631,28 +1070,36 @@ func cultivation_mult(d: Disciple) -> float:
 
 
 func tech_need(d: Disciple, id: String) -> float:
-	var t := tech_data(id)
-	return float(data.techniques.level_base) * (d.tech_level(id) + 1) * float(data.techniques.grades[str(t.grade)].mult)
+	return float(data.techniques.level_base) * (d.tech_level(id) + 1) * float(tech_grade_data(id).mult)
 
 
 ## 累積功法進度，滿了升一層；魔功會把人拉向偏魔。回傳是否升層。
 func _practice_technique(d: Disciple, amount: float) -> bool:
-	if d.technique == "" or not data.techniques.techniques.has(d.technique):
-		return false
-	var t := tech_data(d.technique)
-	var lv := d.tech_level(d.technique)
-	if int(t.get("align_drift", 0)) != 0 and rng.randf() < 0.1:
+	var improved := false
+	for id in active_techniques(d):
+		var rate := 1.0 if id == d.technique else float(data.techniques.get("side_training_rate", 0.45))
+		if _practice_book(d, id, amount, rate):
+			improved = true
+	return improved
+
+
+func _practice_book(d: Disciple, id: String, amount: float, rate: float) -> bool:
+	var t := tech_data(id)
+	var lv := d.tech_level(id)
+	if int(t.get("align_drift", 0)) != 0 and rng.randf() < 0.1 * rate:
 		d.alignment = clampi(d.alignment + int(t.align_drift), -100, 100)
 	if lv >= int(data.techniques.max_level):
 		return false
-	var gain := amount * (0.5 + d.comprehension / 100.0)
+	var gain := amount * rate * (0.5 + d.comprehension / 100.0)
 	if String(t.element) != "" and String(t.element) == d.element:
 		gain *= float(data.techniques.element_match)
-	d.tech_progress += gain
-	if d.tech_progress < tech_need(d, d.technique):
+	var progress := d.tech_progress_for(id) + gain
+	var threshold := tech_need(d, id)
+	if progress < threshold:
+		d.set_tech_progress_for(id, progress)
 		return false
-	d.tech_progress = 0.0
-	d.tech_levels[d.technique] = lv + 1
+	d.tech_levels[id] = lv + 1
+	d.set_tech_progress_for(id, minf(progress - threshold, tech_need(d, id) - 0.01))
 	if d.id >= 0:
 		_add_log("LOG_TECH_UP", {"name": d.name, "n": lv + 1}, {"tech": t.name_key})
 	else:
@@ -660,12 +1107,20 @@ func _practice_technique(d: Disciple, amount: float) -> bool:
 	return true
 
 
-## 換修練的功法（進度歸零，但已學會的層數保留）。
+## 更換主修，保留每本進度。舊主修在跨類時可接續為副修。
 func set_technique(d: Disciple, id: String) -> void:
 	if d == null or not library.has(id) or d.technique == id:
 		return
+	var role := technique_role(id)
+	d.tech_side.erase(role)
+	if not d.technique.is_empty():
+		var previous_role := technique_role(d.technique)
+		d.tech_book_progress[d.technique] = d.tech_progress
+		if previous_role != role:
+			d.tech_side[previous_role] = d.technique
 	d.technique = id
-	d.tech_progress = 0.0
+	d.tech_progress = float(d.tech_book_progress.get(id, 0.0))
+	d.tech_book_progress.erase(id)
 	if d.tech_level(id) == 0:
 		d.tech_levels[id] = 1
 
@@ -698,7 +1153,7 @@ func add_technique(id: String, source_key: String) -> bool:
 	if why == "UI_TECH_OWNED":
 		return false
 	if why != "":
-		var price_got := int(float(data.techniques.grades[str(t.grade)].price) * 0.3)
+		var price_got := int(float(tech_grade_data(id).price) * 0.3)
 		stones += price_got
 		_add_log("LOG_TECH_SOLD", {"amount": price_got}, {"tech": t.name_key, "why": why})
 		return false
@@ -730,7 +1185,7 @@ func _refresh_books() -> void:
 
 
 func book_price(id: String) -> int:
-	return int(data.techniques.grades[str(tech_data(id).grade)].price)
+	return int(tech_grade_data(id).price)
 
 
 func buy_book(i: int) -> bool:
@@ -748,7 +1203,10 @@ func buy_book(i: int) -> bool:
 
 func vein_level() -> int:
 	var v: Dictionary = data.economy.vein
-	return mini(int(v.base) + maxi(building_level("array"), 0), int(v.max))
+	var array_sum := 0
+	for loc in built_locations_of("array"):
+		array_sum += maxi(building_level(loc), 0)
+	return mini(int(v.base) + array_sum, int(v.max))
 
 
 func _master_day(events: Array[Dictionary]) -> void:
@@ -813,8 +1271,7 @@ func master_infuse() -> bool:
 
 
 func master_level_cost(id: String) -> float:
-	var t := tech_data(id)
-	return float(data.economy.master.faith_level_cost) * (master.tech_level(id) + 1) * float(data.techniques.grades[str(t.grade)].mult)
+	return float(data.economy.master.faith_level_cost) * (master.tech_level(id) + 1) * float(tech_grade_data(id).mult)
 
 
 ## 花信仰直接替掌門的功法升一層。
@@ -1034,6 +1491,153 @@ func mission_power(d: Disciple) -> float:
 	return p
 
 
+# ───────────────────────── 兵器與武器鋪 ─────────────────────────
+
+func weapon_data(id: String) -> Dictionary:
+	return data.weapons.weapons.get(id, data.weapons.fists)
+
+
+func weapon_offers(town: String) -> Array[String]:
+	var out: Array[String] = []
+	var shop: Dictionary = data.weapons.shop.get(town, {})
+	if shop.is_empty():
+		return out
+	out.assign(shop.regular)
+	var rotating: Array = shop.rotating
+	if not rotating.is_empty():
+		var elapsed := (year - 1) * 12 + month - 1
+		out.append(String(rotating[posmod(elapsed, rotating.size())]))
+	return out
+
+
+func weapon_buy_price(id: String) -> int:
+	return int(weapon_data(id).price)
+
+
+func weapon_sell_price(id: String) -> int:
+	return floori(weapon_buy_price(id) * float(data.weapons.feedback.sell_ratio))
+
+
+func weapon_wallet(d: Disciple) -> int:
+	return stones if d == master else d.personal_stones
+
+
+func _pay_weapon(d: Disciple, delta: int) -> void:
+	if d == master:
+		stones += delta
+	else:
+		d.personal_stones += delta
+
+
+func _can_manage_weapons(d: Disciple) -> bool:
+	return d != null and (d == master or disciples.has(d)) and not d.is_away()
+
+
+func buy_weapon(d: Disciple, town: String, id: String) -> bool:
+	if not _can_manage_weapons(d) or not weapon_offers(town).has(id) or d.weapon_inventory.has(id):
+		return false
+	var price := weapon_buy_price(id)
+	if weapon_wallet(d) < price:
+		return false
+	_pay_weapon(d, -price)
+	d.weapon_inventory.append(id)
+	d.weapon_id = id
+	_log_weapon_deal(d, id, price, "LOG_WEAPON_BUY")
+	return true
+
+
+func sell_weapon(d: Disciple, id: String) -> bool:
+	if not _can_manage_weapons(d) or not d.weapon_inventory.has(id) or not data.weapons.weapons.has(id):
+		return false
+	var price := weapon_sell_price(id)
+	_pay_weapon(d, price)
+	d.weapon_inventory.erase(id)
+	if d.weapon_id == id:
+		d.weapon_id = ""
+	_log_weapon_deal(d, id, price, "LOG_WEAPON_SELL")
+	return true
+
+
+func _log_weapon_deal(d: Disciple, id: String, price: int, key: String) -> Dictionary:
+	var translated := {"weapon": weapon_data(id).name_key}
+	if d == master and d.name.is_empty():
+		translated["name"] = "UI_MASTER"
+	return _add_log(key, {"name": d.name, "price": price}, translated)
+
+
+func equip_weapon(d: Disciple, id: String) -> bool:
+	if not _can_manage_weapons(d) or (id != "" and (not d.weapon_inventory.has(id) or not data.weapons.weapons.has(id))):
+		return false
+	d.weapon_id = id
+	return true
+
+
+func set_weapon_auto_trade(d: Disciple, enabled: bool) -> void:
+	if d != null and disciples.has(d):
+		d.weapon_auto_trade = enabled
+
+
+func _personal_weapon_score(d: Disciple, id: String) -> float:
+	if id == "":
+		return 0.0
+	var w := weapon_data(id)
+	var prefer: String = data.weapons.role_preference.get(d.job, ["sword", "saber", "staff", "spear"][posmod(d.id + d.constitution, 4)])
+	return (float(w.damage) / float(w.cooldown)) + (float(w.reach) - 23.0) * 0.12 + (2.4 if w.kind == prefer else 0.0)
+
+
+func _plan_weapon_trip(d: Disciple, events: Array[Dictionary]) -> bool:
+	var cfg: Dictionary = data.weapons.feedback
+	if not d.weapon_auto_trade or d.id == enforcer_id or total_days < int(cfg.start_day):
+		return false
+	if posmod(total_days + d.id * 3, int(cfg.check_days)) != 0 or total_days - d.last_weapon_trip < int(cfg.min_upgrade_days):
+		return false
+	var old := d.weapon_id if d.weapon_inventory.has(d.weapon_id) else ""
+	var old_credit := weapon_sell_price(old)
+	var current := _personal_weapon_score(d, old)
+	var budget := d.personal_stones - int(cfg.personal_reserve) + old_credit
+	var best := {}
+	var best_value := -INF
+	for town in data.weapons.shop:
+		for id in weapon_offers(town):
+			if d.weapon_inventory.has(id):
+				continue
+			var price := weapon_buy_price(id)
+			var gain := _personal_weapon_score(d, id) - current
+			if price > budget or gain < 1.8:
+				continue
+			var value := gain - price * (0.11 if d.has_trait("greedy") else 0.04)
+			if value > best_value:
+				best_value = value
+				best = {"kind": "weapon_shop", "town": town, "id": id, "price": price, "old": old, "credit": old_credit}
+	if best.is_empty():
+		return false
+	d.errand = best
+	d.last_weapon_trip = total_days
+	_set_activity(d, "wander", int(data.market.towns[best.town].days))
+	events.append(_add_log("LOG_WEAPON_TRIP", {"name": d.name}, {"town": data.market.towns[best.town].name_key}))
+	return true
+
+
+func _resolve_weapon_trip(d: Disciple, events: Array[Dictionary]) -> void:
+	_set_activity(d, "rest")
+	var id := String(d.errand.get("id", ""))
+	var old := String(d.errand.get("old", ""))
+	if not data.weapons.weapons.has(id) or d.weapon_inventory.has(id):
+		return
+	var credit := int(d.errand.get("credit", 0)) if d.weapon_inventory.has(old) and old != "" else 0
+	var price := int(d.errand.get("price", 0))
+	if price <= 0 or d.personal_stones + credit < price:
+		return
+	# 先驗證整筆交易，再一次結算，避免賣了武器卻買不起新裝備。
+	if credit > 0:
+		d.weapon_inventory.erase(old)
+		events.append(_log_weapon_deal(d, old, credit, "LOG_WEAPON_SELL"))
+	d.personal_stones += credit - price
+	d.weapon_inventory.append(id)
+	d.weapon_id = id
+	events.append(_log_weapon_deal(d, id, price, "LOG_WEAPON_BUY"))
+
+
 ## 根骨好的人傷得比較輕。
 func injury_days(d: Disciple, base: int) -> int:
 	return maxi(1, int(round(base * (1.3 - d.constitution / 100.0 * 0.6))))
@@ -1125,12 +1729,66 @@ func get_disciple(disciple_id: int) -> Disciple:
 	return null
 
 
+func set_founder_appearance(parts: Dictionary) -> bool:
+	for slot in ["head", "body", "expression"]:
+		if not data.appearances[slot + "_labels"].has(parts.get(slot, "")):
+			return false
+	master.appearance = {
+		"head": parts.head, "body": parts.body, "expression": parts.expression,
+	}
+	return true
+
+
+## 使用本門成員 ID，不接收外人資料或覆寫原有身分。
+func rename_member(member_id: int, requested: String) -> String:
+	var member := master if member_id == master.id else get_disciple(member_id)
+	if member == null:
+		return "UI_RENAME_NOT_MEMBER"
+	for i in requested.length():
+		var cp := requested.unicode_at(i)
+		if cp < 32 or (cp >= 127 and cp <= 159) or cp in [0x00AD, 0x061C, 0x180E, 0xFEFF] \
+				or (cp >= 0x200B and cp <= 0x200F) or (cp >= 0x2028 and cp <= 0x202E) \
+				or (cp >= 0x2060 and cp <= 0x206F):
+			return "UI_RENAME_INVALID"
+	var first := 0
+	var last := requested.length()
+	while first < last and _is_name_space(requested.unicode_at(first)):
+		first += 1
+	while last > first and _is_name_space(requested.unicode_at(last - 1)):
+		last -= 1
+	var new_name := requested.substr(first, last - first)
+	if new_name.is_empty():
+		return "UI_RENAME_EMPTY"
+	if new_name.length() > MEMBER_NAME_LIMIT:
+		return "UI_RENAME_LONG"
+	if new_name == member.name:
+		return ""
+	for d in disciples:
+		if d != member and d.name.nocasecmp_to(new_name) == 0:
+			return "UI_RENAME_DUPLICATE"
+	if master != member and master.name.nocasecmp_to(new_name) == 0:
+		return "UI_RENAME_DUPLICATE"
+	var old_name := member.name
+	member.name = new_name
+	var translated := {"old": "UI_MASTER"} if old_name.is_empty() and member == master else {}
+	_add_log("LOG_MEMBER_RENAMED", {"old": old_name, "new": new_name}, translated)
+	return ""
+
+
+func _is_name_space(cp: int) -> bool:
+	return cp in NAME_SPACES or (cp >= 0x2000 and cp <= 0x200A)
+
+
 # ───────────────────────── 每日推進 ─────────────────────────
 
 ## 推進一天，回傳這一天產生的事件。
 func tick_day() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	if not pending_private_duel.is_empty():
+		return events
 	_build_units = 0.0
+	if not construction.is_empty():
+		construction["builders"] = []  # 今天誰去工地，重新排
 	for d in disciples:
 		_update_disciple(d, events)
 	_enforcer_patrol(events)
@@ -1139,7 +1797,9 @@ func tick_day() -> Array[Dictionary]:
 	_master_day(events)
 	_faith_day()
 	fortune += (50.0 - fortune) * float(data.economy.fortune.drift)
+	_maintain_tournament_rewards(events)
 	_maybe_draw_card(events)
+	GrievanceRules.tick(self, events)
 	total_days += 1
 	if day >= int(data.economy.days_per_month):
 		events.append_array(_settle_month())  # 月結日誌蓋在當月最後一天
@@ -1162,6 +1822,8 @@ func _update_disciple(d: Disciple, events: Array[Dictionary]) -> void:
 				_resolve_caravan(d, events)
 			elif d.errand.get("kind", "") == "mission":
 				_resolve_mission(d, events)
+			elif d.errand.get("kind", "") == "weapon_shop":
+				_resolve_weapon_trip(d, events)
 			else:
 				_resolve_wander(d, events)
 			d.errand = {}
@@ -1183,6 +1845,8 @@ func _update_disciple(d: Disciple, events: Array[Dictionary]) -> void:
 			stock["labor"] = float(stock.get("labor", 0.0)) + 0.5
 		return
 
+	if _plan_weapon_trip(d, events):
+		return
 	var previous := d.activity
 	var chosen := choose_activity(d)
 	_set_activity(d, chosen)
@@ -1218,7 +1882,7 @@ func choose_activity(d: Disciple) -> String:
 			continue
 		if a.get("forced", false):
 			continue
-		if a.has("needs_building") and building_level(String(a.needs_building)) <= 0:
+		if a.has("needs_building") and max_building_level(String(a.needs_building)) <= 0:
 			continue
 		var score := float(a.get("base", 0))
 		var amb: Dictionary = data.talents.ambitions.get(d.ambition, {})
@@ -1250,20 +1914,20 @@ func choose_activity(d: Disciple) -> String:
 	return best_id
 
 
-func _set_activity(d: Disciple, act_id: String) -> void:
+func _set_activity(d: Disciple, act_id: String, known_trip_days: int = 0) -> void:
 	d.activity = act_id
 	var loc: String = data.activities[act_id].location
 	if loc == "job":
 		var job_id := effective_job(d)
 		loc = data.jobs[job_id].location
-		if job_id == "chores" and not construction.is_empty():
-			loc = String(construction.loc)  # 雜役到工地上工
+		if job_id == "chores" and _claim_build_slot(d):
+			loc = String(construction.loc)  # 今天去工地的雜役（最多 max_builders 名）
 	elif loc == "punish":
 		loc = d.punish_loc
 	d.location = loc
 	if act_id == "wander":
 		var a: Dictionary = data.activities.wander
-		d.away_days = rng.randi_range(int(a.min_days), int(a.max_days))
+		d.away_days = known_trip_days if known_trip_days > 0 else rng.randi_range(int(a.min_days), int(a.max_days))
 
 
 func _apply_activity_effects(d: Disciple, act_id: String) -> void:
@@ -1283,8 +1947,8 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 			job_cult *= building_mult("meditation_mult", loc)
 		elif loc == "gate":
 			job_cult *= building_mult("gate_mult", loc)
-		elif levels.has(loc):
-			mult *= building_mult("job_mult", loc)
+		elif is_building_type(loc):
+			mult *= building_mult("job_mult", loc) * crowding_mult(loc)
 		var sk: String = job.get("skill", "")
 		if sk != "":
 			mult *= 1.0 + d.skill(sk) * float(data.talents.skill_output_bonus)
@@ -1294,8 +1958,8 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 				grow *= building_mult("training_skill_mult", "training")
 			d.skills[sk] = minf(d.skill(sk) + grow, 100.0)
 		var product: String = job.get("product", "")
-		if job_id == "chores" and not construction.is_empty():
-			_build_units += mult  # 有工地時，雜役去蓋房子（不產出雜役收入）
+		if job_id == "chores" and _is_building_today(d):
+			_build_units += mult  # 今天去工地的雜役負責施工（不產出雜役收入）
 		elif product != "":
 			stock[product] = float(stock.get(product, 0.0)) + float(job.daily_output) * mult
 		stones += int(job.get("stones", 0))
@@ -1363,7 +2027,8 @@ func _enforcer_patrol(events: Array[Dictionary]) -> void:
 		e.mood = clampf(e.mood + 3.0, 0.0, 100.0)
 		events.append(_add_log(_pick_line(data.events.bribe_lines), {"elder": e.name, "name": target.name}, {"act": verb}))
 		return
-	var pun: Dictionary = cfg.punishments[punishment]
+	var rule := "lecture" if punishment == "latrine" and tournament_toilet_exempt(target.id) else punishment
+	var pun: Dictionary = cfg.punishments[rule]
 	target.mood = clampf(target.mood + float(pun.mood) * float(style.mood_mult), 0.0, 100.0)
 	target.loyalty = clampf(target.loyalty + float(pun.loyalty), 0.0, 100.0)
 	stones += int(pun.fine)
@@ -1416,6 +2081,9 @@ func _check_breakthrough(d: Disciple, events: Array[Dictionary]) -> void:
 	if d.cultivation < breakthrough_threshold(d):
 		return
 	var chance := 0.5 + d.comprehension / 200.0 + fortune_bonus("breakthrough_div")
+	if d.realm == int(cfg.max_qi_layer) and tournament_pill_boost.erase(d.id):
+		chance = minf(0.97, chance + float(data.tournament.settings.pill_success_bonus))
+		events.append(_add_log("LOG_TOURNAMENT_PILL_USED", {"name": d.name}))
 	if rng.randf() < chance:
 		d.cultivation = 0.0
 		d.realm += 1
@@ -1455,10 +2123,12 @@ func _settle_month() -> Array[Dictionary]:
 		if unpaid:
 			d.mood = clampf(d.mood - float(eco.unpaid_mood_penalty), 0.0, 100.0)
 			d.loyalty = clampf(d.loyalty - float(eco.unpaid_loyalty_penalty), 0.0, 100.0)
-		elif d.mood >= 60.0:
-			d.loyalty = clampf(d.loyalty + 2.0, 0.0, 100.0)
-		elif d.mood < 30.0:
-			d.loyalty = clampf(d.loyalty - 3.0, 0.0, 100.0)
+		else:
+			d.personal_stones += int(eco.salary_per_disciple)
+			if d.mood >= 60.0:
+				d.loyalty = clampf(d.loyalty + 2.0, 0.0, 100.0)
+			elif d.mood < 30.0:
+				d.loyalty = clampf(d.loyalty - 3.0, 0.0, 100.0)
 
 	events.append(_add_log("LOG_MONTH", {
 		"y": year, "m": month, "income": income, "salary": salary,
@@ -1565,7 +2235,15 @@ func _make_disciple(index: int) -> Disciple:
 	d.alignment = rng.randi_range(-40, 40)
 	d.cultivation = rng.randf_range(0.0, 30.0)
 	_fill_new_fields(d)
+	_set_disciple_base_appearance(d)
 	return d
+
+
+func _set_disciple_base_appearance(d: Disciple) -> void:
+	var looks: Array = data.appearances.get("disciple_heads", [])
+	if not looks.is_empty():
+		var look_id: String = looks[posmod(d.look_index(), looks.size())]
+		d.appearance = {"head": look_id, "body": look_id, "expression": "natural"}
 
 
 ## 開局隨便分好工作，玩家可以再改。保證第一個是靈農、第二個是煉丹師，讓月結有收入。
@@ -1586,6 +2264,8 @@ func _traits_conflict(existing: Array[String], t: String) -> bool:
 
 
 func _name_taken(n: String) -> bool:
+	if master != null and master.name == n:
+		return true
 	for d in disciples:
 		if d.name == n:
 			return true
@@ -1642,44 +2322,139 @@ func _add_log(key: String, params: Dictionary, tparams: Dictionary = {}, nested:
 
 # ───────────────────────── 比武 ─────────────────────────
 
+## 功法的實際耗法：預覽未學的功法時用第一層。
+func duel_spell_cost(d: Disciple, id: String) -> int:
+	var t := tech_data(id)
+	var mana: Dictionary = data.duel.mp
+	var lv := maxi(1, d.tech_level(id))
+	var discount := minf(float(mana.discount_cap), float(lv - 1) * float(mana.discount_per_extra_level))
+	var element := String(t.element)
+	var affinity := float(mana.match_discount) if element != "" and element == d.element else 0.0
+	return maxi(1, roundi(float(t.duel.cost) * (1.0 - discount) * (1.0 - affinity)))
+
+
 ## 把弟子（或掌門）變成比武用的鬥士字典（DuelSim 用）。
 func duel_fighter(d: Disciple, talismans: int) -> Dictionary:
 	var c: Dictionary = data.duel
 	var techs: Dictionary = data.techniques.techniques
-	var cult_levels := 0
+	var mana: Dictionary = c.mp
+	var weapon := weapon_data(d.weapon_id)
+	var cult_level := 0
+	var extra_hp := 0.0
+	var extra_mp := 0.0
+	var extra_dodge := 0.0
+	var mp_regen_mult := 1.0
+	var move_speed_mult := 1.0
+	var melee_dr := 0.0
+	var block_dr := 0.0
+	var extra_melee_dmg := 0.0
+	var melee_dmg_mult := 1.0
+	var melee_cd_mult := 1.0
+	var melee_reach_bonus := 0.0
+	var melee_mp_bonus := 0.0
+	var heavy_every := 0
+	var heavy_mult := 1.0
+	var knockback := 0.0
+	var slow_resist := 0.0
+	var low_hp_regen_mult := 1.0
+	var prefer_melee := false
+	var feign_death := false
+	var feign_heal := 0.0
+	var bonus_talismans := 0
+	var talisman_dmg_mult := 1.0
+
+	for id in active_techniques(d):
+		var lv := d.tech_level(id)
+		if lv <= 0:
+			continue
+		var active := tech_data(id)
+		if active.is_empty():
+			continue
+		if active.kind == "cultivate":
+			cult_level = maxi(cult_level, lv)
+		var mod: Dictionary = active.get("battle_modifiers", {})
+		if mod.is_empty():
+			continue
+		var req_wk := String(mod.get("weapon_kind", ""))
+		var wk_match := req_wk == "" or req_wk == String(weapon.kind)
+		extra_hp += float(mod.get("hp_per_level", 0.0)) * lv
+		extra_mp += float(mod.get("mp_per_level", 0.0)) * lv
+		extra_dodge += float(mod.get("dodge_per_level", 0.0)) * lv
+		mp_regen_mult += float(mod.get("mp_regen_per_level", 0.0)) * lv
+		move_speed_mult += float(mod.get("move_speed_per_level", 0.0)) * lv
+		melee_dr += float(mod.get("melee_dr_per_level", 0.0)) * lv
+		extra_melee_dmg += float(mod.get("melee_dmg_per_level", 0.0)) * lv
+		slow_resist = maxf(slow_resist, float(mod.get("slow_resist", 0.0)))
+		low_hp_regen_mult = maxf(low_hp_regen_mult, float(mod.get("low_hp_regen_mult", 1.0)))
+		if bool(mod.get("feign_death", false)):
+			feign_death = true
+			feign_heal = maxf(feign_heal, float(mod.get("feign_heal", 24.0)))
+		bonus_talismans += int(mod.get("bonus_talismans", 0))
+		talisman_dmg_mult += float(mod.get("talisman_dmg_mult", 0.0))
+		if wk_match:
+			if bool(mod.get("prefer_melee", false)):
+				prefer_melee = true
+			melee_dmg_mult += float(mod.get("weapon_dmg_mult", 0.0))
+			if mod.has("weapon_cd_mult"):
+				melee_cd_mult *= float(mod.get("weapon_cd_mult", 1.0))
+			melee_reach_bonus += float(mod.get("weapon_reach_bonus", 0.0))
+			melee_mp_bonus += float(mod.get("melee_mp_bonus", 0.0))
+			if int(mod.get("heavy_every", 0)) > 0:
+				heavy_every = int(mod.get("heavy_every", 0))
+				heavy_mult = maxf(heavy_mult, float(mod.get("heavy_mult", 1.5)))
+			knockback = maxf(knockback, float(mod.get("knockback", 0.0)))
+			block_dr += float(mod.get("block_dr", 0.0))
+
 	var spells: Array = []
 	var basic: Dictionary = c.basic
 	spells.append({"id": "basic", "kind": "bolt", "name_key": basic.name_key, "element": d.element,
-		"damage": float(basic.damage) + d.realm * float(basic.per_realm), "cost": float(basic.cost),
+		"damage": float(basic.damage) + d.realm * float(basic.per_realm), "cost": int(basic.cost),
 		"cooldown": float(basic.cooldown), "speed": float(basic.speed), "radius": float(basic.radius)})
 	for tid in d.tech_levels:
-		if not techs.has(tid):
-			continue
-		var t: Dictionary = techs[tid]
+		var t: Dictionary = techs.get(tid, {})
 		var lv := d.tech_level(tid)
-		if t.kind == "cultivate":
-			cult_levels += lv
 		if not t.has("duel") or lv <= 0:
 			continue
 		var du: Dictionary = t.duel
-		var sp := {"id": tid, "kind": du.kind, "name_key": t.name_key,
-			"element": String(t.element) if String(t.element) != "" else d.element,
-			"cost": float(du.cost), "cooldown": float(du.cooldown), "evil": bool(du.get("evil", false)),
-			"speed": float(du.get("speed", 0)), "radius": float(du.get("radius", 6)), "drain": float(du.get("drain", 0)),
-			"damage": float(du.get("damage", 0)) + float(du.get("per_level", 0)) * lv * (1.0 if du.kind != "shield" else 0.0),
-			"shield": float(du.get("shield", 0)) + float(du.get("per_level", 0)) * lv * (1.0 if du.kind == "shield" else 0.0)}
+		var sp := du.duplicate()
+		var element := String(t.element)
+		var growth := float(du.get("per_level", 0.0)) * lv
+		var w_scale := float(du.get("uses_weapon_dmg", 0.0)) * float(weapon.damage)
+		sp.merge({"id": tid, "name_key": t.name_key, "element": element,
+			"cost": duel_spell_cost(d, tid),
+			"damage": float(du.get("damage", 0.0)) + (growth if du.has("damage") else 0.0) + w_scale,
+			"shield": float(du.get("shield", 0.0)) + (growth if du.has("shield") else 0.0),
+			"heal": float(du.get("heal", 0.0)) + (growth if du.has("heal") else 0.0)}, true)
 		spells.append(sp)
-	var hp := float(c.hp.base) + d.constitution * float(c.hp.per_constitution) + d.realm * float(c.hp.per_realm)
-	var mp := float(c.mp.base) + d.root * float(c.mp.per_root) + d.realm * float(c.mp.per_realm) + cult_levels * float(c.mp.per_cultivate_level)
+	var hp := float(c.hp.base) + d.constitution * float(c.hp.per_constitution) + d.realm * float(c.hp.per_realm) + extra_hp
+	var mp := float(mana.base) + d.root * float(mana.per_root) + d.realm * float(mana.per_realm) + cult_level * float(mana.per_cultivate_level) + extra_mp
 	var ml: Dictionary = c.melee
 	var dg: Dictionary = c.dodge
+	var base_melee := float(ml.base) + d.constitution * float(ml.per_constitution) + d.skill("combat") * float(ml.per_combat_skill) + d.realm * float(ml.per_realm) + float(weapon.damage) + extra_melee_dmg
 	return {
-		"id": d.id, "name": d.name, "hp": hp, "max_hp": hp, "mp": mp, "max_mp": mp, "talismans": talismans,
+		"id": d.id, "name": d.name, "hp": hp, "max_hp": hp, "mp": mp, "max_mp": mp, "talismans": talismans + bonus_talismans,
 		"element": d.element, "spells": spells,
-		"melee_dmg": float(ml.base) + d.constitution * float(ml.per_constitution) + d.skill("combat") * float(ml.per_combat_skill) + d.realm * float(ml.per_realm),
-		"dodge": minf(float(dg.max), float(dg.base) + d.comprehension * float(dg.per_comprehension)),
+		"mp_regen": (float(mana.regen_base) + cult_level * float(mana.regen_per_cultivate_level)) * mp_regen_mult,
+		"weapon_id": d.weapon_id, "weapon_kind": weapon.kind, "weapon_name_key": weapon.name_key,
+		"melee_reach": float(weapon.reach) + melee_reach_bonus,
+		"melee_interval": maxf(0.45, float(weapon.cooldown) * melee_cd_mult),
+		"melee_dmg": base_melee * melee_dmg_mult,
+		"dodge": minf(float(dg.max) + 0.15, float(dg.base) + d.comprehension * float(dg.per_comprehension) + extra_dodge),
 		"foul_prone": d.has_trait("brawler") or d.alignment <= -30,
 		"timid": d.has_trait("timid"),
+		"move_speed_mult": move_speed_mult,
+		"melee_dr": minf(0.45, melee_dr),
+		"block_dr": minf(0.35, block_dr),
+		"melee_mp_bonus": melee_mp_bonus,
+		"heavy_every": heavy_every,
+		"heavy_mult": heavy_mult,
+		"knockback": knockback,
+		"slow_resist": slow_resist,
+		"low_hp_regen_mult": low_hp_regen_mult,
+		"prefer_melee": prefer_melee,
+		"feign_death": feign_death,
+		"feign_heal": feign_heal,
+		"talisman_dmg_mult": talisman_dmg_mult,
 	}
 
 
@@ -1718,6 +2493,8 @@ func start_duel(a_id: int, b_id: int, mode: String, tal_a: int = 0, tal_b: int =
 
 ## 比武結束：結算心情、熟練度、受傷或死亡，寫日誌。回傳 {"dead": 死掉的弟子 id 或 -1}。
 func finish_duel(duel: DuelSim) -> Dictionary:
+	if not duel.over or (duel.mode == "private" and not GrievanceRules.begin_settlement(self, duel)):
+		return {"dead": -1}
 	var m: Dictionary = duel.mcfg
 	var r: Dictionary = duel.result
 	var w := get_disciple(int(duel.fighters[int(r.winner)].id))
@@ -1742,6 +2519,7 @@ func finish_duel(duel: DuelSim) -> Dictionary:
 			w.loyalty = clampf(w.loyalty + float(m.foul_loyalty), 0.0, 100.0)
 			w.alignment = clampi(w.alignment - 3, -100, 100)
 			_add_log("LOG_DUEL_FOUL", p)
+			record_grievance(l.id, w.id, "foul", "foul:%d:%d:%d" % [total_days, l.id, w.id])
 		else:
 			if float(lf.hp) / float(lf.max_hp) < float(m.injury_below):
 				l.injured_days = maxi(l.injured_days, injury_days(l, int(m.injury_days)))
@@ -1750,6 +2528,8 @@ func finish_duel(duel: DuelSim) -> Dictionary:
 		return out
 	# 生死格鬥
 	match outcome:
+		"timeout":
+			_add_log("LOG_DUEL_TIMEOUT", p)
 		"stopped":
 			for d in [w, l]:
 				d.loyalty = clampf(d.loyalty + float(m.stop_loyalty), 0.0, 100.0)
@@ -1770,7 +2550,7 @@ func finish_duel(duel: DuelSim) -> Dictionary:
 		_:
 			_add_skill(w, "combat", float(m.skill_win))
 			w.alignment = clampi(w.alignment + int(m.align_win), -100, 100)
-			_add_log("LOG_DUEL_DEATH", p)
+			_add_log("LOG_GR_PRIVATE_DEATH" if duel.mode == "private" else "LOG_DUEL_DEATH", p)
 			remove_disciple(l)
 			for d in disciples:
 				d.mood = clampf(d.mood + float(m.mood_all), 0.0, 100.0)
@@ -1784,6 +2564,195 @@ func _add_skill(d: Disciple, id: String, amount: float) -> void:
 	d.skills[id] = clampf(d.skill(id) + amount, 0.0, 100.0)
 
 
+# ───────────────────────── 公開宗門大比 ─────────────────────────
+
+func _tournament_in_progress() -> bool:
+	return String(tournament.get("status", "")) == "active"
+
+
+func _can_enter_tournament(d: Disciple) -> bool:
+	return d != null and not d.is_away() and d.injured_days <= 0 and d.punish_days <= 0
+
+
+func _foundation_claimants() -> Array[int]:
+	var need_realm := int(data.economy.cultivation.max_qi_layer)
+	var readiness := float(data.tournament.settings.pill_ready_ratio)
+	var claimants: Array[Disciple] = []
+	for d in disciples:
+		if _can_enter_tournament(d) and d.realm == need_realm and d.cultivation >= breakthrough_threshold(d) * readiness:
+			claimants.append(d)
+	claimants.sort_custom(func(a: Disciple, b: Disciple) -> bool:
+		return a.id < b.id if a.month_work_days == b.month_work_days else a.month_work_days > b.month_work_days)
+	var ids: Array[int] = []
+	for d in claimants:
+		ids.append(d.id)
+	return ids
+
+
+func tournament_candidates(kind: String = "public") -> Array[int]:
+	var candidates: Array[int] = []
+	if kind == "pill":
+		candidates.assign(_foundation_claimants())
+	var need_realm := int(data.economy.cultivation.max_qi_layer)
+	for d in disciples:
+		if _can_enter_tournament(d) and (kind != "pill" or d.realm == need_realm) and not candidates.has(d.id):
+			candidates.append(d.id)
+	return candidates
+
+
+func _card_tournament_seeds(kind: String) -> Array[int]:
+	var seeds: Array[int] = []
+	for key in ["target", "other"]:
+		var id := int(pending_card.get(key, -1))
+		if not tournament_candidates(kind).has(id) or seeds.has(id):
+			return []
+		seeds.append(id)
+	return seeds
+
+
+func can_start_tournament(kind: String = "public", entrants: Array = []) -> bool:
+	if _tournament_in_progress() or not TournamentRules.KINDS.has(kind):
+		return false
+	if kind == "public" and (building_level("training") <= 0 or total_days - last_public_tournament_day < 30):
+		return false
+	if kind == "pill" and (foundation_pills != 1 or _foundation_claimants().size() < 2):
+		return false
+	var candidates := tournament_candidates(kind)
+	if candidates.size() < TournamentRules.ENTRANT_COUNT or entrants.size() > TournamentRules.ENTRANT_COUNT:
+		return false
+	var seen := {}
+	for uid in entrants:
+		var id := int(uid)
+		if not candidates.has(id) or seen.has(id):
+			return false
+		seen[id] = true
+	return true
+
+
+func start_tournament(kind: String = "public", entrants: Array = []) -> bool:
+	if not can_start_tournament(kind, entrants):
+		return false
+	var picked: Array[int] = []
+	picked.assign(entrants)
+	for id in tournament_candidates(kind):
+		if picked.size() >= TournamentRules.ENTRANT_COUNT:
+			break
+		if not picked.has(id):
+			picked.append(id)
+	if kind == "toilet" and entrants.size() == 2:
+		# The two original rivals seed opposite semifinals.
+		var second := picked[1]
+		picked[1] = picked[2]
+		picked[2] = second
+	if kind == "pill":
+		foundation_pills -= 1  # reserve the actual prize before the first match
+	elif kind == "public":
+		last_public_tournament_day = total_days
+	_active_tournament_duel = null
+	var seeds: Array[int] = [rng.randi(), rng.randi(), rng.randi()]
+	tournament = TournamentRules.make(kind, picked, seeds)
+	_add_log("LOG_TOURNAMENT_START", {}, {"kind": "UI_TOURN_KIND_" + kind.to_upper()})
+	return true
+
+
+func open_tournament_match() -> DuelSim:
+	if _active_tournament_duel != null:
+		return _active_tournament_duel
+	while _tournament_in_progress():
+		var bout: Dictionary = tournament.matches[int(tournament.round_index)]
+		var a := get_disciple(int(bout.a))
+		var b := get_disciple(int(bout.b))
+		var a_available := _can_enter_tournament(a)
+		var b_available := _can_enter_tournament(b)
+		if not a_available or not b_available:
+			var remaining := a.id if a_available else (b.id if b_available else -1)
+			var forfeited := int(bout.b) if a_available else int(bout.a)
+			_record_tournament_round(remaining, forfeited, true)
+			continue
+		var first := duel_fighter(a, 0)
+		var second := duel_fighter(b, 0)
+		first.foul_prone = false
+		second.foul_prone = false
+		_active_tournament_duel = DuelSim.new(first, second, "spar", int(bout.seed), data)
+		return _active_tournament_duel
+	return null
+
+
+func finish_tournament_match(duel: DuelSim) -> bool:
+	if not _tournament_in_progress() or duel == null or duel != _active_tournament_duel or not duel.over:
+		return false
+	var winner := int(duel.fighters[int(duel.result.winner)].id)
+	var loser := int(duel.fighters[int(duel.result.loser)].id)
+	_active_tournament_duel = null
+	_record_tournament_round(winner, loser)
+	return true
+
+
+func _record_tournament_round(winner: int, loser: int, forfeit: bool = false) -> void:
+	var round_number := int(tournament.round_index) + 1
+	TournamentRules.record(tournament, winner, loser)
+	var w := get_disciple(winner)
+	var l := get_disciple(loser)
+	if forfeit:
+		_add_log("LOG_TOURNAMENT_FORFEIT", {"round": round_number})
+	elif w != null and l != null:
+		_add_log("LOG_TOURNAMENT_MATCH", {"winner": w.name, "loser": l.name, "round": round_number})
+	if _tournament_in_progress():
+		return
+	var kind := String(tournament.kind)
+	if w == null:
+		if kind == "pill":
+			foundation_pills += 1
+		_add_log("LOG_TOURNAMENT_NO_WINNER", {})
+		return
+	_add_log("LOG_TOURNAMENT_CHAMPION", {"name": w.name}, {"kind": "UI_TOURN_KIND_" + kind.to_upper()})
+	var cfg: Dictionary = data.tournament.settings
+	_add_skill(w, "combat", float(cfg.skill_champion))
+	w.mood = clampf(w.mood + float(cfg.mood_champion), 0.0, 100.0)
+	if l != null and not forfeit:
+		_add_skill(l, "combat", float(cfg.skill_finalist))
+		l.mood = clampf(l.mood + float(cfg.mood_finalist), 0.0, 100.0)
+	if kind == "toilet":
+		tournament_exempt_until[w.id] = total_days + int(cfg.toilet_exempt_days)
+		_add_log("LOG_TOURNAMENT_TOILET_PRIZE", {"name": w.name, "days": int(cfg.toilet_exempt_days)})
+	elif kind == "pill":
+		_award_foundation_pill(w.id)
+
+
+func clear_tournament_result() -> void:
+	if not _tournament_in_progress():
+		tournament = {}
+
+
+func tournament_toilet_exempt(id: int) -> bool:
+	return total_days < int(tournament_exempt_until.get(id, -1))
+
+
+func _award_foundation_pill(id: int) -> void:
+	var d := get_disciple(id)
+	if d == null:
+		foundation_pills += 1
+		return
+	tournament_pill_boost[d.id] = true
+	d.cultivation = maxf(d.cultivation, breakthrough_threshold(d))
+	_add_log("LOG_TOURNAMENT_PILL_PRIZE", {"name": d.name})
+
+
+func _maintain_tournament_rewards(events: Array[Dictionary]) -> void:
+	var cfg: Dictionary = data.tournament.settings
+	if built_locations_of("alchemy").is_empty() or total_days < int(cfg.pill_first_day) or foundation_pills != 0 or _tournament_in_progress():
+		return
+	if total_days - foundation_pill_crafted_day < int(cfg.pill_craft_cooldown):
+		return
+	var cost := float(cfg.pill_recipe_cost)
+	if float(stock.get("pill", 0.0)) < cost or _foundation_claimants().size() < 2:
+		return
+	stock["pill"] -= cost
+	foundation_pills = 1
+	foundation_pill_crafted_day = total_days
+	events.append(_add_log("LOG_TOURNAMENT_PILL_CRAFTED", {}))
+
+
 ## 弟子離開宗門（戰死）。職位、事件卡、比武紀錄一併清掉。
 func remove_disciple(d: Disciple) -> void:
 	if d == null:
@@ -1793,4 +2762,31 @@ func remove_disciple(d: Disciple) -> void:
 	if int(pending_card.get("target", -2)) == d.id or int(pending_card.get("other", -2)) == d.id:
 		pending_card = {}
 	last_duel.erase(d.id)
+	GrievanceRules.remove(self, d.id)
 	disciples.erase(d)
+
+
+# ───────────────────────── 弟子恩怨 ─────────────────────────
+
+func record_grievance(from_id: int, to_id: int, cause: String, incident: String, details: Dictionary = {}) -> bool:
+	return GrievanceRules.record(self, from_id, to_id, cause, incident, details)
+
+
+func grievance_rows(id: int) -> Array[Dictionary]:
+	return GrievanceRules.rows(self, id)
+
+
+func dismiss_grievance_alert() -> void:
+	pending_grievance_alert = {}
+
+
+func grievance_action_ok(from_id: int, to_id: int, action: String) -> bool:
+	return GrievanceRules.action_ok(self, from_id, to_id, action)
+
+
+func intervene_grievance(from_id: int, to_id: int, action: String) -> bool:
+	return GrievanceRules.intervene(self, from_id, to_id, action)
+
+
+func start_private_duel() -> DuelSim:
+	return GrievanceRules.start_duel(self)
