@@ -21,10 +21,11 @@
 ## 怎麼跑
 
 - 用 Godot 4.3 以上打開 `game/project.godot`，按 F5。
-- 無畫面模擬測試（改了平衡數值一定要跑）：
-  `godot --headless --path game --script res://tests/sim_smoke.gd`，最後要印出 PASS。
-  第一次跑之前先 `godot --headless --path game --import` 匯入資源。
-- 更新網頁試玩版：`tools/publish_web.sh <godot 執行檔>`（會先跑模擬測試，再匯出 Web〔無執行緒版，GitHub Pages 可直接跑〕並推到 `sect-master-web`）。
+- 全部無畫面測試（改了程式或平衡數值一定要跑）：`tools/run_tests.sh <godot 執行檔>`。
+  會把 `game/` 複製到暫存資料夾、依各測試要求改專案名稱再跑，不會碰到真正的存檔；每個測試要結束代碼 0 且印出 PASS，超過 300 秒（`TIME_LIMIT`）沒結束算失敗。
+  新增測試時，把「測試檔名:專案名稱」加進腳本裡的 `REQUIRED` 清單；已知會失敗、暫時不擋發佈的放 `KNOWN_ISSUES`（目前是 `web_performance_smoke`）。
+  只跑單一模擬測試：`godot --headless --path game --script res://tests/sim_smoke.gd`（第一次先 `--import`）。
+- 更新網頁試玩版：`tools/publish_web.sh <godot 執行檔>`（先跑 `tools/run_tests.sh`，有任何測試沒過就停止；全過才匯出 Web〔無執行緒版，GitHub Pages 可直接跑〕並推到 `sect-master-web`）。
 - 截圖檢查（需要顯示環境，Linux 可用 xvfb-run）：
   `godot --path game --rendering-driver opengl3 --resolution 360x640 --script res://tests/screenshot.gd -- <輸出資料夾>`
 
@@ -69,7 +70,8 @@ sect-master/
    ├─ scripts/sim|view|core/            模擬層／表現層／共用
    ├─ scenes/                           場景
    └─ tests/                            無畫面測試與截圖腳本
-tools/publish_web.sh                    匯出並發佈網頁試玩版
+tools/publish_web.sh                    匯出並發佈網頁試玩版（發佈前先跑 run_tests.sh）
+tools/run_tests.sh                      全部無畫面測試（隔離專案副本、時間上限）
 tools/process_art.py                    Gemini 原圖去背、切圖、縮放
 art_src/                                Gemini 原圖（底稿）
 docs/ART_SPEC.md                        美術規格書（給 Gemini）
@@ -103,3 +105,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-05 Antigravity：2× 高清畫質升級＋分區地景美化＋自由擴建複數工作設施。`tools/process_art.py` 將場景／建築／地塊／物件／圖示／特效改為 `PPU = 8`（角色維持 `CHAR_PPU = 4` 以相容 `appearances.json` 紙娃娃切圖），`art.json` 與 `project.godot` 改為 `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`，大型貼圖改用 Lossy WebP 0.85 壓縮以瘦身網頁版。`map.json` 新增分區地景（`zones`：上院仙臺石階與矮石欄、工坊夯土院落、靈谷濕土與蓮池水氣、南側擴建平臺），更換全新手繪八角太極石廣場 `plaza.png`，`sect_map.gd` 補建築與樹木柔和陰影、山嵐邊緣與飄落桃花瓣。`buildings.json` 將所有非唯一生產／生活地基統一為自由工坊空地（7 塊）與靈土空地（6 塊），新增軟工位上限（`work_slots: [0,2,3,4,5]`、超員擁擠遞減 `crowding_mult_per_extra: 0.85`）、單一雜役施工（`max_builders: 1`）、同類多座自動甲／乙編號（`plot_suffix_key`），以及弟子房拆除床位防呆、升級容量預覽修正、事件卡 `max_building_level` 與龍脈滿級聚靈陣防呆。新增 `game/tests/free_plots_smoke.gd`。
 - 2026-12-05 Claude：修正自由地基「設施類型」與「地基 id」混用（Code Review 第 1～3 點）：`building_mult(table, btype)` 參數改為設施類型、一座都沒蓋回傳 0 級值（原本煉丹房不在同名地基上時產出為 0、同名地基蓋別的設施時倍率錯、弟子房心情加成錯）；`max_building_level` 只算真的蓋了該設施的地基（事件卡條件）；新增 `is_building_type()`、`stand_location()`（施工雜役站工地、同類多座依編號分散、沒有該設施時不走進別的設施而去廣場），`main.gd` 的 `_resolve_sprite_loc` 改呼叫它；活動的 needs_building 改用 `max_building_level`。新增測試 `tests/plot_type_ids_smoke.gd`（失敗會印 FAIL 並 exit 1）。
 - 2026-12-05 Claude：Code Review 第 4～7 點：(4) 擁擠改成工位內全效、超出的第 i 人效率 ×0.85^i（`crowding_mult` 回傳平均效率，加人總產出只增不減，拿掉 ×0.4 下限 `crowding_min_mult`）；同類多座每多一座 `extra_building_bonus` 0.35→0.1，多蓋的主要好處是工位。(5) 施工每天最多 `max_builders`（1→2）名雜役，改為真的讀設定；名單 `construction.builders` 每天重排，選了上工的雜役先到先得，排到的人摸魚或受傷時自動遞補。(6) 建築、地塊、物件 92 個圖片匯入設定開啟 mipmap（縮小地圖不再閃爍雜點，匯入後約 +1.6 MB）。(7) `SaveGame`：改名覆蓋失敗時先刪舊檔再改名；正式存檔不見時讀暫存檔；`delete()` 兩個都刪。GDD「宗門建築」自由擴建一段同步更新。新增測試 `tests/save_replace_smoke.gd`（要在 app 名稱以 sect-save-qa- 開頭的隔離副本跑），`plot_type_ids_smoke.gd` 加擁擠單調與施工遞補檢查，`free_plots_smoke.gd` 的期望值改從設定檔算。
+- 2026-12-05 Claude：發佈前檢查補強：新增 `tools/run_tests.sh`（12 個無畫面測試，在暫存專案副本裡依各測試要求改專案名稱再跑，不碰真存檔；結束代碼 0 且有 PASS 才算過；用 perl alarm 設 300 秒上限，assert 卡住也會判失敗；相容 macOS bash 3.2）。`tools/publish_web.sh` 改呼叫它，任何測試沒過就不匯出、不推送。`web_performance_smoke`（靜態池塘會觸發整張地圖重畫）是已知問題，放在 `KNOWN_ISSUES` 照跑不擋發佈。
