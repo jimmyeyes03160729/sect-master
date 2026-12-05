@@ -1474,3 +1474,7 @@ STAR_NEED_FREE,擺脫{overlord}（贖身或打贏獨立之戰）,摆脱{overlord
 STAR_NEED_STONES,升星大典費用 {n} 靈石,升星大典费用 {n} 灵石,
 TIP_STAR_T,下一個目標：宗門升星,下一个目标：宗门升星,
 TIP_STAR_B,擺脫上級宗門之後，可以在議事大廳的卡片上按「宗門升星」看條件。升到 2 星後，建築能蓋到最高級，弟子房也能多住人。,摆脱上级宗门之后，可以在议事大厅的卡片上按「宗门升星」看条件。升到 2 星后，建筑能盖到最高级，弟子房也能多住人。,
+FX_GAIN_STONES,+{n} 靈石,+{n} 灵石,+{n} stones
+FX_GAIN_ITEM,+{n} {item},+{n} {item},+{n} {item}
+FX_CULT,修為↑,修为↑,Qi↑
+FX_BREAK,突破！,突破！,Breakthrough!

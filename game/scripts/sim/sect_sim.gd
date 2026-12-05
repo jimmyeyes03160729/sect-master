@@ -46,6 +46,8 @@ var unpaid: bool = false            ## 上個月是否欠薪
 var history: Array[Dictionary] = []     ## 最近的日誌事件（含日期）
 var enforcer_id: int = -1           ## 執法長老是哪位弟子，-1 = 沒有
 var star: int = 1                   ## 宗門星級（StarRules）
+var _pending_fx: Array[Dictionary] = []  ## 這一天要在畫面上跳的字（產出、修為、突破），tick_day 結束時併進事件
+var _gain_acc: Dictionary = {}           ## 弟子 id:產品 → 還沒滿 1 個的零頭產出（不進存檔，只影響跳字）
 var star_visit_day: int = -1        ## 升星後鄰宗來道賀的日子，-1 = 沒有
 var elders: Dictionary = {}         ## 工務／傳功／外務長老：職位 → 弟子 id（規則在 ElderRules）
 var punishment: String = ""         ## 門規罰法（economy.json 的 enforcer.punishments）
@@ -1961,6 +1963,8 @@ func tick_day() -> Array[Dictionary]:
 			year += 1
 	else:
 		day += 1
+	events.append_array(_pending_fx)
+	_pending_fx.clear()
 	return events
 
 
@@ -2112,8 +2116,12 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 		if job_id == "chores" and _is_building_today(d):
 			_build_units += mult  # 今天去工地的雜役負責施工（不產出雜役收入）
 		elif product != "":
-			stock[product] = float(stock.get(product, 0.0)) + float(job.daily_output) * mult
+			var amount := float(job.daily_output) * mult
+			stock[product] = float(stock.get(product, 0.0)) + amount
+			_gain_fx(d, product, amount)
 		stones += int(job.get("stones", 0))
+		if int(job.get("stones", 0)) > 0:
+			_gain_fx(d, "stones", float(job.stones))
 		mood_delta += float(job.get("mood", 0.0))
 		cult_gain += job_cult
 	elif act_id == "self_cultivate":
@@ -2135,6 +2143,7 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 	mood_delta += (float(ai.mood_pivot) - d.mood) * float(ai.get("mood_regen", 0.0))
 	d.mood = clampf(d.mood + mood_delta, 0.0, 100.0)
 	d.cultivation += cult_gain * (0.5 + d.root / 100.0)
+	_gain_fx(d, "cult", cult_gain * (0.5 + d.root / 100.0) / 3.0)  # 每累積約 3 點修為冒一次光
 
 
 func _maybe_log_activity(d: Disciple, act_id: String, events: Array[Dictionary]) -> void:
@@ -2241,6 +2250,7 @@ func _check_breakthrough(d: Disciple, events: Array[Dictionary]) -> void:
 		d.realm += 1
 		d.mood = clampf(d.mood + 15.0, 0.0, 100.0)
 		events.append(_add_log("LOG_BREAK_OK", {"name": d.name}, {}, realm_label(d)))
+		events.append({"type": "fx", "fx": "breakthrough", "target": d.id})
 	else:
 		d.cultivation *= float(cfg.fail_keep_ratio)
 		d.injured_days = int(cfg.fail_injured_days)
@@ -3042,3 +3052,18 @@ func star_block_reason() -> String:
 
 func promote_star() -> bool:
 	return StarRules.promote(self)
+
+
+# ───────────────────────── 畫面跳字（開羅式回饋） ─────────────────────────
+
+## 累積弟子的零頭產出，滿 1 個就排一個跳字事件：{"type":"fx","fx":"gain","target":id,"item":產品或 "stones"／"cult","n":數量}。
+func _gain_fx(d: Disciple, item: String, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	var key := "%d:%s" % [d.id, item]
+	var acc := float(_gain_acc.get(key, 0.0)) + amount
+	if acc >= 1.0:
+		var n := int(floor(acc))
+		acc -= n
+		_pending_fx.append({"type": "fx", "fx": "gain", "target": d.id, "item": item, "n": n})
+	_gain_acc[key] = acc

@@ -888,3 +888,46 @@ func _draw_overlay() -> void:
 		var top := _map.position + (s.position + Vector2(0, -16)) * _zoom
 		_overlay.draw_texture_rect(icon.texture, Rect2(top - Vector2(isz.x / 2.0, isz.y), isz), false)
 	_draw_fx()
+
+
+# ───────────────────────── 頭上跳字（開羅式回饋） ─────────────────────────
+
+const FLOAT_COLORS := {"stones": Color("#ffe27a"), "cult": Color("#9fe6ff"), "pill": Color("#ffb3a0"), "herb": Color("#b8f08a")}
+var _float_cooldown: Dictionary = {}   ## 弟子 id → 上次跳字的時間，避免 4 倍速時字疊成一團
+
+
+## 產出跳字：靈石／產品顯示「+n 名稱」，修為顯示「修為↑」。
+func _float_gain(id: int, item: String, n: int) -> void:
+	var text: String
+	if item == "labor":  # 雜役打零工：月底照價換靈石，直接顯示成靈石
+		item = "stones"
+		n = n * int(sim.data.economy.products.get("labor", {}).get("price", 1))
+	if item == "stones":
+		text = t("FX_GAIN_STONES", {"n": n})
+	elif item == "cult":
+		text = tr("FX_CULT")
+	else:
+		text = t("FX_GAIN_ITEM", {"n": n, "item": tr("PRODUCT_" + item.to_upper())})
+	_spawn_float(id, text, FLOAT_COLORS.get(item, Color("#fff4d6")), 14 if item != "cult" else 12)
+
+
+func _spawn_float(id: int, text: String, color: Color, size_px: int = 14, life: float = 1.4, rise: float = 20.0) -> void:
+	var sp: Node2D = _sprites.get(id)
+	if sp == null or not sp.visible or _map == null:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var last := float(_float_cooldown.get(id, -10.0))
+	var stagger := 0.0
+	if now - last < 0.45:
+		stagger = 12.0  # 同一個人連續跳字時錯開高度
+	_float_cooldown[id] = now
+	if FloatText.font == null:
+		FloatText.font = _font
+	var f := FloatText.new()
+	f.text = text
+	f.color = color
+	f.size_px = size_px
+	f.life = life
+	f.rise = rise
+	f.position = sp.position + Vector2(0, -30.0 - stagger)
+	sp.get_parent().add_child(f)

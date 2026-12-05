@@ -307,6 +307,10 @@ func _advance_day() -> void:
 	for ev in events:
 		if ev.type == "fx" and ev.fx == "caught":
 			_fx.append({"target": ev.target, "catcher": ev.catcher, "age": 0.0, "stamp_at": -1.0})
+		elif ev.type == "fx" and ev.fx == "gain":
+			_float_gain(int(ev.target), String(ev.item), int(ev.n))
+		elif ev.type == "fx" and ev.fx == "breakthrough":
+			_spawn_float(int(ev.target), tr("FX_BREAK"), Color("#ffd76a"), 20, 2.2, 30.0)
 	_refresh_all()
 	if not _event_panel.visible and not _duel_view.visible:
 		_poll_grievances()
