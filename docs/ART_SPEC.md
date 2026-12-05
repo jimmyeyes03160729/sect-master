@@ -256,3 +256,40 @@ Using the attached chibi character sheet as the exact art-style reference, draw 
 Character: [例如：背著長劍的年輕劍修，藍白道袍／戴斗笠的中年散修，灰袍拄杖／背藥簍的女丹修，綠衣／肌肉壯碩的體修，赤膊纏布帶]
 ```
 
+## 第十二批：新風格角色（2026-12-05 使用者定案全部角色改新風格）
+
+以第十一批散修（`art_src/iso/iso_11d_*`）為準。每種外觀兩張：走路圖（4 欄：左下、右下、左上、右上；3 列：走路 1、站、走路 2）與動作圖（面向左下，4 欄 × 2 列：摸魚坐、睡覺、打坐、幹活／施法、揮砍、被打中、跪地求饒；面向右下時程式左右翻轉）。生圖時附第十一批劍修走路圖當風格參考；給已有走路圖的角色畫動作圖時，改附該角色自己的走路圖。米白 #F5F2EB 底。
+
+外觀清單：
+- 已有走路圖（第十一批）：劍修、斗笠散修、背簍女丹修、赤膊體修（只缺動作圖）。
+- 新外觀 8 種：灰袍髮髻懶散外門、雙丸子頭少女、圓滾橙袍胖子、高馬尾冷面藍袍女、紫袍長辮簪花女、綠袍摺扇眼鏡書生、桃紅短髮紅髮夾少女、頭帶藏青袍嚴肅高個。
+- 掌門 3 種：白鬚老掌門（白金袍）、黑髮青年男掌門（黑金袍）、黑髮青年女掌門（白玉袍）。
+
+提示詞（`Character:` 那行換成上面的英文描述，見對話記錄或下方）：
+
+走路圖：
+```
+Using the attached sprite sheet as the EXACT art-style reference (same proportions, same clean thick dark-brown outlines, same bright flat cel shading, same cute face style), draw a new character as an isometric walking sprite sheet: 4 columns = facing lower-left, lower-right, upper-left, upper-right (diagonal directions for a 45-degree isometric map), 3 rows = walk frame 1, standing, walk frame 2. Feet on the same baseline in every cell, same character size as the reference. Flat warm cream (#F5F2EB) background, generous space between cells, no text.
+Character: ______
+```
+
+動作圖：
+```
+Using the attached sprite sheet as the EXACT reference for this same character (same outfit, hair, colors, proportions and art style), draw an action pose sheet facing lower-left (3/4 front view for a 45-degree isometric game). 4 columns x 2 rows, every pose a separate cell, feet or body resting on the same baseline, same character size as the reference. Flat warm cream (#F5F2EB) background, generous space between cells, no text, no props except those mentioned.
+Row 1: sitting on the ground slacking off with a lazy smile; lying on the ground fast asleep with a "zzz" bubble; sitting cross-legged meditating with eyes closed and a faint glow; working hard swinging a hoe.
+Row 2: casting a spell with one palm thrust forward and a small glowing light in the palm; swinging both empty hands to one side in a fierce melee strike (no weapon, the game draws it); getting hit, leaning back with eyes squeezed shut and sweat drops; kneeling with hands clasped, begging with teary eyes.
+Character: ______
+```
+
+角色描述（英文）：
+1. a lazy young male outer disciple in a plain grey robe with his hair in a top bun held by a wooden pin, half-asleep eyes
+2. a cheerful young girl disciple with two hair buns tied with ribbons, light grey robe
+3. a chubby young man in an orange-brown robe with messy short hair, always looks hungry
+4. a cool young woman with a long high ponytail, dark blue robe, a little aloof
+5. a gentle young woman in a lavender robe with a long braid and a small white flower hair pin
+6. a scholarly young man in a pale green robe holding a folded fan, thin glasses
+7. a bright young girl in a peach-pink robe with short bob hair and a red hair clip
+8. a tall young man in a navy robe with a headband, very serious face
+- 掌門：the sect master: an old man with a long white beard and white hair bun, white-and-gold robe, kindly but tired smile／the sect master: a young handsome man with long black hair half tied up, black-and-gold robe, confident／the sect master: a young elegant woman with long black hair and a jade hairpin, white-and-jade robe, calm smile
+- 已有散修的動作圖：the sword cultivator／the bamboo-hat wanderer／the herb-basket girl／the bare-chested body cultivator in the attached sheet
+
