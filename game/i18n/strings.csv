@@ -949,7 +949,7 @@ UI_START_NOTICE,遊玩小提醒,游玩小提醒,Before you play
 UI_START_NOTICE_TEXT,「休息一下　也是修行」,「休息一下　也是修行」,A little rest is part of the journey.
 UI_START_NOTICE_DETAIL,遊戲適度，記得起身伸個懶腰。,游戏适度，记得起身伸个懒腰。,Play in moderation and take a moment to stretch.
 UI_START_STUDIO,摸魚工作室,摸鱼工作室,Moyu Studio
-UI_START_PRODUCTION,呈 獻,呈 献,P R E S E N T S
+UI_START_PRODUCTION,──  誠 意 製 作  ──,──  诚 意 制 作  ──,── M O Y U   S T U D I O ──
 UI_START_SKIP,略過開場,略过开场,Skip intro
 UI_START_GAME,摸魚掌門人,摸鱼掌门人,Moyu Sect Master
 UI_START_KICKER,宗 門 經 營 誌,宗 门 经 营 志,A SECT MANAGEMENT SIM
@@ -1278,3 +1278,18 @@ LOG_SPY_HELP_OV,{name}在{overlord}那邊替宗門說了幾句好話，上級不
 LOG_SPY_HELP_GANG,{name}託舊識在黑道那邊打點，仇恨消了一筆。,{name}托旧识在黑道那边打点，仇恨消了一笔。,
 UI_SPY_TAG,臥底（{side}派來的）,卧底（{side}派来的）,
 UI_SPY_TURNED_TAG,已策反的臥底（原本是{side}的人）,已策反的卧底（原本是{side}的人）,
+UI_START_NOTICE_TITLE,健 康 遊 戲 忠 告,健 康 游 戏 忠 告,Healthy Gaming Advice
+UI_START_NOTICE_L1,抵制不良遊戲，拒絕盜版遊戲。,抵制不良游戏，拒绝盗版游戏。,Say no to harmful and pirated games.
+UI_START_NOTICE_L2,注意自我保護，謹防受騙上當。,注意自我保护，谨防受骗上当。,Protect yourself and beware of scams.
+UI_START_NOTICE_L3,適度遊戲益腦，沉迷遊戲傷身。,适度游戏益脑，沉迷游戏伤身。,Moderate play is good; obsession is not.
+UI_START_NOTICE_L4,合理安排時間，享受健康生活。,合理安排时间，享受健康生活。,Plan your time and enjoy a healthy life.
+UI_START_TIP_1,【摸魚護眼提示】掌門也要休息，每玩一小時，不妨起身遠眺、喝杯熱茶。,【摸鱼护眼提示】掌门也要休息，每玩一小时，不妨起身远眺、喝杯热茶。,[Slacker tip] Even sect masters rest. Stretch and sip some tea every hour.
+UI_START_TIP_2,【摸魚護眼提示】弟子會摸魚，掌門別熬夜；宗門大業明天還在。,【摸鱼护眼提示】弟子会摸鱼，掌门别熬夜；宗门大业明天还在。,"[Slacker tip] Disciples slack off, masters shouldn't stay up late. The sect will be here tomorrow."
+UI_START_TIP_3,【摸魚溫馨提醒】本遊戲情節純屬虛構，切勿在公司模仿弟子摸魚。,【摸鱼温馨提醒】本游戏情节纯属虚构，切勿在公司模仿弟子摸鱼。,[Slacker tip] This is fiction. Please don't copy the disciples at work.
+UI_START_TIP_4,【摸魚溫馨提醒】按時吃飯睡覺，才是長生不老的根本。,【摸鱼温馨提醒】按时吃饭睡觉，才是长生不老的根本。,[Slacker tip] Eating and sleeping on time is the true secret of immortality.
+UI_START_AGE,"適齡提示：本遊戲適合 12 歲以上玩家遊玩
+輕觸任意處繼續","适龄提示：本游戏适合 12 岁以上玩家游玩
+轻触任意处继续","Age rating: 12+
+Tap anywhere to continue"
+UI_START_SEAL,掌門,掌门,Master
+UI_START_FOOTER,摸魚工作室　誠意製作,摸鱼工作室　诚意制作,Moyu Studio

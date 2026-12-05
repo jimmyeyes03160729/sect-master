@@ -205,3 +205,19 @@ Leave a ring of plain grass around the arena for spectators. The arena floor sta
 
 ### 紙娃娃：七種新增表情
 Gemini 原稿存於 `art_src/disciple_expressions_gemini.jpeg`；`python3 tools/process_paper_expressions.py` 轉成十種既有頭型的透明表情貼圖與索引。用正面站立格對位；側面、背面、走路、坐下與睡姿不拉伸臉。長老保留原有鬍鬚。
+
+## 第十批：開場標題頁（2026-12-05）
+
+開場三頁照《摸魚修仙傳》：健康遊戲忠告 → 摸魚工作室出品（徽記圖 `game/assets/art/hand/ui/studio_moyu.png`，取自 `art_src/brand/`）→ 主標題。主標題目前用程式畫（水墨遠山＋第 4 級議事大廳＋殿前摸魚的人＋毛筆字標題）；Gemini 交下面兩張後，存成 `art_src/title_bg_gemini.*`、`art_src/title_logo_gemini.*`，處理後放 `game/assets/art/hand/ui/title_bg.jpg`、`ui/title_logo.png`，在 `art.json` 加 `"ui": {"title_bg": {"sheet": ...}, "title_logo": {"sheet": ...}}` 就會自動換上（`start_screen.gd`）。
+
+**10-A 主標題插圖（直式 1080×1920）：**
+```
+A tall vertical (9:16) title illustration for a cozy mobile xianxia sect-management game called "Slacker Sect Master". Style: soft Chinese ink-wash painting on warm rice paper mixed with cute chibi characters (smooth thick dark-brown rounded outlines, flat cel-shading, squishy 2-head-tall chibi), warm muted palette like the attached reference.
+Composition: the top 22% is mostly empty pale rice-paper sky with faint mist (the game logo goes there). Middle: a misty mountain sect on a cliff — a grand golden-roofed main hall, pine trees, floating clouds, a red setting sun, cranes in the sky. Bottom 35% should be calm and low-detail (ground, mist, stone steps) because the menu scroll covers it; place the characters around the 60–65% height line: a white-haired sect master sitting on the hall steps sipping tea with a resigned smile, one disciple asleep on a broom, one disciple secretly fishing in a pond, one disciple napping under a pine.
+No text, no letters, no logo, no watermark, no UI.
+```
+
+**10-B 毛筆標題字（橫式，透明或米白底）：**
+```
+Chinese calligraphy logo of exactly these five characters: 摸魚掌門人. Bold expressive black ink brush strokes with dry-brush texture, slightly playful, horizontally laid out in one line, on a plain flat warm cream (#F5F2EB) background, with one small red square seal stamp at the lower right. Matching the attached "摸魚修仙傳" logo style. No other text, no border, no shadow.
+```

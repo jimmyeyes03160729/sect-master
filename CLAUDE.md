@@ -113,3 +113,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-05 Claude：補齊另外 5 種弟子外觀（髮髻、雙丸子、橙袍男、馬尾、紫袍女）的比武出招姿勢與跪姿（`art_src/duel_poses_<外觀>_gemini.webp`、`duel_kneel2_gemini.webp`，`process_duel_poses.py` 改成依 `KNEEL_SHEETS` 自動找有交圖的外觀），9 種弟子外觀＋掌門都有姿勢了。
 - 2026-12-05 Claude：比武圍觀弟子改用自己的外觀（`d.appearance.head`），跟地圖與擂台上同一個樣子；舊存檔沒有外觀才退回職司服裝。
 - 2026-12-05 Claude：職司服裝（外門、內門男女、煉丹師男女、執法長老）也補上比武出招姿勢與跪姿（`art_src/duel_poses_<服裝>_gemini.webp`、`duel_kneel3／4_gemini.webp`），舊存檔沒有外觀、改用職司服裝的弟子上擂台也會出招。共 16 套姿勢。
+- 2026-12-05 Claude：開場三頁改成《摸魚修仙傳》的樣式（`scripts/view/start_screen.gd` 重寫，訊號與按鈕文字不變）：健康遊戲忠告（玄墨底、淡金框、四句忠告＋隨機摸魚護眼提示＋適齡提示）、摸魚工作室出品（工作室徽記圖 `ui/studio_moyu.png`，原圖在 `art_src/brand/`，水墨遠山與飄墨）、主標題（程式畫水墨遠山＋第 4 級議事大廳＋殿前摸魚的掌門與弟子、毛筆字標題一筆一筆寫出＋朱砂「掌門」印、卷軸選單、毛筆風按鈕）；有 `art.json` 的 `ui.title_bg`／`ui.title_logo` 圖時自動換上（Gemini 提示詞見 ART_SPEC 第十批）。點任一處或「略過開場」跳到下一頁。`tests/start_screens_shot.gd` 是開場截圖腳本。
