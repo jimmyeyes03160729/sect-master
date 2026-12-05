@@ -138,3 +138,25 @@ Monster: ______
 8. bandit_chief — a burly bandit chief with an eye patch and a big saber (boss, 1.5x)
 9. snake — a green snake coiled up, tongue out
 10. python_king — a giant purple-scaled python with a golden horn crown (boss, 1.5x)
+
+## 第十四批：更多元的建築（2026-12-05）
+
+跟第十一批建築同規格（斜 45 度等角、2×2 佔地、入口朝左下、米白 #F5F2EB 底、軟萌厚線）。生圖時附一張第十一批建築圖（例如 `game/assets/art/hand/iso/inn.png`）當風格參考。存成 `art_src/iso/iso_14a_gemini.png`、`iso_14b_gemini.png`、`iso_14c_gemini.png`。
+
+**14-A（3 欄 × 2 列）：**
+```
+Isometric 2:1 dimetric buildings for a cozy xianxia village builder, 45-degree view like Kairosoft's "Dungeon Village", each building sitting on a 2x2 diamond footprint, entrance facing the lower-left. Use the attached building as the EXACT art-style reference: smooth thick dark-brown rounded outlines, flat cel shading, chunky cute proportions, warm palette. Each building on its own, centered in its cell, on a flat warm cream (#F5F2EB) background with lots of empty space, no ground tiles under them except a small soft shadow, no text, no signs with letters.
+3 columns x 2 rows: terraced tea garden with neat green tea bushes and a tiny shed; two-story tavern restaurant with red lanterns and a balcony; small general goods stall with baskets of herbs under a cloth awning; talisman workshop with yellow paper talismans hanging to dry and an ink desk; talisman stall with a wooden counter covered in yellow talismans; spirit beast pen with a wooden fence, a hay hut and cute small spirit creatures.
+```
+
+**14-B（3 欄 × 2 列）：**
+```
+(same first paragraph as 14-A)
+3 columns x 2 rows: spirit pet shop with cages and a cute fox-like pet in the window; steamy bathhouse with a wooden tub roof and rising steam; storyteller hall with an open stage, a little table and benches; martial arena with a raised stone platform, flags and weapon racks; training dojo with a wooden floor hall and practice dummies; herbal clinic with medicine cabinets and a red cross-like herb sign without letters.
+```
+
+**14-C（2 欄 × 2 列；聚靈陣 2×2、寶庫 2×2、山門牌坊 3×1 橫跨）：**
+```
+(same first paragraph as 14-A, but with these footprints)
+2 columns x 2 rows: spirit-gathering array — a flat glowing jade formation circle on the ground with small stone pillars (2x2, mostly flat); treasure vault — a sturdy stone storehouse with a big bronze door and gold trim (2x2); grand mountain gate archway — a tall red-and-gold Chinese paifang gate (spans 3 tiles wide, 1 tile deep); a big stone lantern pair for the gate (1x1 each).
+```
