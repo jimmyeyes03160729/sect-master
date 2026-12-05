@@ -101,6 +101,7 @@ func _ready() -> void:
 	if audio != null:
 		audio.play_music("sect")
 	if sim.stage == 0 and sim.time < 0.01:
+		_queue_modal({"type": "master"})
 		_queue_modal({"type": "intro"})
 	if not sim.raid.is_empty():
 		_open_battle.call_deferred(true)  # 上次離開時妖獸正在攻山門
@@ -197,6 +198,11 @@ func _on_event(e: Dictionary) -> void:
 			_show_toast(tr("V_MONTH").format({"n": e.salary}))
 		"built", "expand":
 			_rebuild_objects()
+		"upgraded":
+			_rebuild_objects()
+			var ub := sim.get_building(int(e.id))
+			if not ub.is_empty():
+				_show_toast(tr("V_UPGRADED").format({"name": tr(String(sim.item_cfg(String(ub.type)).name_key)), "lv": int(e.lv)}))
 		"battle_ready":
 			_open_battle()
 		"raid_ready":
@@ -366,6 +372,14 @@ func _rebuild_objects() -> void:
 		var node := _make_object(String(b.type))
 		var sz := float(b.size)
 		node.position = scr(float(b.x) + sz / 2.0, float(b.y) + sz / 2.0)
+		if sim.building_lv(b) > 1:  # 升過級的建築在前角顯示星星
+			var st := _label("★".repeat(sim.building_lv(b)), 30, Color("#ffd45a"))
+			st.add_theme_color_override("font_outline_color", Color(0.25, 0.15, 0.05))
+			st.add_theme_constant_override("outline_size", 8)
+			st.position = Vector2(-40, sz * H / 2.0 - 30)
+			st.size = Vector2(80, 36)
+			st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			node.add_child(st)
 		_objs.add_child(node)
 		_obj_nodes[int(b.id)] = node
 	_ground.queue_redraw()
@@ -413,6 +427,10 @@ func _sync_chars() -> void:
 	for d in sim.disciples:
 		_sync_one("d%d" % int(d.id), d, false)
 		alive["d%d" % int(d.id)] = true
+	if not sim.master.is_empty():
+		var mk := "m_" + sim.master_look  # 換造型時 key 不同，會重建小人
+		_sync_one(mk, {"look": sim.master_look, "name": tr("V_MASTER_NAME"), "pos": sim.master.pos, "path": sim.master.path, "state": sim.master.state}, false)
+		alive[mk] = true
 	for k in _chars.keys():
 		if not alive.has(k):
 			_chars[k].queue_free()
@@ -536,6 +554,11 @@ func _on_tap(pos: Vector2) -> void:
 	if _placing != "":
 		var n := int(sim.item_cfg(_placing).size)
 		_set_ghost(c - Vector2i(n / 2, n / 2))
+		return
+	var mc := sim._cell(sim.master.get("pos", [-9, -9]))
+	if (c - mc).length() <= 1.0:
+		var lines: Array = sim.cfg.master.lines
+		_show_toast(tr(String(lines[randi() % lines.size()])))
 		return
 	var b := _building_at_screen(pos)
 	if not b.is_empty():
@@ -1045,7 +1068,7 @@ func _do_expand() -> void:
 
 func _show_building(b: Dictionary) -> void:
 	var c := sim.item_cfg(String(b.type))
-	_open_sheet(tr(String(c.name_key)), 270)
+	_open_sheet(tr(String(c.name_key)), 320)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	_sheet_box.add_child(h)
@@ -1067,6 +1090,24 @@ func _show_building(b: Dictionary) -> void:
 			v.add_child(cl)
 	var stock := _label(tr("V_INFO_STOCK").format({"herb": int(sim.stock.herb), "pill": int(sim.stock.pill), "weapon": int(sim.stock.weapon)}), 12, C_MUTED)
 	_sheet_box.add_child(stock)
+	if String(b.cat) != "decor":
+		var lv := sim.building_lv(b)
+		v.add_child(_label(tr("V_UI_BLD_LV").format({"lv": lv, "max": int(sim.cfg.upgrade.max)}), 13, C_INK))
+		var ur := sim.upgrade_block_reason(b)
+		var ut := tr("V_UI_UPGRADE_MAX") if ur == "V_ERR_MAX" else tr("V_UI_UPGRADE").format({"lv": lv + 1, "n": sim.upgrade_cost(b)})
+		if ur == "V_ERR_POP":
+			ut += "（%s）" % tr("V_ERR_POP").format({"n": int(sim.cfg.upgrade.need_pop[lv])})
+		elif ur == "V_ERR_STONES":
+			ut += "（%s）" % tr("V_ERR_STONES")
+		var ub := _button(ut, func() -> void:
+			if sim.upgrade_building(int(b.id)):
+				for e in sim.tick(0.0):
+					_on_event(e)
+				_save_game()
+				_refresh_hud()
+			_show_building(sim.get_building(int(b.id))), "btn_green", 14)
+		ub.disabled = ur != ""
+		_sheet_box.add_child(ub)
 	if String(b.type) != "hall":
 		var rm := _button(tr("V_UI_REMOVE").format({"n": int(c.cost) / 2}), func() -> void:
 			sim.remove(int(b.id))
@@ -1482,6 +1523,34 @@ func _next_modal() -> void:
 	var m: Dictionary = _modal_queue.pop_front()
 	_modal.show()
 	match String(m.type):
+		"master":
+			_modal_card(tr("V_MASTER_PICK_T"), tr("V_MASTER_PICK_B"), "")
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_theme_constant_override("separation", 6)
+			_modal_box.add_child(row)
+			for look in sim.cfg.start.master_looks:
+				var b := Button.new()
+				b.custom_minimum_size = Vector2(88, 110)
+				b.add_theme_stylebox_override("normal", _styles.card)
+				b.add_theme_stylebox_override("hover", _styles.card_hover)
+				b.add_theme_stylebox_override("pressed", _styles.card_hover)
+				b.pressed.connect(func() -> void:
+					sim.choose_master(String(look))
+					_sync_chars()
+					_save_game()
+					_next_modal())
+				var v := VBoxContainer.new()
+				v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b.add_child(v)
+				var p := _portrait(String(look), 70)
+				p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				v.add_child(p)
+				var l := _label(tr(String(_looks.get(look, {}).get("name_key", ""))), 12)
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				v.add_child(l)
+				row.add_child(b)
 		"intro":
 			_modal_card(tr("V_INTRO_T"), tr("V_INTRO_B"), "")
 			_modal_box.add_child(_button(tr("V_UI_OK"), _next_modal, "btn_green"))

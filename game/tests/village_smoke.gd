@@ -210,6 +210,26 @@ func _v5_checks() -> void:
 	_check(warned and raids >= 2, "一年內至少兩次攻山門且有警告（%d）" % raids)
 	_check(not ranking.is_empty() and int(ranking.rank) >= 1, "年底要有排行榜")
 	print("第一年排行：第 %d 名，本宗 %d 分" % [int(ranking.get("rank", 0)), v.sect_score()])
+	# 建築升級
+	var f0: Dictionary = v._of_type("field")[0]
+	v.popularity = 0.0
+	v.stones = 5000
+	_check(v.upgrade_block_reason(f0) == "V_ERR_POP", "人氣不夠不能升級")
+	v.popularity = 2000.0
+	var rate1 := v.lv_bonus(f0, "produce")
+	_check(v.upgrade_building(int(f0.id)) and v.upgrade_building(int(f0.id)) and v.upgrade_building(int(f0.id)), "升到 4 級")
+	_check(v.upgrade_block_reason(f0) == "V_ERR_MAX" and v.lv_bonus(f0, "produce") > rate1, "4 級是最高，產量加成變高")
+	var w2 := VillageSim.new(2)
+	w2.load_save(v.to_save().duplicate(true))
+	_check(w2.building_lv(w2.get_building(int(f0.id))) == 4, "建築等級要存檔")
+	_check(w2.master.has("pos"), "掌門位置要存檔")
+	# 掌門會走動
+	var mp: Array = v.master.pos.duplicate()
+	for i in 100:
+		v.tick(0.02)
+	_check(v.master.pos != mp or v.master.state == "sleep", "掌門會在地圖上走動")
+	v.choose_master("master_m")
+	_check(v.master_look == "master_m", "可以選掌門造型")
 	# 職業戰鬥：丹修補血、符修範圍
 	var m: Dictionary = v.mission_cfg("bamboo_grove")
 	var team: Array = []

@@ -8,7 +8,7 @@ extends RefCounted
 
 const SAVE_FIELDS := ["time", "stones", "popularity", "stage", "unlocked", "area", "buildings", "next_id",
 	"stock", "visitors", "disciples", "master_look", "stats", "active_combos", "pending_recruit", "rng_state", "names_used", "expedition",
-	"insight", "insights_done", "goals_done", "combos_seen", "next_raid", "raid"]
+	"insight", "insights_done", "goals_done", "combos_seen", "next_raid", "raid", "master"]
 
 var data: Dictionary
 var cfg: Dictionary
@@ -37,6 +37,7 @@ var goals_done: Array = []       ## 已達成的小目標 id
 var combos_seen: Array = []      ## 觸發過的組合（第一次觸發給參悟點、小目標用）
 var next_raid := -1              ## 下一次妖獸攻山門是第幾天（-1 = 還沒排）
 var raid: Dictionary = {}        ## 攻山門進行中：{state:"battle", team, seed, tier, hp_mult}
+var master: Dictionary = {}     ## 掌門在地圖上：{pos, path, state, timer}（沒有數值，只是晃來晃去摸魚）
 var expedition: Dictionary = {} ## 出任務中：{mission, team:[弟子 id], state("travel"／"battle"／"return"), at(到達或回來的時間), seed, result}
 
 var _astar := AStarGrid2D.new()
@@ -57,6 +58,8 @@ func _init(seed_value: int = 0) -> void:
 	_add_building("hall", int(h[0]), int(h[1]))
 	for i in int(cfg.start.disciples):
 		_add_disciple(_random_look(), _new_name())
+	var hd := door_of(_of_type("hall")[0])
+	master = {"pos": [float(hd.x), float(hd.y)], "path": [], "state": "idle", "timer": 0.0}
 	_rebuild_grid()
 
 
@@ -78,6 +81,7 @@ func tick(dt: float) -> Array[Dictionary]:
 		_new_day()
 	_tick_visitors(dt)
 	_tick_disciples(dt)
+	_tick_master(dt)
 	_tick_expedition()
 	_check_stage()
 	_check_goals()
@@ -187,6 +191,45 @@ func _add_building(type: String, x: int, y: int) -> Dictionary:
 	return b
 
 
+func building_lv(b: Dictionary) -> int:
+	return int(b.get("lv", 1))
+
+
+## 升級加成：(等級-1) × 每級加成。
+func lv_bonus(b: Dictionary, key: String) -> float:
+	return (building_lv(b) - 1) * float(cfg.upgrade[key])
+
+
+func upgrade_cost(b: Dictionary) -> int:
+	var lv := building_lv(b)
+	if lv >= int(cfg.upgrade.max):
+		return -1
+	return int(item_cfg(String(b.type)).cost) * int(cfg.upgrade.cost_mult[lv - 1])
+
+
+func upgrade_block_reason(b: Dictionary) -> String:
+	if String(b.get("cat", "")) == "decor":
+		return "V_ERR_DECOR"
+	var c := upgrade_cost(b)
+	if c < 0:
+		return "V_ERR_MAX"
+	if popularity_level() < int(cfg.upgrade.need_pop[building_lv(b)]):
+		return "V_ERR_POP"
+	if stones < c:
+		return "V_ERR_STONES"
+	return ""
+
+
+func upgrade_building(id: int) -> bool:
+	var b := get_building(id)
+	if b.is_empty() or upgrade_block_reason(b) != "":
+		return false
+	stones -= upgrade_cost(b)
+	b.lv = building_lv(b) + 1
+	_events.append({"type": "upgraded", "id": id, "lv": b.lv})
+	return true
+
+
 func expand_cost() -> int:
 	var costs: Array = cfg.expand.costs
 	var times := int((int(area[2]) - int(cfg.grid.start_area[2])) / (2 * int(cfg.expand.step)))
@@ -250,7 +293,7 @@ func find_path(from: Vector2i, to: Vector2i) -> Array:
 func total_appeal() -> float:
 	var a := 0.0
 	for b in buildings:
-		a += float(item_cfg(String(b.type)).get("appeal", 0))
+		a += float(item_cfg(String(b.type)).get("appeal", 0)) + lv_bonus(b, "appeal")
 	for cid in active_combos:
 		a += float(_combo(cid).get("effect", {}).get("appeal", 0))
 	return a
@@ -424,7 +467,7 @@ func _visitor_arrives(vis: Dictionary) -> void:
 		_next_visitor_goal(vis)
 		return
 	var c := item_cfg(String(b.type))
-	var price := int(round(int(c.price) * (1.0 + combo_bonus("price") + float(insight_bonus("price")))))
+	var price := int(round(int(c.price) * (1.0 + combo_bonus("price") + float(insight_bonus("price")) + lv_bonus(b, "price"))))
 	if c.has("stock"):
 		if float(stock.get(String(c.stock), 0.0)) < 1.0:
 			_next_visitor_goal(vis)
@@ -468,7 +511,7 @@ func free_beds() -> int:
 		var bc := item_cfg(String(b.type))
 		beds += int(bc.get("beds", 0))
 		if String(bc.get("kind", "")) == "dorm":
-			beds += int(float(insight_bonus("beds")))
+			beds += int(float(insight_bonus("beds"))) + int(lv_bonus(b, "beds"))
 	return beds - disciples.size()
 
 
@@ -540,7 +583,7 @@ func _pick_job(d: Dictionary) -> Dictionary:
 		var bc := item_cfg(String(b.type))
 		if String(bc.get("kind", "")) != "produce":
 			continue
-		if int(counts.get(int(b.id), 0)) >= int(bc.get("workers", 2)):
+		if int(counts.get(int(b.id), 0)) >= int(bc.get("workers", 2)) + int(lv_bonus(b, "workers")):
 			continue
 		if int(d.target) == int(b.id):
 			return b  # 原本的工作還有位子就繼續
@@ -554,7 +597,7 @@ func _produce(d: Dictionary, dt: float) -> void:
 	if b.is_empty():
 		return
 	var c := item_cfg(String(b.type))
-	var amount := float(c.rate) * dt * (1.0 + combo_bonus("produce") + float((insight_bonus("produce") as Dictionary).get(String(b.type), 0.0)))
+	var amount := float(c.rate) * dt * (1.0 + combo_bonus("produce") + float((insight_bonus("produce") as Dictionary).get(String(b.type), 0.0)) + lv_bonus(b, "produce"))
 	if String(c.product) == "insight":
 		amount *= 1.0 + combo_bonus("train")  # 靜心問道：靜室＋藏經閣
 	if c.has("uses"):
@@ -1013,6 +1056,36 @@ func resolve_battle() -> Dictionary:
 	return finish_battle(b)
 
 
+# ───────────────────────── 掌門 ─────────────────────────
+
+func choose_master(look: String) -> void:
+	if look in cfg.start.master_looks:
+		master_look = look
+
+
+## 掌門只是在宗門裡晃：散步、坐著摸魚、晚上睡覺。
+func _tick_master(dt: float) -> void:
+	if master.is_empty():
+		return
+	var mc: Dictionary = cfg.master
+	if master.state == "walk":
+		if _move_along(master, float(mc.speed) * dt):
+			master.state = "slack" if rng.randf() < float(mc.slack_chance) else "idle"
+			master.timer = 0.15 + rng.randf() * 0.25
+		return
+	master.timer = float(master.timer) - dt
+	if float(master.timer) > 0.0:
+		return
+	if hour() >= float(cfg.disciples.sleep_hours[0]):
+		master.state = "sleep"
+		master.timer = 1.0 - hour() + 0.03
+		return
+	var halls := _of_type("hall")
+	var base := door_of(halls[0]) if not halls.is_empty() else gate()
+	_walk_to(master, _random_free_near(base, int(mc.wander)))
+	master.state = "walk"
+
+
 # ───────────────────────── 走路 ─────────────────────────
 
 func _cell(pos: Array) -> Vector2i:
@@ -1113,6 +1186,9 @@ func load_save(d: Dictionary) -> void:
 		if d.has(f):
 			set(f, d[f])
 	rng.state = rng_state
+	if master.is_empty():
+		var hd := door_of(_of_type("hall")[0]) if not _of_type("hall").is_empty() else gate()
+		master = {"pos": [float(hd.x), float(hd.y)], "path": [], "state": "idle", "timer": 0.0}
 	for dd in disciples:  # 舊存檔沒有等級與血量
 		if not dd.has("lv"):
 			dd.lv = 1

@@ -29,7 +29,12 @@
    6
   ],
   "disciples": 2,
-  "master_look": "master_old"
+  "master_look": "master_old",
+  "master_looks": [
+   "master_old",
+   "master_m",
+   "master_f"
+  ]
  },
  "day_seconds": 2.0,
  "buildings": {
@@ -1181,5 +1186,37 @@
   },
   "lose_stone_share": 0.1,
   "lose_pop": 15
+ },
+ "upgrade": {
+  "_說明": "建築升級（GDD「地圖：自由擺放」）：第 n 級的花費 = 造價 × cost_mult[n-2]，要宗門人氣 need_pop[n-1] 級；每多一級的加成 produce／price／appeal／beds／workers。",
+  "max": 4,
+  "cost_mult": [
+   1,
+   2,
+   3
+  ],
+  "need_pop": [
+   0,
+   2,
+   3,
+   4
+  ],
+  "produce": 0.35,
+  "price": 0.2,
+  "appeal": 1,
+  "beds": 2,
+  "workers": 1
+ },
+ "master": {
+  "speed": 1.6,
+  "slack_chance": 0.45,
+  "wander": 4,
+  "lines": [
+   "V_MASTER_L1",
+   "V_MASTER_L2",
+   "V_MASTER_L3",
+   "V_MASTER_L4",
+   "V_MASTER_L5"
+  ]
  }
 }

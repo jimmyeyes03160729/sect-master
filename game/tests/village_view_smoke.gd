@@ -44,6 +44,17 @@ func _run() -> void:
 	_check(v.sim != null and v.sim.buildings.size() == 1, "新開局只有議事大廳")
 	_check(v._modal.visible, "新開局先跳開場說明")
 	_check(v._dock.get_child_count() == 2, "一開始下方只有建造、弟子兩顆按鈕")
+	await _shot("0_master")
+	# 選掌門：按第三個造型
+	var picks: Array = []
+	for b: Button in v._modal_box.find_children("*", "Button", true, false):
+		picks.append(b)
+	_check(picks.size() == 3, "掌門有三個造型可選")
+	if picks.size() == 3:
+		picks[2].pressed.emit()
+	await _frames()
+	_check(v.sim.master_look == "master_f", "選了女掌門")
+	_check(v._chars.has("m_master_f"), "地圖上有掌門")
 	await _shot("1_intro")
 	v._next_modal()
 	_check(not v._modal.visible, "開場說明可以關掉")
@@ -106,6 +117,16 @@ func _run() -> void:
 	await _frames()
 	_check(v._sheet.visible, "點議事大廳開資訊面板")
 	await _shot("5_building")
+	v._close_sheet()
+	# 建築升級：人氣 2 級以上、錢夠才能升
+	var fld: Dictionary = v.sim._of_type("field")[0]
+	v.sim.popularity = 200.0
+	v.sim.stones += 1000
+	_check(v.sim.upgrade_building(int(fld.id)) and v.sim.building_lv(fld) == 2, "靈田升到 2 級")
+	v._rebuild_objects()
+	v._show_building(fld)
+	await _frames()
+	await _shot("5b_upgrade")
 	v._close_sheet()
 	v._show_disciples()
 	await _frames()
