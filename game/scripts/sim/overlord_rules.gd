@@ -40,7 +40,7 @@ static func month(sim: RefCounted, events: Array[Dictionary]) -> int:
 		add_displeasure(sim, float(m.unpaid_displeasure) * float(short) / float(maxi(due, 1)))
 		events.append(sim._add_log("OV_LOG_DEBT", {"overlord": sim.overlord_name, "n": short, "debt": sim.tribute_debt}))
 	else:
-		add_displeasure(sim, -float(m.paid_relief))
+		add_displeasure(sim, -float(m.paid_relief) - ElderRules.effect(sim, "envoy", "monthly_relief"))
 	if sim.displeasure >= float(cfg(sim).war.punish_at) and sim.overlord_war.is_empty():
 		start_war(sim, "punish", events)
 	return pay
@@ -80,7 +80,7 @@ static func send_gift(sim: RefCounted) -> bool:
 	var g: Dictionary = cfg(sim).gift
 	sim.stones -= int(g.cost)
 	sim.last_gift_day = sim.total_days
-	add_displeasure(sim, -float(g.relief))
+	add_displeasure(sim, -float(g.relief) * (1.0 + ElderRules.effect(sim, "envoy", "gift_relief")))
 	sim._add_log("OV_LOG_GIFT", {"overlord": sim.overlord_name, "s": int(g.cost)})
 	return true
 
@@ -236,7 +236,8 @@ static func estimate(sim: RefCounted, master_join: bool) -> Dictionary:
 
 static func surrender_cost(sim: RefCounted) -> int:
 	var s: Dictionary = cfg(sim).war.surrender
-	return maxi(int(s.min), int(maxi(sim.stones, 0) * float(s.stones_ratio)))
+	var cost := maxi(int(s.min), int(maxi(sim.stones, 0) * float(s.stones_ratio)))
+	return int(round(cost * (1.0 - minf(ElderRules.effect(sim, "envoy", "surrender_cut"), 0.6))))  # 外務長老談判
 
 
 ## 投降賠款：付不出的部分記成欠款。獨立決戰投降＝放棄獨立。

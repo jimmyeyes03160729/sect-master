@@ -114,6 +114,19 @@ Isolated on a clean flat warm cream (#F5F2EB) background with soft ground shadow
 38. **法術與特效小圖**（一張圖排一列，間隔要大，米白底）：七種靈氣彈（金黃、木綠、水藍、火紅、土褐、雷紫、冰青，圓球帶小尾巴）、爆炎符（黃紙紅字符，不要真的中文字）、爆炸火花、金色護體光罩（半透明圓）、落雷（直的閃電）、奪魂黑紫霧氣。
 39. **跪地求饒**：可選，跪著拱手的姿勢（下方向一格就好）。
 
+**第九批還缺的圖（2026-12-05 盤點，提示詞在第 4 節「第九批」）**：
+
+| 編號 | 檔名（放 `art_src/`） | 內容 | 換掉什麼 |
+|---|---|---|---|
+| 9-A | `duel_poses_<角色>_gemini.png` | 出招姿勢表 4 欄 × 3 列（施法、揮砍、被打中），五套：`celadon_m`、`apricot_f`、`indigo_m`、`rose_f`、`sect_master` | 比武時角色只會走路／站著，靠刀光與法術撐場 |
+| 9-B | `duel_fx2_gemini.png` | 法術小圖第二張：靈氣彈 ×7（五行＋雷＋冰）、爆炎符、爆炸火花、金色護體光罩、奪魂黑紫霧 | 程式畫的圓球、符紙、爆炸、護盾、紫霧 |
+| 9-C | `duel_kneel_gemini.png` | 跪地拱手求饒，五套角色各一格（正面） | 求饒時用坐姿代替 |
+| 9-D | `duel_arena_lv1/2/4_gemini.jpeg` | 擂台第 1、2、4 級（第 3 級與竹林已有） | 其他等級沿用第 3 級圖 |
+
+- 姿勢表的頭部位置要跟同一角色的走路第 1 幀一樣高、一樣大（紙娃娃會用同一條切線把頭和身體分開，換上其他髮型）；被打中那列身體往後仰，但頭不要歪超過約 15 度。
+- 法術小圖跟第一批一樣用 **純洋紅 #FF00FF 底**（`tools/process_duel_fx.py` 去背），每格之間留大空白；角色姿勢表與跪姿用米白 #F5F2EB 底（`tools/process_art.py`）。
+- 交圖後要補：`process_duel_fx.py` 加第二張的切圖清單、`art.json` 的 `duel_fx` 登記新 key、`appearances` 加 `cast`／`slash`／`hit`／`kneel` 姿勢，`DuelView._draw_fighter` 出招時換姿勢。
+
 ## 4. 可直接複製給 Gemini 的提示詞
 
 **角色表範例（建議附上外門弟子原圖作為參考）：**
@@ -129,6 +142,42 @@ Columns = facing down, up (back view), left, right. Rows 1-4 = walking frames, R
 Using the exact same cute 2D indie management game art style as the reference (smooth thick dark-brown rounded outlines, clean flat cel-shading, cozy warm muted palette), draw a standalone Chinese xianxia [BUILDING] in flat front-facing top-down 3/4 orthographic view.
 Features: [ROOF COLOR & DETAILS], wooden pillars, [PROPS]. Keep any wooden plaque completely blank with strictly no text.
 Isolated on a clean flat warm cream (#F5F2EB) background with a soft ground shadow. No characters, no text, no watermark.
+```
+
+**第九批 9-A 出招姿勢（每套角色各生一張，附上該角色現有的角色表當參考）：**
+```
+Using the attached character sheet as the exact reference (same character, same outfit, same hairstyle, same head size, smooth thick dark-brown rounded outlines, clean flat cel-shading, squishy 2-head-tall chibi, cozy muted warm palette), draw a combat pose sprite sheet for a top-down xianxia duel game.
+Uniform 4 columns by 3 rows grid on a flat warm cream (#F5F2EB) background, generous empty space between cells, no grid lines, no borders, no text.
+Columns = facing down (front), up (back view), left, right.
+Row 1 = casting a spell: one palm thrust forward, a small soft glowing light in the palm, determined expression.
+Row 2 = melee swing: body twisted mid-swing, both arms swinging to one side, EMPTY hands (no weapon, the game draws the weapon), fierce expression.
+Row 3 = getting hit: body leaning back, arms flung out, wincing with eyes squeezed shut, small sweat drops.
+Keep the head the same size and at the same height as in the reference walking frames, head tilted no more than 15 degrees. Feet stay on the same baseline in every cell. No shadows under the feet except a tiny soft oval.
+```
+
+**第九批 9-B 法術小圖第二張：**
+```
+Cute 2D indie game spell effect sprites matching the attached reference effects (smooth thick rounded outlines, clean flat cel-shading, soft glow, cozy fantasy xianxia style).
+Arrange 12 separate effects in a 4 columns by 3 rows layout on a solid pure magenta (#FF00FF) background, very generous empty space between every effect, nothing touching, no grid lines, no text, no characters.
+Row 1: four glowing spirit orbs with a short comet tail pointing left — golden yellow, leaf green, water blue, flame red.
+Row 2: three more spirit orbs with tails — earthy brown, thunder violet, frost cyan; then a yellow paper talisman with abstract red swirl runes (no real Chinese characters).
+Row 3: a round orange fire explosion burst with sparks; a translucent golden dome-shaped protective light shield (round, glowing rim, see-through center); a swirling dark purple and black soul-draining mist wisp; a small cluster of white and gold hit sparks.
+Do not use any magenta or hot pink inside the effects themselves.
+```
+
+**第九批 9-C 跪地求饒：**
+```
+Using the attached character sheets as exact references, draw each of the five characters kneeling on both knees facing the viewer (front view), hands clasped and raised in a begging bow, teary eyes, sweat drop. Same art style, smooth thick dark-brown rounded outlines, squishy 2-head-tall chibi.
+One row of 5 cells on a flat warm cream (#F5F2EB) background, generous space between cells, no grid lines, no text.
+```
+
+**第九批 9-D 擂台（第 1、2、4 級各一張，附上第 3 級擂台圖當參考）：**
+```
+Using the attached duel arena as the exact style and camera reference (strict top-down orthographic view looking straight down, NOT 3/4 view, soft hand-painted cozy xianxia style), draw a square image of a circular sect duel arena, level [N]:
+- Level 1: a packed-dirt circle ringed by short wooden stakes and rope, patchy grass around it.
+- Level 2: a ring of rough grey flagstones with a few cracks, simple stone border.
+- Level 4: a polished white marble arena with an inlaid gold taiji pattern, four banner poles at the corners and two small bronze incense burners.
+Leave a ring of plain grass around the arena for spectators. The arena floor stays plain and readable in the middle. No characters, no text, no watermark.
 ```
 
 ## 5. 交件與匯入流程

@@ -25,7 +25,7 @@ const SAVE_FIELDS := [
 	"last_duel", "pending_duel",
 	"disciple_grievances", "grievance_incidents", "grievance_pair_orders", "pending_grievance_alert", "pending_private_duel",
 	"vassal", "displeasure", "tribute_now", "tribute_debt", "tribute_withheld", "last_gift_day",
-	"independence_retry_day", "overlord_war", "ransom_due", "last_war_report",
+	"independence_retry_day", "overlord_war", "ransom_due", "last_war_report", "elders",
 	"tournament", "foundation_pills", "foundation_pill_crafted_day", "tournament_pill_boost", "tournament_exempt_until", "last_public_tournament_day",
 ]
 
@@ -44,6 +44,7 @@ var overlord_name: String = ""
 var unpaid: bool = false            ## 上個月是否欠薪
 var history: Array[Dictionary] = []     ## 最近的日誌事件（含日期）
 var enforcer_id: int = -1           ## 執法長老是哪位弟子，-1 = 沒有
+var elders: Dictionary = {}         ## 工務／傳功／外務長老：職位 → 弟子 id（規則在 ElderRules）
 var punishment: String = ""         ## 門規罰法（economy.json 的 enforcer.punishments）
 var levels: Dictionary = {}         ## 建築等級：地點 id → 0~4（0 = 空地基）
 var plot_types: Dictionary = {}     ## 自由地基選定的設施類型：地點 id → 設施 id（如 "alchemy" / "field"）
@@ -224,6 +225,7 @@ func assign_job(disciple_id: int, job_id: String) -> void:
 		return  # 長老職位走 appoint_enforcer
 	if d.id == enforcer_id:
 		enforcer_id = -1
+	ElderRules.forget(self, d)
 	d.job = job_id
 	if job_id != "":
 		_add_log("LOG_ASSIGN", {"name": d.name}, {"job": data.jobs[job_id].name_key})
@@ -252,6 +254,7 @@ func appoint_enforcer(disciple_id: int) -> void:
 	if old == d:
 		enforcer_id = -1
 		return
+	ElderRules.forget(self, d)
 	enforcer_id = d.id
 	d.job = "enforcer"
 	_add_log("LOG_APPOINT", {"name": d.name})
@@ -437,7 +440,7 @@ func start_build(loc: String) -> bool:
 	var cost := build_cost(loc)
 	var lv := building_level(loc)
 	stones -= int(cost.stones)
-	construction = {"loc": loc, "target": lv + 1, "done": 0.0, "need": float(cost.work)}
+	construction = {"loc": loc, "target": lv + 1, "done": 0.0, "need": float(cost.work), "cost": int(cost.stones)}
 	_assign_builder()
 	if lv == 0:
 		_add_log("LOG_BUILD_START", {}, _plot_log_tparams(loc))
@@ -457,7 +460,7 @@ func start_build_typed(loc: String, btype: String) -> bool:
 	var cost := build_cost(loc, btype)
 	stones -= int(cost.stones)
 	plot_types[loc] = btype
-	construction = {"loc": loc, "target": 1, "done": 0.0, "need": float(cost.work), "btype": btype}
+	construction = {"loc": loc, "target": 1, "done": 0.0, "need": float(cost.work), "btype": btype, "cost": int(cost.stones)}
 	_assign_builder()
 	_add_log("LOG_BUILD_START", {}, _plot_log_tparams(loc))
 	return true
@@ -589,6 +592,8 @@ func building_mult(table: String, btype: String) -> float:
 
 ## 實際在做的職司：上班地點還沒蓋的人，先去打雜（有工地就去幫忙蓋）。
 func effective_job(d: Disciple) -> String:
+	if d.job != "" and data.jobs.has(d.job) and data.jobs[d.job].get("elder", false):
+		return d.job  # 長老在自己的地點辦公，地點沒蓋也不去打雜
 	if d.job != "" and not _job_location_ready(d.job):
 		return "chores"
 	return d.job
@@ -631,7 +636,10 @@ func _active_builder_id() -> int:
 
 ## 每天最多幾名雜役去工地（buildings.json 的 max_builders）。
 func max_builders() -> int:
-	return maxi(int(data.buildings.get("max_builders", 1)), 1)
+	var n := maxi(int(data.buildings.get("max_builders", 1)), 1)
+	if ElderRules.on_duty(self, "works"):
+		n += int(data.elders.works.extra_builders)  # 工務長老多派一名雜役
+	return n
 
 
 ## 這位雜役今天去不去工地。只有選了「上工」的雜役會來問，先到先得、滿額為止；
@@ -661,10 +669,12 @@ func _progress_construction(events: Array[Dictionary]) -> void:
 		if rng.randf() < float(data.buildings.stall_log_chance):
 			events.append(_add_log(_pick_line(data.events.stall_lines), {}, _plot_log_tparams(loc)))
 		return
-	construction.done = float(construction.done) + _build_units
+	construction.done = float(construction.done) + _build_units * (1.0 + ElderRules.effect(self, "works", "build_speed"))
 	if float(construction.done) >= float(construction.need):
 		levels[loc] = int(construction.target)
+		var paid := int(construction.get("cost", 0))
 		construction = {}
+		stones -= ElderRules.skim(self, "works", paid)  # 貪財的工務長老從造價裡揩油
 		events.append(_add_log("LOG_BUILD_DONE", {}, _plot_log_tparams(loc, {"lv": data.buildings.level_keys[levels[loc]]})))
 		events.append({"type": "building", "loc": loc, "level": levels[loc]})
 
@@ -673,7 +683,8 @@ func _progress_construction(events: Array[Dictionary]) -> void:
 func _building_mishaps(events: Array[Dictionary]) -> void:
 	var b: Dictionary = data.buildings
 	for loc in levels:
-		if int(levels[loc]) != 1 or rng.randf() >= float(b.mishap_chance):
+		var mishap := float(b.mishap_chance) * (1.0 - minf(ElderRules.effect(self, "works", "mishap_cut"), 0.9))
+		if int(levels[loc]) != 1 or rng.randf() >= mishap:
 			continue
 		var victim: Disciple = disciples[rng.randi_range(0, disciples.size() - 1)]
 		add_fortune(float(data.economy.fortune.mishap))
@@ -766,6 +777,8 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 			continue  # 程式觸發的事件（例如打輸仗後贖回掌門）受傷的人也可以當主角
 		if tf.has("trait") and not d.has_trait(tf.trait):
 			continue
+		if tf.get("spy", false) and not (d.spy != "" and d.spy_known and not d.spy_turned):
+			continue
 		if tf.has("job") and d.job != tf.job:
 			continue
 		if tf.has("min_align") and d.alignment < int(tf.min_align):
@@ -829,6 +842,8 @@ func trigger_card(id: String) -> bool:
 	if cast.is_empty():
 		return false
 	pending_card = {"id": id, "target": cast.target, "other": cast.other}
+	if data.stories.events[id].has("candidate"):
+		pending_card["cand"] = make_candidate(data.stories.events[id].candidate)
 	card_seen[id] = total_days
 	return true
 
@@ -877,6 +892,8 @@ func resolve_card(i: int) -> Dictionary:
 		var t := get_disciple(int(pending_card.target))
 		if opt.has("chance_stat") and t != null:
 			pct = float(t.get(String(opt.chance_stat))) / 100.0
+		if String(opt.get("bonus", "")) != "":
+			pct = minf(pct + ElderRules.effect(self, String(opt.bonus), "bargain_chance"), 0.95)  # 例如外務長老出面談判
 		ok = rng.randf() < pct
 	var fx: Dictionary = opt.get("effects", {}) if ok else opt.get("fail_effects", {})
 	_apply_card_effects(fx)
@@ -956,6 +973,8 @@ func _apply_card_effects(fx: Dictionary) -> void:
 			if int(fx.get("away" + suffix, 0)) > 0 and not d.is_away():
 				_set_activity(d, "wander")
 				d.away_days = int(fx.get("away" + suffix, 0))
+	if fx.has("spy") and t != null:
+		SpyRules.handle(self, t, String(fx.spy))
 	if fx.get("hand_over", false) and t != null:
 		_add_log("OV_LOG_HAND_OVER", {"name": t.name, "overlord": overlord_name})
 		remove_disciple(t)
@@ -1010,6 +1029,7 @@ func make_candidate(profile_id: String) -> Dictionary:
 	d.alignment = int(round((d.alignment + sect_alignment()) / 2.0))
 	d.look = rng.randi_range(0, 999)
 	_set_disciple_base_appearance(d)
+	d.spy = SpyRules.roll_faction(self, profile_id)  # 臥底：畫面上看不出來
 	var out := d.to_save()
 	out["source"] = profile_id
 	return out
@@ -1150,6 +1170,8 @@ func cultivation_mult(d: Disciple) -> float:
 	var m := 1.0 + float(v.per_level) * vein_level()
 	if d.element == vein_element:
 		m *= float(v.element_bonus)
+	if d != master:
+		m *= 1.0 + ElderRules.effect(self, "teaching", "cultivation")  # 傳功長老
 	return m * (1.0 + _tech_bonus(d, "cultivate"))
 
 
@@ -1159,6 +1181,8 @@ func tech_need(d: Disciple, id: String) -> float:
 
 ## 累積功法進度，滿了升一層；魔功會把人拉向偏魔。回傳是否升層。
 func _practice_technique(d: Disciple, amount: float) -> bool:
+	if d != master:
+		amount *= 1.0 + ElderRules.effect(self, "teaching", "technique")
 	var improved := false
 	for id in active_techniques(d):
 		var rate := 1.0 if id == d.technique else float(data.techniques.get("side_training_rate", 0.45))
@@ -1489,9 +1513,11 @@ func sell_to_trader() -> int:
 		return 0
 	for p in goods:
 		stock[p] = float(stock[p]) - int(goods[p])
-	var got := _sell_goods(String(data.market.trader_town), goods, float(data.market.trader_ratio))
+	var got := int(round(_sell_goods(String(data.market.trader_town), goods, float(data.market.trader_ratio)) \
+		* (1.0 + ElderRules.effect(self, "envoy", "trade_price"))))
 	stones += got
 	_add_log("LOG_SOLD_TRADER", {"amount": got})
+	stones -= ElderRules.skim(self, "envoy", got)
 	return got
 
 
@@ -1529,7 +1555,7 @@ func _resolve_caravan(d: Disciple, events: Array[Dictionary]) -> void:
 		events.append(_add_log("LOG_CARAVAN_ROBBED", {"name": d.name}, {"town": town_key}))
 		return
 	var trade_mult := 1.0 + d.skill("trade") * float(data.talents.skill_output_bonus) + _tech_bonus(d, "craft", "trade")
-	var got := int(round(_sell_goods(town, d.errand.goods) * trade_mult))
+	var got := int(round(_sell_goods(town, d.errand.goods) * trade_mult * (1.0 + ElderRules.effect(self, "envoy", "trade_price"))))
 	d.skills["trade"] = minf(d.skill("trade") + float(data.talents.skill_growth) * int(m.towns[town].days), 100.0)
 	if d.has_trait(String(m.skim_trait)) and rng.randf() < float(m.skim_chance):
 		var skim := int(round(got * float(m.skim_ratio)))
@@ -1539,6 +1565,7 @@ func _resolve_caravan(d: Disciple, events: Array[Dictionary]) -> void:
 		return
 	stones += got
 	events.append(_add_log("LOG_CARAVAN_BACK", {"name": d.name, "amount": got}, {"town": town_key}))
+	stones -= ElderRules.skim(self, "envoy", got)
 
 
 # ───────────────────────── 任務榜 ─────────────────────────
@@ -2059,7 +2086,8 @@ func _apply_activity_effects(d: Disciple, act_id: String) -> void:
 	elif act_id == "self_cultivate":
 		cult_gain *= building_mult("meditation_mult", "meditation")
 	if a.has("skill"):
-		var g := float(a.skill_gain) * (0.5 + d.comprehension / 100.0) * building_mult("training_skill_mult", "training")
+		var g := float(a.skill_gain) * (0.5 + d.comprehension / 100.0) * building_mult("training_skill_mult", "training") \
+			* (1.0 + ElderRules.effect(self, "teaching", "skill_gain"))
 		d.skills[a.skill] = minf(d.skill(a.skill) + g, 100.0)
 
 	# 修練功法：在靜室修煉、偷練、閉關職司時累積功法進度
@@ -2171,7 +2199,7 @@ func _check_breakthrough(d: Disciple, events: Array[Dictionary]) -> void:
 		return
 	if d.cultivation < breakthrough_threshold(d):
 		return
-	var chance := 0.5 + d.comprehension / 200.0 + fortune_bonus("breakthrough_div")
+	var chance := 0.5 + d.comprehension / 200.0 + fortune_bonus("breakthrough_div") + ElderRules.effect(self, "teaching", "breakthrough")
 	if d.realm == int(cfg.max_qi_layer) and tournament_pill_boost.erase(d.id):
 		chance = minf(0.97, chance + float(data.tournament.settings.pill_success_bonus))
 		events.append(_add_log("LOG_TOURNAMENT_PILL_USED", {"name": d.name}))
@@ -2242,6 +2270,7 @@ func _settle_month() -> Array[Dictionary]:
 	_market_month()
 	_refresh_missions()
 	_refresh_books()
+	SpyRules.month(self, events)  # 臥底動手、策反的幫忙、識破
 	events.append({"type": "month", "income": income, "cost": salary + tribute, "stones": stones, "unpaid": unpaid})
 	return events
 
@@ -2850,6 +2879,7 @@ func remove_disciple(d: Disciple) -> void:
 		return
 	if enforcer_id == d.id:
 		enforcer_id = -1
+	ElderRules.forget(self, d)
 	if int(pending_card.get("target", -2)) == d.id or int(pending_card.get("other", -2)) == d.id:
 		pending_card = {}
 	last_duel.erase(d.id)
@@ -2951,3 +2981,17 @@ func war_fight(master_join: bool) -> Dictionary:
 
 func master_can_fight() -> bool:
 	return OverlordRules.master_can_fight(self)
+
+
+# ───────────────────────── 工務／傳功／外務長老（ElderRules 的入口） ─────────────────────────
+
+func appoint_elder(post: String, disciple_id: int) -> void:
+	ElderRules.appoint(self, post, disciple_id)
+
+
+func elder_post_of(d: Disciple) -> String:
+	return ElderRules.post_of(self, d)
+
+
+func elder_of(post: String) -> Disciple:
+	return ElderRules.holder(self, post)

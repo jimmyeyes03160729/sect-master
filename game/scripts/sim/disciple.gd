@@ -31,6 +31,10 @@ var tech_progress: float = 0.0    ## 主修進度，沿用舊存檔欄位
 var tech_side: Dictionary = {}    ## 類別 → 副修功法 id
 var tech_book_progress: Dictionary = {} ## 非主修功法 id → 已累積的進度
 var errand: Dictionary = {}   ## 出門辦事：{"kind": "caravan"/"mission", ...}；空 = 一般下山或在宗門
+var spy: String = ""          ## 臥底：""＝不是；"overlord"／"gang"＝誰派來的（畫面上看不出來，SpyRules）
+var spy_known: bool = false    ## 已被識破
+var spy_turned: bool = false   ## 已策反（反過來幫宗門）
+var spy_suspicion: int = 0     ## 動手過幾次（越多越容易被識破）
 var look: int = -1            ## 外觀編號（-1 = 用 id 決定；招收的新弟子會隨機給，候選人預覽才會跟收下後一樣）
 var appearance: Dictionary = {}  ## 紙娃娃：head / body / expression 各保留各自的素材 ID。
 

@@ -1213,6 +1213,15 @@ func _refresh_card() -> void:
 	head.add_child(nb)
 	head.add_child(_character_card_actions(d.id))
 	_card_box.add_child(head)
+	if d.spy != "" and d.spy_known:
+		var side := tr(SpyRules.side_key(d))
+		_card_box.add_child(_label(t("UI_SPY_TURNED_TAG" if d.spy_turned else "UI_SPY_TAG", {"side": side}), C_JADE if d.spy_turned else C_RED, 14))
+	# 工務／傳功／外務長老：職位、作風、效果倍率
+	var post := sim.elder_post_of(d)
+	if post != "" and post != "enforcer":
+		_card_box.add_child(_label(_elder_line(post, d), C_JADE, 14))
+		if not ElderRules.on_duty(sim, post):
+			_card_box.add_child(_label(tr("UI_ELDER_OFF_DUTY"), C_RED, 13))
 
 	# 正在做什麼
 	var doing := HBoxContainer.new()
@@ -1335,13 +1344,25 @@ func _refresh_card() -> void:
 	elder.custom_minimum_size = Vector2(0, 44)
 	elder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	elder.add_theme_font_size_override("font_size", 15)
-	var is_elder := d.id == sim.enforcer_id
-	elder.text = tr("UI_DISMISS_ENFORCER" if is_elder else "UI_APPOINT_ENFORCER")
+	var held := sim.elder_post_of(d)
+	var is_elder := held != ""
+	if held == "enforcer":
+		elder.text = tr("UI_DISMISS_ENFORCER")
+	elif is_elder:
+		elder.text = tr("UI_ELDER_UNDO") + tr(sim.data.elders.posts[held].name_key)
+	else:
+		elder.text = tr("UI_APPOINT_ELDER")
 	_style_button(elder, "btn_yellow" if is_elder else "btn_green", "btn_green")
 	if not is_elder:
 		elder.add_theme_color_override("font_color", Color.WHITE)
 		elder.add_theme_color_override("font_hover_color", Color.WHITE)
-	elder.pressed.connect(_on_appoint.bind(d.id))
+	elder.pressed.connect(func() -> void:
+		if held == "enforcer":
+			_on_appoint(d.id)
+		elif is_elder:
+			_on_appoint_elder(held, d.id)
+		else:
+			_show_elder_picker(d.id))
 	actions.add_child(elder)
 	_card_box.add_child(actions)
 
@@ -2265,6 +2286,7 @@ func _refresh_building_card() -> void:
 	if loc == "hall":
 		_card_box.add_child(_sect_status_row())
 		_card_box.add_child(_label(t("UI_HEADCOUNT", {"n": sim.disciples.size(), "cap": sim.capacity()}), C_JADE, 15))
+		_card_box.add_child(_label(_elder_summary(), C_MUTED, 13))
 		_card_box.add_child(_overlord_summary())
 		var fair := Button.new()
 		fair.text = t("UI_FAIR", {"s": int(sim.data.economy.recruit.fair_cost)})
@@ -3777,3 +3799,89 @@ func _flush_tips() -> bool:
 	_event_box.add_child(ok)
 	_place_event_panel()
 	return true
+
+
+# ───────────────────────── 長老任命 ─────────────────────────
+# 執法長老沿用 appoint_enforcer；工務／傳功／外務走 ElderRules（數值在 data/elders.json）。
+
+func _elder_line(post: String, d: Disciple) -> String:
+	var q := ElderRules.ability(sim, post, d) * float(sim.data.elders.styles[ElderRules.style(sim, d)].mult)
+	return t("UI_ELDER_LINE", {"post": tr(sim.data.elders.posts[post].name_key),
+		"style": tr(sim.data.elders.styles[ElderRules.style(sim, d)].name_key), "q": "%.2f" % q})
+
+
+func _elder_summary() -> String:
+	var parts: Array = []
+	var e := sim.enforcer()
+	if e != null:
+		parts.append("%s %s" % [tr("JOB_ENFORCER"), e.name])
+	for post in ElderRules.posts(sim):
+		var h := sim.elder_of(post)
+		if h != null:
+			parts.append("%s %s" % [tr(sim.data.elders.posts[post].name_key), h.name])
+	return t("UI_ELDER_SUMMARY", {"list": "、".join(parts)}) if not parts.is_empty() else tr("UI_ELDER_SUMMARY_NONE")
+
+
+## 任命長老：列出四個職位（執法、工務、傳功、外務），說明、現任、這位弟子擔任的話能力多少。
+func _show_elder_picker(disciple_id: int) -> void:
+	var d := sim.get_disciple(disciple_id)
+	if d == null:
+		return
+	_select(-1)
+	_clear_event_box()
+	var head := HBoxContainer.new()
+	var title := _label(t("UI_ELDER_PICK_TITLE", {"name": d.name}), C_RED, 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_close_button(_hide_event_panel))
+	_event_box.add_child(head)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	for post in ["enforcer"] + ElderRules.posts(sim):
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 1)
+		var holder: Disciple
+		var name_key: String
+		var desc_key: String
+		var style_key: String
+		var q_text := ""
+		if post == "enforcer":
+			holder = sim.enforcer()
+			name_key = "JOB_ENFORCER"
+			desc_key = "ELDER_ENFORCER_DESC"
+			style_key = sim.data.economy.enforcer.styles[sim.enforcer_style(d)].name_key
+		else:
+			var pc: Dictionary = sim.data.elders.posts[post]
+			holder = sim.elder_of(post)
+			name_key = pc.name_key
+			desc_key = pc.desc_key
+			style_key = sim.data.elders.styles[ElderRules.style(sim, d)].name_key
+			q_text = "%.2f" % (ElderRules.ability(sim, post, d) * float(sim.data.elders.styles[ElderRules.style(sim, d)].mult))
+		box.add_child(_label(tr(name_key), C_INK, 16))
+		box.add_child(_wrap_label(tr(desc_key), C_MUTED, 13))
+		box.add_child(_label(t("UI_ELDER_HOLDER", {"name": holder.name}) if holder != null else tr("UI_ELDER_VACANT"), C_MUTED, 13))
+		if q_text != "":
+			box.add_child(_label(t("UI_ELDER_PREVIEW", {"name": d.name, "q": q_text, "style": tr(style_key)}), C_JADE, 13))
+		var p := String(post)
+		var b := _card_button(tr("UI_ELDER_DO"), "btn_green", func() -> void:
+			_hide_event_panel()
+			if p == "enforcer":
+				_on_appoint(disciple_id)
+			else:
+				_on_appoint_elder(p, disciple_id)
+			_select(disciple_id), holder == d)
+		b.custom_minimum_size = Vector2(0, 34)
+		box.add_child(b)
+		list.add_child(box)
+		list.add_child(HSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(300, mini(int(size.y) - 220, 460))
+	scroll.add_child(list)
+	_event_box.add_child(scroll)
+	_place_event_panel()
+
+
+func _on_appoint_elder(post: String, disciple_id: int) -> void:
+	_run_command(func() -> void: sim.appoint_elder(post, disciple_id))
+	_move_sprites()

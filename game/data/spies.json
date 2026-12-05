@@ -1,0 +1,36 @@
+{
+  "_說明": "臥底（GDD「長老」一節後的臥底段落）。recruit_chance：各招收來源的候選人是臥底的機率（還要有上級宗門或黑道仇恨才會有）；faction_weight：上級（vassal 才有，越不滿越高）與黑道（grudge 才有）的權重；month：每月破壞機率與各種破壞的數值；detect：識破機率；handle：處置結果。",
+  "recruit_chance": {"walkin": 0.08, "fair": 0.05, "bought": 0.15, "orphan": 0.0, "envoy": 0.7},
+  "faction_weight": {"overlord_base": 1.0, "overlord_per_displeasure": 0.02, "gang_per_grudge": 1.0},
+  "month": {
+    "act_chance": 0.5,
+    "overlord": {"leak": 0.6, "steal": 0.4},
+    "gang": {"steal": 0.4, "stock": 0.35, "sabotage": 0.25},
+    "leak_displeasure": 6,
+    "steal_ratio": 0.08,
+    "steal_min": 5,
+    "steal_max": 60,
+    "stock_ratio": 0.25,
+    "sabotage_ratio": 0.3,
+    "turned_displeasure": -4,
+    "turned_grudge_chance": 0.3
+  },
+  "detect": {
+    "base": 0.02,
+    "per_suspicion": 0.03,
+    "enforcer": 0.12,
+    "envoy": 0.08,
+    "confess_loyalty": 85,
+    "confess_chance": 0.15,
+    "max": 0.6
+  },
+  "handle": {
+    "expel_displeasure": 5,
+    "harsh_displeasure": 10,
+    "harsh_deter": 45,
+    "harsh_mood_all": -6,
+    "harsh_align_all": -3,
+    "flee_stones_ratio": 0.1,
+    "flee_stones_max": 80
+  }
+}

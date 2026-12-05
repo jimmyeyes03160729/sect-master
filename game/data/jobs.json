@@ -107,5 +107,35 @@
     "robe": "#7a3a3a",
     "skill": "combat",
     "skill_mult": 2.0
+  },
+  "works_elder": {
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 0.4,
+    "mood": -0.2,
+    "elder": true,
+    "name_key": "JOB_WORKS_ELDER",
+    "location": "plaza",
+    "robe": "#8a6a3a"
+  },
+  "teach_elder": {
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 0.4,
+    "mood": -0.2,
+    "elder": true,
+    "name_key": "JOB_TEACH_ELDER",
+    "location": "training",
+    "robe": "#3d6e7a"
+  },
+  "envoy_elder": {
+    "product": "",
+    "daily_output": 0.0,
+    "cultivation": 0.4,
+    "mood": -0.2,
+    "elder": true,
+    "name_key": "JOB_ENVOY_ELDER",
+    "location": "hall",
+    "robe": "#6a4a8a"
   }
 }

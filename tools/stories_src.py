@@ -13,7 +13,7 @@
            chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
            以及失敗時的 fail_result / fail_effects
   candidate：這張卡附一位候選人（fair / walkin / orphan / bought，見 economy.json 的 recruit.profiles），文字用 {cand}
-效果 key：displeasure（上級不滿值）、tribute（每月貢金永久增減）、pay_debt（補繳欠款）、hand_over（主角被押去當人質，從宗門除名）、subjugate（被迫臣服，貢金 ×1.5）、lose_technique（藏經閣隨機少一本功法）、duel（"spar"／"death"，主角和配角上演武場比武）、stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
+效果 key：displeasure（上級不滿值）、tribute（每月貢金永久增減）、pay_debt（補繳欠款）、hand_over（主角被押去當人質，從宗門除名）、spy（處置臥底："expel"／"turn"／"flee"／"harsh"，見 SpyRules.handle）、subjugate（被迫臣服，貢金 ×1.5）、lose_technique（藏經閣隨機少一本功法）、duel（"spar"／"death"，主角和配角上演武場比武）、stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
           fortune（氣運）、faith（信仰）、technique（功法 id，或 "random:最高品階"），
           以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
           後面加 _other 是配角、加 _all 是全宗。
@@ -242,7 +242,7 @@ ev("overlord_poach", "上級要人", "{overlord}看上了{name}，想把人調�
 
 ev("overlord_raise", "上級加價", "{overlord}來函：「近來開銷大，各附屬宗門每月貢金一律加 10 靈石。」", [
     opt("認了", "回信寫得很恭敬，{overlord}很滿意。", effects={"tribute": 10, "displeasure": -5}),
-    opt("派人去討價還價", "使者說得口沫橫飛，對方最後只加 5 靈石。", chance=0.5, effects={"tribute": 5},
+    opt("派人去討價還價", "使者說得口沫橫飛，對方最後只加 5 靈石。", chance=0.5, bonus="envoy", effects={"tribute": 5},
         fail_result="對方嫌你們不識相，照加 10 靈石，還記了一筆。", fail_effects={"tribute": 10, "displeasure": 10}),
     opt("一口回絕", "回信只有兩個字：「不給。」{overlord}氣得摔了茶杯。", effects={"displeasure": 25}),
 ], need={"vassal": True, "min_day": 60}, cooldown=240, weight=8)
@@ -278,6 +278,19 @@ ev("master_captured", "贖回掌門", "掌門被{overlord}押走了。使者說�
     opt("讓{name}去當人質", "{name}含著淚下山，換回了掌門。", effects={"hand_over": True, "mood_all": -5}),
     opt("付不出來……", "掌門在臣服書上按了手印才被放回來，往後貢金加五成。", effects={"subjugate": True}),
 ], need={"trigger_only": True})
+
+ev("spy_caught", "抓到臥底", "{name}半夜在後山跟陌生人碰頭，懷裡還揣著宗門的帳本。是別人派來的臥底。", [
+    opt("逐出山門", "{name}被押到山門外，回頭看了一眼，頭也不回地走了。", effects={"spy": "expel"}),
+    opt("將計就計，策反他", "{name}沉默了很久，最後跪下來說：「以後我只聽掌門的。」", chance_stat="loyalty", bonus="envoy",
+        effects={"spy": "turn"},
+        fail_result="{name}嘴上答應，當天夜裡就捲了一包靈石翻牆跑了。", fail_effects={"spy": "flee"}),
+    opt("廢去修為，殺雞儆猴", "全宗弟子都看見了。之後好一陣子，沒人敢在大白天摸魚。", effects={"spy": "harsh"}),
+], target={"spy": True}, need={"trigger_only": True})
+
+ev("overlord_exchange", "交流弟子", "{overlord}派人送來一位年輕弟子{cand}，說是「兩宗交流，互通有無」。", [
+    opt("收下", "{cand}恭恭敬敬地行了禮，住進了弟子房。看起來很老實。", effects={"recruit": True}),
+    opt("婉拒", "使者臉色一沉，帶著人走了。", effects={"displeasure": 6}),
+], candidate="envoy", need={"vassal": True, "room": True, "min_day": 90}, cooldown=300, weight=6)
 
 ev("elder_red_envelopes", "長老的紅包", "有弟子偷偷告狀：執法長老{elder}收紅包收到袖子都塞不下了。", [
     opt("搜他的袖子", "搜出一大把靈石，全部充公。{elder}說那是他的私房錢。", effects={"stones": 12, "mood": -10}),
@@ -406,7 +419,7 @@ def main():
         for i, o in enumerate(e["options"], start=1):
             oo = {"text": f"{k}_O{i}", "result": f"{k}_R{i}", "effects": o.get("effects", {})}
             strings += [(f"{k}_O{i}", o["text"]), (f"{k}_R{i}", o["result"])]
-            for key in ("cost", "cost_var", "need_tech", "chance", "chance_stat", "need_stock", "fail_effects"):
+            for key in ("cost", "cost_var", "need_tech", "chance", "chance_stat", "bonus", "need_stock", "fail_effects"):
                 if key in o:
                     oo[key] = o[key]
             if "fail_result" in o:

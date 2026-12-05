@@ -19,6 +19,8 @@ sim_smoke:sect-ci-sim
 free_plots_smoke:sect-ci-plots
 plot_type_ids_smoke:sect-ci-plot-types
 overlord_smoke:sect-ci-overlord
+elder_smoke:sect-ci-elder
+spy_smoke:sect-ci-spy
 grievance_smoke:sect-ci-grievance
 tournament_smoke:sect-ci-tournament
 technique_training_smoke:sect-ci-technique

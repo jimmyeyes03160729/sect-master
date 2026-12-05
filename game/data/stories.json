@@ -1069,6 +1069,7 @@
             "tribute": 5
           },
           "chance": 0.5,
+          "bonus": "envoy",
           "fail_effects": {
             "tribute": 10,
             "displeasure": 10
@@ -1273,6 +1274,74 @@
       "need": {
         "trigger_only": true
       }
+    },
+    "spy_caught": {
+      "weight": 10,
+      "title": "EV_SPY_CAUGHT_T",
+      "body": "EV_SPY_CAUGHT_B",
+      "options": [
+        {
+          "text": "EV_SPY_CAUGHT_O1",
+          "result": "EV_SPY_CAUGHT_R1",
+          "effects": {
+            "spy": "expel"
+          }
+        },
+        {
+          "text": "EV_SPY_CAUGHT_O2",
+          "result": "EV_SPY_CAUGHT_R2",
+          "effects": {
+            "spy": "turn"
+          },
+          "chance_stat": "loyalty",
+          "bonus": "envoy",
+          "fail_effects": {
+            "spy": "flee"
+          },
+          "fail_result": "EV_SPY_CAUGHT_F2"
+        },
+        {
+          "text": "EV_SPY_CAUGHT_O3",
+          "result": "EV_SPY_CAUGHT_R3",
+          "effects": {
+            "spy": "harsh"
+          }
+        }
+      ],
+      "need": {
+        "trigger_only": true
+      },
+      "target": {
+        "spy": true
+      }
+    },
+    "overlord_exchange": {
+      "weight": 6,
+      "title": "EV_OVERLORD_EXCHANGE_T",
+      "body": "EV_OVERLORD_EXCHANGE_B",
+      "options": [
+        {
+          "text": "EV_OVERLORD_EXCHANGE_O1",
+          "result": "EV_OVERLORD_EXCHANGE_R1",
+          "effects": {
+            "recruit": true
+          }
+        },
+        {
+          "text": "EV_OVERLORD_EXCHANGE_O2",
+          "result": "EV_OVERLORD_EXCHANGE_R2",
+          "effects": {
+            "displeasure": 6
+          }
+        }
+      ],
+      "cooldown": 300,
+      "need": {
+        "vassal": true,
+        "room": true,
+        "min_day": 90
+      },
+      "candidate": "envoy"
     },
     "elder_red_envelopes": {
       "weight": 12,

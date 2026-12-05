@@ -218,6 +218,25 @@
           30,
           50
         ]
+      },
+      "envoy": {
+        "source_key": "SRC_ENVOY",
+        "root": [
+          30,
+          70
+        ],
+        "comprehension": [
+          30,
+          75
+        ],
+        "loyalty": [
+          40,
+          60
+        ],
+        "mood": [
+          60,
+          80
+        ]
       }
     },
     "fair_cost": 30,
