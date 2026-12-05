@@ -28,7 +28,7 @@
    8,
    6
   ],
-  "disciples": 2,
+  "disciples": 3,
   "master_look": "master_old",
   "master_looks": [
    "master_old",
@@ -42,7 +42,7 @@
    "size": 3,
    "cost": 0,
    "kind": "core",
-   "beds": 1,
+   "beds": 2,
    "appeal": 5,
    "name_key": "V_B_HALL"
   },
@@ -64,7 +64,8 @@
    "price": 4,
    "uses": "herb",
    "appeal": 3,
-   "name_key": "V_B_RESTAURANT"
+   "name_key": "V_B_RESTAURANT",
+   "staff": 1
   },
   "inn": {
    "size": 2,
@@ -73,7 +74,8 @@
    "service": "lodge",
    "price": 10,
    "appeal": 3,
-   "name_key": "V_B_INN"
+   "name_key": "V_B_INN",
+   "staff": 1
   },
   "tea_house": {
    "size": 2,
@@ -82,7 +84,8 @@
    "service": "rest",
    "price": 3,
    "appeal": 6,
-   "name_key": "V_B_TEA_HOUSE"
+   "name_key": "V_B_TEA_HOUSE",
+   "staff": 1
   },
   "alchemy": {
    "size": 2,
@@ -103,7 +106,8 @@
    "stock": "pill",
    "price": 18,
    "appeal": 4,
-   "name_key": "V_B_PILL_SHOP"
+   "name_key": "V_B_PILL_SHOP",
+   "staff": 1
   },
   "weapon_shop": {
    "size": 2,
@@ -113,7 +117,8 @@
    "stock": "weapon",
    "price": 25,
    "appeal": 4,
-   "name_key": "V_B_WEAPON_SHOP"
+   "name_key": "V_B_WEAPON_SHOP",
+   "staff": 1
   },
   "dorm": {
    "size": 2,
@@ -361,7 +366,8 @@
   }
  ],
  "start_unlocked": [
-  "field"
+  "field",
+  "road"
  ],
  "visitors": {
   "per_day_base": 0.6,
@@ -373,7 +379,7 @@
    60
   ],
   "budget_per_level": 10,
-  "speed": 3.0,
+  "speed": 4.5,
   "wants": [
    "eat",
    "buy",
@@ -396,7 +402,8 @@
    "scholar",
    "bob",
    "headband"
-  ]
+  ],
+  "wait": 0.4
  },
  "popularity": {
   "levels": [
@@ -412,12 +419,17 @@
   "per_sat": 0.02
  },
  "disciples": {
-  "speed": 2.2,
+  "speed": 4.0,
   "salary": 3,
-  "slack_chance": 0.25,
+  "slack_chance": 0.1,
   "sleep_hours": [
    0.85,
    1.0
+  ],
+  "strike_per_day": 0.12,
+  "strike_time": [
+   0.25,
+   0.5
   ]
  },
  "combat": {
@@ -1208,7 +1220,7 @@
   "workers": 1
  },
  "master": {
-  "speed": 1.6,
+  "speed": 2.5,
   "slack_chance": 0.45,
   "wander": 4,
   "lines": [
@@ -1822,5 +1834,11 @@
    "talisman",
    "healer"
   ]
+ },
+ "road": {
+  "_說明": "道路：一格 cost 靈石；走在路上速度 × speed；尋路權重 path_weight（越小越會繞去走路）。",
+  "cost": 3,
+  "speed": 1.8,
+  "path_weight": 0.4
  }
 }

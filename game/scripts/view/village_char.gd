@@ -12,6 +12,7 @@ var dir := "down_left"         ## down_left / down_right / up_left / up_right
 var label := ""
 var label_color := Color(1, 1, 1)
 var show_label := false
+var bubble := ""                ## 頭上的對話泡泡（例如「罷工！」）
 var hp_ratio := -1.0            ## 0～1 時頭上畫血條（競技場用）
 
 var _walk: Texture2D
@@ -75,6 +76,12 @@ func _draw() -> void:
 		var by := -w + FOOT * SCALE - 10.0
 		draw_rect(Rect2(-bw / 2.0 - 1, by - 1, bw + 2, 8), Color(0.15, 0.1, 0.06, 0.8))
 		draw_rect(Rect2(-bw / 2.0, by, bw * clampf(hp_ratio, 0.0, 1.0), 6), Color("#5bbf6a") if hp_ratio > 0.3 else Color("#e0503a"))
+	if bubble != "" and font != null:
+		var bw2 := font.get_string_size(bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14.0
+		var by2 := -w + FOOT * SCALE - 26.0 - absf(sin(_anim * 4.0)) * 3.0
+		draw_rect(Rect2(-bw2 / 2.0, by2 - 16, bw2, 22), Color("#fff4e8"))
+		draw_rect(Rect2(-bw2 / 2.0, by2 - 16, bw2, 22), Color("#b8432f"), false, 2.0)
+		draw_string(font, Vector2(-bw2 / 2.0 + 7, by2), bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#b8432f"))
 	if show_label and label != "":
 		_text(label, Vector2(0, 14), label_color, 13, true)
 

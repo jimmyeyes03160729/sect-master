@@ -182,6 +182,8 @@ func _on_event(e: Dictionary) -> void:
 			var at: Vector2 = _chars[key].position + Vector2(0, -90)
 			if e.fx == "pay":
 				_spawn_float("+%d" % int(e.n), at, C_GOLD, 36)
+			elif e.fx == "no_staff":
+				_spawn_float(tr("V_NO_STAFF"), at, Color("#d8d0c0"), 24)
 			else:
 				_spawn_float("+%d %s" % [int(e.n), tr("V_ITEM_" + String(e.item).to_upper())], at, Color("#b7f0a0"), 30)
 		"combo":
@@ -202,6 +204,12 @@ func _on_event(e: Dictionary) -> void:
 			_show_toast(tr("V_MONTH").format({"n": e.salary}))
 		"built", "expand":
 			_rebuild_objects()
+		"road":
+			_ground.queue_redraw()
+		"strike":
+			var sk := "d%d" % int(e.id)
+			if _chars.has(sk):
+				_spawn_float(tr("V_STRIKE"), _chars[sk].position + Vector2(0, -100), Color("#ff8a70"), 28)
 		"upgraded":
 			_rebuild_objects()
 			var ub := sim.get_building(int(e.id))
@@ -325,10 +333,25 @@ func _draw_ground() -> void:
 	var a := sim.area
 	_tex_poly(_cells_poly(a[0], a[1], a[2], a[3]), grass, Color(1, 1, 1))
 	_ground.draw_polyline(_cells_poly(0, 0, w, h, true), Color("#5c7a3c"), 4.0)
-	# 山門大道：從議事大廳門口直直通到地圖邊
-	var road := _cells_poly(gate.x, hall_door.y, 1, h - hall_door.y)
-	_tex_poly(road, stone, Color(1, 1, 1))
-	_ground.draw_polyline(_cells_poly(gate.x, hall_door.y, 1, h - hall_door.y, true), Color(0.42, 0.36, 0.26, 0.5), 3.0)
+	# 道路：每格貼石板，只在旁邊不是路的那一邊畫邊線（連起來是一整條路，不會一格一格像鱗片）
+	for r in sim.roads:
+		_tex_poly(_cells_poly(int(r[0]), int(r[1]), 1, 1), stone, Color(1, 1, 1))
+	var edge := Color(0.42, 0.36, 0.26, 0.55)
+	for r in sim.roads:
+		var x := int(r[0])
+		var y := int(r[1])
+		var t := scr(x, y)
+		var rr := scr(x + 1, y)
+		var bb := scr(x + 1, y + 1)
+		var ll := scr(x, y + 1)
+		if not sim.is_road(Vector2i(x, y - 1)):
+			_ground.draw_line(t, rr, edge, 3.0)
+		if not sim.is_road(Vector2i(x + 1, y)):
+			_ground.draw_line(rr, bb, edge, 3.0)
+		if not sim.is_road(Vector2i(x, y + 1)):
+			_ground.draw_line(bb, ll, edge, 3.0)
+		if not sim.is_road(Vector2i(x - 1, y)):
+			_ground.draw_line(ll, t, edge, 3.0)
 	# 山門：大道盡頭兩根燈籠柱
 	var pole := _iso_tex("lantern_pole")
 	if pole != null:
@@ -375,6 +398,8 @@ func _draw_overlay() -> void:
 		_overlay.draw_line(scr(a[0] + i, a[1]), scr(a[0] + i, a[1] + a[3]), Color(1, 1, 1, 0.18), 2.0)
 	for i in range(int(a[3]) + 1):
 		_overlay.draw_line(scr(a[0], a[1] + i), scr(a[0] + a[2], a[1] + i), Color(1, 1, 1, 0.18), 2.0)
+	if _placing == "road":
+		return
 	var n := int(sim.item_cfg(_placing).size)
 	var ok := sim.place_block_reason(_placing, _ghost_cell.x, _ghost_cell.y) == ""
 	for dx in n:
@@ -478,14 +503,15 @@ func _sync_one(key: String, who: Dictionary, visitor: bool) -> void:
 			ch.dir = "down_left" if mv.y >= 0 else "up_left"
 	ch.position = np
 	var st := String(who.state)
-	ch.visible = st not in ["inside", "away", "work"]  # 上工的弟子在建築裡面
+	ch.visible = st not in ["inside", "away"]
+	ch.bubble = tr("V_STRIKE_BUBBLE") if st in ["strike", "walk_strike"] else ""
 	match st:
-		"walk", "leave", "walk_work", "walk_idle":
+		"walk", "leave", "walk_work", "walk_idle", "walk_strike":
 			ch.state = "walk" if not who.path.is_empty() else "stand"
-		"work":
+		"work":  # 站在建築上幹活（顧店的也在店前忙）
 			ch.state = "work"
-			ch.dir = "up_right"
-		"slack":
+			ch.dir = "down_left"
+		"slack", "strike":
 			ch.state = "slack"
 		"sleep":
 			ch.state = "sleep"
@@ -573,6 +599,17 @@ func _on_map_input(ev: InputEvent) -> void:
 
 func _on_tap(pos: Vector2) -> void:
 	var c := _cell_at(pos)
+	if _placing == "road":  # 鋪路：點一下鋪一格，再點一次拆掉
+		if sim.is_road(c):
+			sim.remove_road(c.x, c.y)
+		elif sim.place_road(c.x, c.y):
+			_spawn_float("-%d" % int(sim.cfg.road.cost), scr(c.x + 0.5, c.y + 0.5) + Vector2(0, -20), Color("#ffb0a0"), 22)
+		for e in sim.tick(0.0):
+			_on_event(e)
+		_place_reason.text = tr(sim.road_block_reason(c.x, c.y)) if sim.road_block_reason(c.x, c.y) not in ["", "V_ERR_OCCUPIED"] else tr("V_ROAD_HINT")
+		_refresh_hud()
+		_save_game()
+		return
 	if _placing != "":
 		var n := int(sim.item_cfg(_placing).size)
 		_set_ghost(c - Vector2i(n / 2, n / 2))
@@ -612,6 +649,20 @@ func _building_at_screen(pos: Vector2) -> Dictionary:
 
 
 # ───────────────────────── 擺放 ─────────────────────────
+
+## 鋪路模式：不用預覽圖，點地圖直接鋪；下方只留「完成」。
+func _start_road() -> void:
+	_close_sheet()
+	_placing = "road"
+	_ghost.hide()
+	_place_name.text = tr("V_ROAD_TITLE").format({"n": int(sim.cfg.road.cost)})
+	_place_reason.text = tr("V_ROAD_HINT")
+	_place_reason.add_theme_color_override("font_color", C_MUTED)
+	_place_ok.hide()
+	_place_bar.show()
+	_dock.hide()
+	_overlay.queue_redraw()
+
 
 func _start_placing(type: String) -> void:
 	_close_sheet()
@@ -679,6 +730,7 @@ func _next_free_spot(type: String, from: Vector2i) -> Vector2i:
 
 func _stop_placing() -> void:
 	_placing = ""
+	_place_ok.show()
 	_ghost.hide()
 	_place_bar.hide()
 	_dock.show()
@@ -1009,8 +1061,12 @@ func _show_build_menu() -> void:
 	for tab in ["building", "decor"]:
 		var b := _button(tr("V_UI_TAB_BUILD" if tab == "building" else "V_UI_TAB_DECOR"),
 			func() -> void: _build_tab = tab; _show_build_menu(), "btn_green" if _build_tab == tab else "btn_yellow", 15)
-		b.custom_minimum_size = Vector2(90, 36)
+		b.custom_minimum_size = Vector2(70, 36)
 		tabs.add_child(b)
+	if sim.is_unlocked("road"):
+		var rb := _button(tr("V_UI_TAB_ROAD"), _start_road, "btn_yellow", 15)
+		rb.custom_minimum_size = Vector2(70, 36)
+		tabs.add_child(rb)
 	if sim.is_unlocked("expand") and sim.expand_cost() > 0:
 		var ex := _button(tr("V_UI_EXPAND").format({"n": sim.expand_cost()}), _do_expand, "btn_yellow", 13)
 		ex.custom_minimum_size = Vector2(0, 36)
@@ -1099,6 +1155,8 @@ func _show_building(b: Dictionary) -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	v.add_child(_label(_short_info(String(b.type)), 14, C_JADE))
+	if String(c.get("kind", "")) == "shop":
+		v.add_child(_label(tr("V_INFO_STAFF"), 12, C_JADE if sim.shop_staffed(b) else C_RED))
 	if c.has("uses"):
 		v.add_child(_label(tr("V_INFO_NEEDS").format({"item": tr("V_ITEM_" + String(c.uses).to_upper())}), 13, C_MUTED))
 	if c.has("stock"):

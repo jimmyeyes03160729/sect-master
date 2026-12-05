@@ -232,6 +232,32 @@ func _run() -> void:
 	v._battle.closed.emit(v._battle._result)
 	await _frames()
 	_check(v._battle == null and v.sim.raid.is_empty(), "攻山門結束")
+	# 鋪路
+	v._start_road()
+	var roads0: int = v.sim.roads.size()
+	var hd: Vector2i = v.sim.door_of(v.sim._of_type("hall")[0])
+	for k in range(1, 4):
+		var cell := Vector2i(hd.x - k, hd.y)
+		v._on_tap(v._world.position + v.scr(cell.x + 0.5, cell.y + 0.5) * v._zoom)
+	_check(v.sim.roads.size() > roads0, "點地圖可以鋪路")
+	await _frames()
+	await _shot("24_road")
+	v._stop_placing()
+	# 罷工：讓一名上工的弟子罷工
+	for i in 200:
+		for e in v.sim.tick(0.02):
+			v._on_event(e)
+	var striker: Dictionary = {}
+	for d in v.sim.disciples:
+		if d.state == "work":
+			striker = d
+			break
+	if not striker.is_empty():
+		striker.state = "strike"
+		striker.timer = 1.0
+		v._sync_chars()
+		await _frames(5)
+		await _shot("25_strike")
 	# 事件卡
 	_check(v.sim.trigger_event("old_master"), "觸發事件卡")
 	for e in v.sim.tick(0.0):

@@ -9,7 +9,7 @@ extends RefCounted
 const SAVE_FIELDS := ["time", "stones", "popularity", "stage", "unlocked", "area", "buildings", "next_id",
 	"stock", "visitors", "disciples", "master_look", "stats", "active_combos", "pending_recruit", "rng_state", "names_used", "expedition",
 	"insight", "insights_done", "goals_done", "combos_seen", "next_raid", "raid", "master",
-	"events_seen", "last_event_day", "pending_event", "buffs", "overlord", "tourney", "tourney_done"]
+	"events_seen", "last_event_day", "pending_event", "buffs", "overlord", "tourney", "tourney_done", "roads"]
 
 var data: Dictionary
 var cfg: Dictionary
@@ -39,6 +39,7 @@ var combos_seen: Array = []      ## 觸發過的組合（第一次觸發給參�
 var next_raid := -1              ## 下一次妖獸攻山門是第幾天（-1 = 還沒排）
 var raid: Dictionary = {}        ## 攻山門進行中：{state:"battle", team, seed, tier, hp_mult}
 var master: Dictionary = {}     ## 掌門在地圖上：{pos, path, state, timer}（沒有數值，只是晃來晃去摸魚）
+var roads: Array = []            ## 道路格 [[x, y], …]：走路變快、尋路優先
 var events_seen: Array = []      ## 出現過的事件卡（一局只出一次）
 var last_event_day := 0
 var pending_event: Dictionary = {}  ## 等玩家選的事件卡：{id, target(弟子 id)}
@@ -49,6 +50,7 @@ var tourney_done := -1           ## 已參加過第幾季的比武大會
 var expedition: Dictionary = {} ## 出任務中：{mission, team:[弟子 id], state("travel"／"battle"／"return"), at(到達或回來的時間), seed, result}
 
 var _astar := AStarGrid2D.new()
+var _road_set: Dictionary = {}  ## Vector2i -> true
 var _occupied: Dictionary = {}  ## Vector2i -> building id
 var _events: Array[Dictionary] = []
 var _acc: Dictionary = {}       ## 零頭產出（跳字用）
@@ -68,6 +70,9 @@ func _init(seed_value: int = 0) -> void:
 		_add_disciple(_random_look(), _new_name())
 	var hd := door_of(_of_type("hall")[0])
 	master = {"pos": [float(hd.x), float(hd.y)], "path": [], "state": "idle", "timer": 0.0}
+	for y in range(hd.y, int(cfg.grid.h)):  # 開局就有一條從山門到議事大廳的石板路
+		roads.append([gate().x, y])
+	_rebuild_grid()
 	_rebuild_grid()
 
 
@@ -165,6 +170,8 @@ func place(type: String, x: int, y: int) -> bool:
 		return false
 	stones -= int(item_cfg(type).cost)
 	var b := _add_building(type, x, y)
+	var s := int(b.size)
+	roads = roads.filter(func(r: Array) -> bool: return not (int(r[0]) >= x and int(r[0]) < x + s and int(r[1]) >= y and int(r[1]) < y + s))
 	_rebuild_grid()
 	_events.append({"type": "built", "id": b.id, "btype": type})
 	_update_combos()
@@ -181,6 +188,43 @@ func remove(id: int) -> bool:
 			_update_combos()
 			return true
 	return false
+
+
+# ───────────────────────── 道路 ─────────────────────────
+
+func is_road(p: Vector2i) -> bool:
+	return _road_set.has(p)
+
+
+func road_block_reason(x: int, y: int) -> String:
+	var p := Vector2i(x, y)
+	if not in_area(p) and not (p.x == gate().x):
+		return "V_ERR_AREA"
+	if _occupied.has(p) or is_road(p):
+		return "V_ERR_OCCUPIED"
+	if stones < int(cfg.road.cost):
+		return "V_ERR_STONES"
+	return ""
+
+
+func place_road(x: int, y: int) -> bool:
+	if road_block_reason(x, y) != "":
+		return false
+	stones -= int(cfg.road.cost)
+	roads.append([x, y])
+	_rebuild_grid()
+	_events.append({"type": "road"})
+	return true
+
+
+func remove_road(x: int, y: int) -> bool:
+	var before := roads.size()
+	roads = roads.filter(func(r: Array) -> bool: return not (int(r[0]) == x and int(r[1]) == y))
+	if roads.size() == before:
+		return false
+	_rebuild_grid()
+	_events.append({"type": "road"})
+	return true
 
 
 func building_at(p: Vector2i) -> Dictionary:
@@ -288,13 +332,28 @@ func _rebuild_grid() -> void:
 	_astar.update()
 	for p in _occupied:
 		_astar.set_point_solid(p, true)
+	_road_set.clear()
+	for r in roads:
+		var rp := Vector2i(int(r[0]), int(r[1]))
+		_road_set[rp] = true
+		if not _occupied.has(rp):
+			_astar.set_point_weight_scale(rp, float(cfg.road.path_weight))
 
 
 func find_path(from: Vector2i, to: Vector2i) -> Array:
-	if not _walkable(to) or not _walkable(from):
+	var prefix: Array = []
+	if not _walkable(from):  # 從建築上（上工的位置）出發：先從那棟的門口出來
+		var near := door_of(get_building(int(_occupied[from]))) if _occupied.has(from) else _nearest_walkable(from)
+		if not _walkable(near):
+			near = _nearest_walkable(from)
+		if near.x < 0:
+			return []
+		prefix.append([near.x, near.y])
+		from = near
+	if not _walkable(to):
 		return []
 	var pts := _astar.get_id_path(from, to)
-	var out: Array = []
+	var out: Array = prefix
 	for p in pts:
 		out.append([p.x, p.y])
 	return out
@@ -466,6 +525,16 @@ func _tick_visitors(dt: float) -> void:
 			if float(vis.timer) <= 0.0:
 				_next_visitor_goal(vis)
 			continue
+		if vis.state == "wait":  # 店裡沒人顧：在門口等一下
+			vis.timer = float(vis.timer) - dt
+			var wb := get_building(int(vis.target))
+			if not wb.is_empty() and shop_staffed(wb):
+				_visitor_arrives(vis)
+			elif float(vis.timer) <= 0.0:
+				vis.sat = float(vis.sat) - 10.0
+				_events.append({"type": "fx", "fx": "no_staff", "who": "visitor", "id": int(vis.id)})
+				_next_visitor_goal(vis)
+			continue
 		if _move_along(vis, speed * dt):
 			if vis.state == "leave":
 				_visitor_leaves(vis)
@@ -479,6 +548,11 @@ func _visitor_arrives(vis: Dictionary) -> void:
 		_next_visitor_goal(vis)
 		return
 	var c := item_cfg(String(b.type))
+	if not shop_staffed(b):  # 沒人顧店：在門口等，等太久就走
+		if vis.state != "wait":
+			vis.state = "wait"
+			vis.timer = float(cfg.visitors.wait)
+		return
 	var price := int(round(int(c.price) * (1.0 + combo_bonus("price") + float(insight_bonus("price")) + lv_bonus(b, "price") + master_bonus("price"))))
 	if c.has("stock"):
 		if float(stock.get(String(c.stock), 0.0)) < 1.0:
@@ -555,13 +629,23 @@ func _tick_disciples(dt: float) -> void:
 	for d in disciples:
 		if is_away(d):
 			continue
-		if d.state in ["walk_work", "walk_idle"]:
+		if d.state in ["walk_work", "walk_idle", "walk_strike"]:
 			if _move_along(d, float(c.speed) * dt):
-				d.state = "work" if d.state == "walk_work" else "slack"
-				d.timer = 0.2 + rng.randf() * 0.15
+				if d.state == "walk_strike":
+					d.state = "strike"
+					d.timer = rng.randf_range(float(c.strike_time[0]), float(c.strike_time[1]))
+				else:
+					d.state = "work" if d.state == "walk_work" else "slack"
+					d.timer = 0.2 + rng.randf() * 0.15
 			continue
 		d.timer = float(d.timer) - dt
 		if d.state == "work":
+			if rng.randf() < float(c.strike_per_day) * dt:  # 罷工：丟下工作跑出來摸魚
+				var out := _random_free_near(door_of(get_building(int(d.target))) if not get_building(int(d.target)).is_empty() else _cell(d.pos), 3)
+				_walk_to(d, out)
+				d.state = "walk_strike"
+				_events.append({"type": "strike", "id": int(d.id)})
+				continue
 			_produce(d, dt)
 		if float(d.timer) > 0.0:
 			continue
@@ -576,32 +660,73 @@ func _tick_disciples(dt: float) -> void:
 			d.state = "walk_idle"
 			continue
 		var job := _pick_job(d)
+		if d.state == "work" and not job.is_empty() and int(job.id) == int(d.target):
+			d.timer = 0.3 + rng.randf() * 0.3  # 已經在這棟幹活：繼續做，不用重走一趟
+			continue
 		if job.is_empty():
 			d.state = "slack"
 			d.timer = 0.2
 			continue
 		d.target = int(job.id)
 		_walk_to(d, door_of(job))
+		var spot := work_spot(job, _slot_for(job, d))  # 走到門口再站上建築幹活
+		d.path.append([spot.x, spot.y])
 		d.state = "walk_work"
 
 
+## 上工：先補沒人顧的店（店要有人才能做生意），再去生產建築；工位滿了就不去。
 func _pick_job(d: Dictionary) -> Dictionary:
 	var counts: Dictionary = {}
 	for o in disciples:
 		if o != d and o.state in ["work", "walk_work"]:
 			counts[int(o.target)] = int(counts.get(int(o.target), 0)) + 1
-	var best := {}
+	var cur := get_building(int(d.target))
+	var cur_kind := String(item_cfg(String(cur.get("type", ""))).get("kind", "")) if not cur.is_empty() else ""
+	if cur_kind == "shop" and int(counts.get(int(cur.id), 0)) < job_slots(cur):
+		return cur  # 正在顧店就繼續顧
 	for b in buildings:
-		var bc := item_cfg(String(b.type))
-		if String(bc.get("kind", "")) != "produce":
-			continue
-		if int(counts.get(int(b.id), 0)) >= int(bc.get("workers", 2)) + int(lv_bonus(b, "workers")):
-			continue
-		if int(d.target) == int(b.id):
-			return b  # 原本的工作還有位子就繼續
-		if best.is_empty():
-			best = b
-	return best
+		if String(item_cfg(String(b.type)).get("kind", "")) == "shop" and int(counts.get(int(b.id), 0)) == 0:
+			return b
+	if cur_kind == "produce" and int(counts.get(int(cur.id), 0)) < job_slots(cur):
+		return cur  # 原本的工作還有位子就繼續
+	for b in buildings:
+		if String(item_cfg(String(b.type)).get("kind", "")) == "produce" and int(counts.get(int(b.id), 0)) < job_slots(b):
+			return b
+	return {}
+
+
+func job_slots(b: Dictionary) -> int:
+	var bc := item_cfg(String(b.type))
+	match String(bc.get("kind", "")):
+		"produce":
+			return int(bc.get("workers", 2)) + int(lv_bonus(b, "workers"))
+		"shop":
+			return int(bc.get("staff", 1))
+	return 0
+
+
+func _slot_for(b: Dictionary, d: Dictionary) -> int:
+	var n := 0
+	for o in disciples:
+		if o != d and int(o.target) == int(b.id) and o.state in ["work", "walk_work"]:
+			n += 1
+	return n
+
+
+## 第 i 個工位在建築佔地上的格子：從最前面（畫面最下方）的格子開始排。
+func work_spot(b: Dictionary, i: int) -> Vector2i:
+	var n := int(b.size)
+	var x := int(b.x)
+	var y := int(b.y)
+	var spots: Array = [Vector2i(x + n - 1, y + n - 1), Vector2i(x, y + n - 1), Vector2i(x + n - 1, y), Vector2i(x, y)]
+	return spots[i % spots.size()]
+
+
+func shop_staffed(b: Dictionary) -> bool:
+	for d in disciples:
+		if int(d.target) == int(b.id) and d.state == "work":
+			return true
+	return false
 
 
 func _produce(d: Dictionary, dt: float) -> void:
@@ -609,6 +734,8 @@ func _produce(d: Dictionary, dt: float) -> void:
 	if b.is_empty():
 		return
 	var c := item_cfg(String(b.type))
+	if String(c.get("kind", "")) != "produce":
+		return  # 顧店的人不生產，只讓散修能消費
 	var amount := float(c.rate) * dt * (1.0 + combo_bonus("produce") + float((insight_bonus("produce") as Dictionary).get(String(b.type), 0.0)) + lv_bonus(b, "produce") + master_bonus("produce"))
 	amount *= buff_mult("produce")
 	if String(c.product) == "insight":
@@ -1606,6 +1733,8 @@ func _walk_to(who: Dictionary, to: Vector2i) -> void:
 ## 沿路徑前進 dist 格；走到終點回傳 true。
 func _move_along(who: Dictionary, dist: float) -> bool:
 	var path: Array = who.path
+	if is_road(_cell(who.pos)):
+		dist *= float(cfg.road.speed)  # 走在路上比較快
 	while dist > 0.0 and not path.is_empty():
 		var tgt := Vector2(float(path[0][0]), float(path[0][1]))
 		var cur := Vector2(float(who.pos[0]), float(who.pos[1]))
@@ -1619,6 +1748,16 @@ func _move_along(who: Dictionary, dist: float) -> bool:
 			who.pos = [n.x, n.y]
 			dist = 0.0
 	return path.is_empty()
+
+
+func _nearest_walkable(c: Vector2i) -> Vector2i:
+	for r in range(1, 5):
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				var p := c + Vector2i(dx, dy)
+				if _walkable(p):
+					return p
+	return Vector2i(-1, -1)
 
 
 func _random_free_near(c: Vector2i, r: int) -> Vector2i:
