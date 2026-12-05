@@ -27,6 +27,8 @@ var floor_art: Texture2D
 var _spell_art: Dictionary = {}
 var _weapon_art: Dictionary = {}
 var _weapon_grip_y: Dictionary = {}
+var _jit := Vector2.ZERO           ## 這一格畫面震動的位移（_draw_fx_tex 用）
+var _pose_hit: Array[float] = [0.0, 0.0]   ## 被打中往後仰的剩餘秒數
 var floor_level: int = 0          ## 演武場等級（決定地面樣子）
 
 var _acc: float = 0.0
@@ -100,14 +102,15 @@ func open(d: DuelSim) -> void:
 				_weapon_art[id] = art.texture
 				_weapon_grip_y[id] = float(weapons[id].get("grip_y", 0.5))
 	_cast_titles.clear()
-	for kind in ["fireball", "ice_shard", "lightning", "heal"]:
-		var art: Variant = ArtLibrary.get_art("duel_fx", kind)
+	for kind in ArtLibrary.data().get("duel_fx", {}).keys():
+		var art: Variant = ArtLibrary.get_art("duel_fx", String(kind))
 		if art != null:
 			_spell_art[kind] = art.texture
 	_bursts.clear()
 	_anim = [0.0, 0.0]
 	_flash = [0.0, 0.0]
 	_hurt_face = [0.0, 0.0]
+	_pose_hit = [0.0, 0.0]
 	_shake = [0.0, 0.0]
 	_slash = [0.0, 0.0]
 	_melee_kind = ["fist", "fist"]
@@ -246,6 +249,7 @@ func _process(delta: float) -> void:
 			_anim[i] += delta * 8.0 * _speed
 		_flash[i] = maxf(_flash[i] - delta, 0.0)
 		_hurt_face[i] = maxf(_hurt_face[i] - delta, 0.0)
+		_pose_hit[i] = maxf(_pose_hit[i] - delta, 0.0)
 		_shake[i] = maxf(_shake[i] - delta, 0.0)
 		_slash[i] = maxf(_slash[i] - delta * 3.0, 0.0)
 	for who in _cast_titles.keys():
@@ -319,6 +323,10 @@ func _handle(events: Array) -> void:
 					_burst("shield", duel.fighters[who].pos, 0.32)
 				if e.src == "melee" or e.src == "foul":
 					_screen_shake = 0.12
+					if float(e.dmg) > 0.0:
+						_burst("hit_spark", duel.fighters[who].pos, 0.22)
+				if float(e.dmg) > 0.0:
+					_pose_hit[who] = 0.3
 			"dodge":
 				_float(int(e.who), tr("DUEL_FX_DODGE"), Color("#bfe9ff"), 16)
 			"shield":
@@ -430,6 +438,7 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#2a1d14"))
 	var jitter := Vector2(randf_range(-3, 3), randf_range(-3, 3)) * (_screen_shake / 0.3) if _screen_shake > 0.0 else Vector2.ZERO
+	_jit = jitter
 	draw_set_transform(jitter)
 	_draw_floor()
 	_draw_windups()
@@ -554,23 +563,35 @@ func _draw_fighter(i: int, jitter: Vector2) -> void:
 		pose = "sleep" if (duel.result.outcome == "ko") else "sit"
 		dir = "down"
 	elif duel.paused_for == "beg" and duel.beg_by == i:
-		pose = "sit"
+		pose = "kneel"
 		dir = "down"
+	elif _pose_hit[i] > 0.0:
+		pose = "hit"  # 第九批：被打中往後仰
+	elif _slash[i] > 0.0:
+		pose = "slash"
+	elif not f.cast.is_empty():
+		pose = "cast"
 	var mod := Color.WHITE
 	if _flash[i] > 0.0:
 		mod = Color(1.6, 0.6, 0.6)
 	if duel.over and int(duel.result.loser) == i and duel.result.outcome == "ko":
 		mod = Color(0.6, 0.6, 0.6, 0.9)
-	_draw_char(skins[i], feet, dir, frame, pose, 2.3 * k, mod, _fighter_expression_parts(i))
+	var parts := _fighter_expression_parts(i)
+	if pose in ArtLibrary.DUEL_POSES and ArtLibrary.duel_pose_frames(parts, skins[i], dir, pose).is_empty():
+		pose = "sit" if pose == "kneel" else "idle"  # 這套身體還沒有姿勢圖
+	_draw_char(skins[i], feet, dir, frame, pose, 2.3 * k, mod, parts)
 	# 護盾
 	if float(f.slow) > 0.0:
 		draw_arc(feet, 18.0 * k, 0, TAU, 28, Color(0.50, 0.91, 1.0, 0.85), 2.5, true)
-	if float(f.shield) > 0.0:
+	if float(f.shield) > 0.0 and _spell_art.has("shield"):
+		var sa := clampf(float(f.shield) / 30.0, 0.35, 0.8)
+		_draw_fx_tex(_spell_art["shield"], feet + Vector2(0, -22 * k), 52.0 * k, 0.0, 0.5, sa)
+	elif float(f.shield) > 0.0:
 		var a := clampf(float(f.shield) / 30.0, 0.25, 0.6)
 		draw_circle(feet + Vector2(0, -24 * k), 26.0 * k, Color(1, 0.85, 0.3, a * 0.35))
 		draw_arc(feet + Vector2(0, -24 * k), 26.0 * k, 0, TAU, 32, Color(1, 0.85, 0.3, a), 2.0)
 	# 武器與手勢跟著角色繪製；空手時不會多畫一件裝備。
-	if pose not in ["sleep", "sit"]:
+	if pose not in ["sleep", "sit", "kneel"]:
 		var to: Vector2 = (foe.pos - f.pos).normalized()
 		if to == Vector2.ZERO:
 			to = Vector2.RIGHT
@@ -660,6 +681,17 @@ func _draw_projectiles(jitter: Vector2) -> void:
 			draw_texture_rect(tex, local, false, Color(1, 1, 1, opacity))
 			draw_set_transform(jitter)
 			continue
+		if p.kind == "talisman" and _spell_art.has("talisman"):
+			_draw_fx_tex(_spell_art["talisman"], pos, 15.0 * k, Time.get_ticks_msec() / 80.0)
+			continue
+		if p.kind == "drain" and _spell_art.has("drain"):
+			_draw_fx_tex(_spell_art["drain"], pos, float(p.radius) * 4.2 * k, -duel.time * 6.0)
+			continue
+		var orb_key := "orb_" + (String(p.element) if String(p.element) != "" else "metal")
+		if p.kind not in ["sword_wave", "ice_shard", "fireball", "drain", "talisman"] and _spell_art.has(orb_key):
+			# 一般靈氣彈：五行顏色的手繪光球，尾巴朝後
+			_draw_fx_tex(_spell_art[orb_key], pos, float(p.radius) * 5.0 * k, facing.angle() + PI, 0.62)
+			continue
 		if p.kind == "talisman":
 			var spin := Time.get_ticks_msec() / 80.0
 			draw_set_transform(pos + jitter, spin, Vector2.ONE)
@@ -738,6 +770,10 @@ func _draw_effects(jitter: Vector2) -> void:
 			"lightning": Color("#cfadff"), "shield": Color("#ffe57b"), "heal": Color("#b5f575"),
 			"drain": Color("#cb8bf1")}.get(String(b.kind), Color.WHITE)
 		var a := 1.0 - t
+		if b.kind in ["hit_spark", "shield"] and _spell_art.has(String(b.kind)):
+			var w := (26.0 + 18.0 * t) * k if b.kind == "hit_spark" else 50.0 * k
+			_draw_fx_tex(_spell_art[String(b.kind)], pos + (Vector2(0, -8 * k) if b.kind == "shield" else Vector2.ZERO), w, 0.0, 0.5, a)
+			continue
 		if b.kind == "heal" and _spell_art.has("heal"):
 			var tex: Texture2D = _spell_art["heal"]
 			draw_texture_rect(tex, _heal_rect(pos, tex.get_size(), t, jitter), false, Color(1, 1, 1, a))
@@ -760,6 +796,9 @@ func _draw_effects(jitter: Vector2) -> void:
 	for b in _blasts:
 		var t := float(b.age) / 0.45
 		var pos := _to_screen(b.pos) + Vector2(0, -16 * k)
+		if _spell_art.has("explosion"):
+			_draw_fx_tex(_spell_art["explosion"], pos, (34.0 + 40.0 * t) * k, 0.0, 0.5, 1.0 - t * t)
+			continue
 		draw_circle(pos, (10.0 + 30.0 * t) * k, Color(1, 0.55, 0.15, 0.6 * (1.0 - t)))
 		draw_circle(pos, (6.0 + 16.0 * t) * k, Color(1, 0.9, 0.5, 0.8 * (1.0 - t)))
 	for b in _bolts:
@@ -951,3 +990,11 @@ func _draw_result() -> void:
 		key = "DUEL_RES_FOUL"
 		col = Color("#ff6b5a")
 	_draw_banner(tr(key).format(p), col, String(get_meta("result_line", "")))
+
+
+## 以中心點畫一張特效圖（寬度 width，旋轉 angle；anchor_x＝圖的哪個水平比例對準中心，光球用 0.62 讓球心在前、尾巴在後）。
+func _draw_fx_tex(tex: Texture2D, center: Vector2, width: float, angle: float, anchor_x: float = 0.5, alpha: float = 1.0) -> void:
+	var dims := tex.get_size() * (width / maxf(tex.get_width(), 1.0))
+	draw_set_transform(center + _jit, angle)
+	draw_texture_rect(tex, Rect2(Vector2(-dims.x * anchor_x, -dims.y * 0.5), dims), false, Color(1, 1, 1, alpha))
+	draw_set_transform(_jit)

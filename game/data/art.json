@@ -7,6 +7,15 @@
     },
     "bamboo_clearing": {
       "sheet": "res://assets/art/hand/duel/bamboo_clearing.jpeg"
+    },
+    "1": {
+      "sheet": "res://assets/art/hand/duel/arena_lv1.jpeg"
+    },
+    "2": {
+      "sheet": "res://assets/art/hand/duel/arena_lv2.jpeg"
+    },
+    "4": {
+      "sheet": "res://assets/art/hand/duel/arena_lv4.jpeg"
     }
   },
   "duel_weapons": {
@@ -55,6 +64,42 @@
     },
     "heal": {
       "sheet": "res://assets/art/hand/duel/fx_heal.png"
+    },
+    "orb_metal": {
+      "sheet": "res://assets/art/hand/duel/fx_orb_metal.png"
+    },
+    "orb_wood": {
+      "sheet": "res://assets/art/hand/duel/fx_orb_wood.png"
+    },
+    "orb_water": {
+      "sheet": "res://assets/art/hand/duel/fx_orb_water.png"
+    },
+    "orb_fire": {
+      "sheet": "res://assets/art/hand/duel/fx_orb_fire.png"
+    },
+    "orb_earth": {
+      "sheet": "res://assets/art/hand/duel/fx_orb_earth.png"
+    },
+    "orb_thunder": {
+      "sheet": "res://assets/art/hand/duel/fx_orb_thunder.png"
+    },
+    "orb_ice": {
+      "sheet": "res://assets/art/hand/duel/fx_orb_ice.png"
+    },
+    "talisman": {
+      "sheet": "res://assets/art/hand/duel/fx_talisman.png"
+    },
+    "explosion": {
+      "sheet": "res://assets/art/hand/duel/fx_explosion.png"
+    },
+    "shield": {
+      "sheet": "res://assets/art/hand/duel/fx_shield.png"
+    },
+    "drain": {
+      "sheet": "res://assets/art/hand/duel/fx_drain.png"
+    },
+    "hit_spark": {
+      "sheet": "res://assets/art/hand/duel/fx_hit_spark.png"
     }
   },
   "tiles": {
@@ -182,7 +227,10 @@
     "plaza": {
       "sheet": "res://assets/art/hand/tiles/plaza.png",
       "ppu": 8,
-      "offset": [0, -2.5]
+      "offset": [
+        0,
+        -2.5
+      ]
     },
     "backhill": {
       "sheet": "res://assets/art/hand/props/shade_tree.png",
@@ -915,5 +963,462 @@
       "sheet": "res://assets/art/hand/events/evt_talking_fish.jpg"
     }
   },
-  "_events說明": "事件卡橫幅插圖：key = stories.json 的事件 id，沒登記的事件就不放圖。"
+  "_events說明": "事件卡橫幅插圖：key = stories.json 的事件 id，沒登記的事件就不放圖。",
+  "duel_poses": {
+    "disciple_celadon_m": {
+      "sheet": "res://assets/art/hand/chars/poses_disciple_celadon_m.png",
+      "cell": 96,
+      "ppu": 4,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "rows": {
+        "cast": 0,
+        "slash": 1,
+        "hit": 2,
+        "kneel": 3
+      },
+      "head_shift": [
+        [
+          [
+            2,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            -8,
+            0
+          ]
+        ],
+        [
+          [
+            2,
+            1
+          ],
+          [
+            -5,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            -1,
+            1
+          ]
+        ],
+        [
+          [
+            2,
+            4
+          ],
+          [
+            -2,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            -7,
+            4
+          ]
+        ],
+        [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            -6
+          ],
+          [
+            1,
+            -6
+          ],
+          [
+            1,
+            -6
+          ]
+        ]
+      ]
+    },
+    "disciple_apricot_f": {
+      "sheet": "res://assets/art/hand/chars/poses_disciple_apricot_f.png",
+      "cell": 96,
+      "ppu": 4,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "rows": {
+        "cast": 0,
+        "slash": 1,
+        "hit": 2,
+        "kneel": 3
+      },
+      "head_shift": [
+        [
+          [
+            -6,
+            1
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            -6,
+            0
+          ]
+        ],
+        [
+          [
+            -2,
+            2
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            -5,
+            2
+          ]
+        ],
+        [
+          [
+            2,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            1
+          ]
+        ],
+        [
+          [
+            -2,
+            -6
+          ],
+          [
+            0,
+            -6
+          ],
+          [
+            0,
+            -6
+          ],
+          [
+            0,
+            -6
+          ]
+        ]
+      ]
+    },
+    "disciple_indigo_m": {
+      "sheet": "res://assets/art/hand/chars/poses_disciple_indigo_m.png",
+      "cell": 96,
+      "ppu": 4,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "rows": {
+        "cast": 0,
+        "slash": 1,
+        "hit": 2,
+        "kneel": 3
+      },
+      "head_shift": [
+        [
+          [
+            -2,
+            1
+          ],
+          [
+            -8,
+            -1
+          ],
+          [
+            -1,
+            -2
+          ],
+          [
+            2,
+            -2
+          ]
+        ],
+        [
+          [
+            -2,
+            1
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            -2
+          ],
+          [
+            0,
+            -2
+          ]
+        ],
+        [
+          [
+            -5,
+            1
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            2,
+            -1
+          ],
+          [
+            -4,
+            -1
+          ]
+        ],
+        [
+          [
+            0,
+            -6
+          ],
+          [
+            1,
+            -6
+          ],
+          [
+            1,
+            -6
+          ],
+          [
+            1,
+            -6
+          ]
+        ]
+      ]
+    },
+    "disciple_rose_f": {
+      "sheet": "res://assets/art/hand/chars/poses_disciple_rose_f.png",
+      "cell": 96,
+      "ppu": 4,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "rows": {
+        "cast": 0,
+        "slash": 1,
+        "hit": 2,
+        "kneel": 3
+      },
+      "head_shift": [
+        [
+          [
+            -3,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            -6,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        [
+          [
+            -2,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            -2,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        [
+          [
+            -2,
+            0
+          ],
+          [
+            0,
+            -1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            -6,
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            -8
+          ],
+          [
+            1,
+            -8
+          ],
+          [
+            1,
+            -8
+          ],
+          [
+            1,
+            -8
+          ]
+        ]
+      ]
+    },
+    "sect_master": {
+      "sheet": "res://assets/art/hand/chars/poses_sect_master.png",
+      "cell": 96,
+      "ppu": 4,
+      "dirs": {
+        "down": 0,
+        "up": 1,
+        "left": 2,
+        "right": 3
+      },
+      "rows": {
+        "cast": 0,
+        "slash": 1,
+        "hit": 2,
+        "kneel": 3
+      },
+      "head_shift": [
+        [
+          [
+            -12,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            -10,
+            1
+          ],
+          [
+            10,
+            1
+          ]
+        ],
+        [
+          [
+            -4,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            -3,
+            -1
+          ],
+          [
+            5,
+            -1
+          ]
+        ],
+        [
+          [
+            -8,
+            6
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            -1,
+            5
+          ],
+          [
+            -1,
+            5
+          ]
+        ],
+        [
+          [
+            -8,
+            -6
+          ],
+          [
+            -7,
+            -6
+          ],
+          [
+            -7,
+            -6
+          ],
+          [
+            -7,
+            -6
+          ]
+        ]
+      ]
+    }
+  }
 }

@@ -100,6 +100,8 @@ static func member_skin(d: Disciple) -> String:
 
 static func paper_doll_frames(parts: Dictionary, fallback: String, dir: String, frame: int, pose: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if pose in DUEL_POSES:
+		return duel_pose_frames(parts, fallback, dir, pose)
 	if parts.is_empty():
 		var legacy: Variant = character_frame(fallback, dir, frame, pose)
 		if legacy != null:
@@ -262,3 +264,48 @@ static func _region(sheet_path: String, r: Variant) -> Texture2D:
 	atlas.filter_clip = true
 	_cache[key] = atlas
 	return atlas
+
+
+const DUEL_POSES := ["cast", "slash", "hit", "kneel"]
+
+
+## 比武姿勢（第九批 9-A／9-C，art.json 的 duel_poses，依身體選表）。
+## 頭跟身體同一套時直接用整格；換了髮型時用姿勢表的身體＋原本的頭，頭依 head_shift 跟著位移。
+## 這個身體沒有姿勢表時回傳空陣列，呼叫端改用站姿。
+static func duel_pose_frames(parts: Dictionary, fallback: String, dir: String, pose: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var head := String(parts.get("head", fallback))
+	var body := String(parts.get("body", head))
+	var entry: Variant = data().get("duel_poses", {}).get(body)
+	if entry == null:
+		return out
+	var cell := int(entry.cell)
+	var ppu := float(entry.ppu)
+	var col := 0 if pose == "kneel" else int(entry.dirs.get(dir, 0))
+	var row := int(entry.rows[pose])
+	var size := Vector2(cell, cell) / ppu
+	if head == body:
+		out.append({"texture": _region(entry.sheet, [col * cell, row * cell, cell, cell]), "size": size, "offset": Vector2.ZERO})
+		return out
+	var dir_index := 0 if pose == "kneel" else maxi(0, ["down", "up", "left", "right"].find(dir))
+	var cuts: Dictionary = GameData.get_table("appearances").get("legacy_cut", {})
+	var shift: Array = entry.head_shift[row][col]
+	var dy := int(shift[1])
+	var neck := clampi(int(cuts.get(body, [51, 49, 51, 51])[dir_index]) + dy, 8, cell - 8)
+	out.append({
+		"texture": _region(entry.sheet, [col * cell, row * cell + neck, cell, cell - neck]),
+		"size": Vector2(cell, cell - neck) / ppu, "offset": Vector2(0, neck) / ppu, "canvas_size": size,
+	})
+	var base: Variant = character_frame(head, "down" if pose == "kneel" else dir, 0, "idle")
+	if base == null:
+		return out
+	var atlas: AtlasTexture = base.texture
+	var hcell: float = atlas.region.size.y
+	var hneck := float(cuts.get(head, [51, 49, 51, 51])[dir_index]) * hcell / cell
+	var r := atlas.region
+	out.append({
+		"texture": _region(atlas.atlas.resource_path, [r.position.x, r.position.y, r.size.x, hneck]),
+		"size": Vector2(base.size.x, base.size.y * hneck / hcell),
+		"offset": Vector2(float(shift[0]), float(dy)) / ppu, "canvas_size": size,
+	})
+	return out

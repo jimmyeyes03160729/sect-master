@@ -167,7 +167,7 @@ func _process(_delta: float) -> bool:
 			push_error("戰鬥沒有顯示正確的單件裝備（或誤替空手者裝備）")
 			quit(1)
 			return true
-		if not _main._duel_view.visible or _main._duel_view.floor_art == null or _main._duel_view._spell_art.size() != 4:
+		if not _main._duel_view.visible or _main._duel_view.floor_art == null or _main._duel_view._spell_art.size() < 4:
 			push_error("比武截圖：無法開啟點到為止或擂台／法術貼圖沒有載入")
 			quit(1)
 			return true
