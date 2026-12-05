@@ -6,18 +6,20 @@
 
 每個事件：
   id, title, body, weight（越大越常出現）, cooldown（天）, once（只出一次）
-  need：level_min / level_max {地點: 等級}、construction（施工中才會出）、stock_min、min_day、room（弟子房還有空位）、grudge_min（黑道結的仇）
-  target：主角條件 trait / job / min_align / max_align / enforcer / enforcer_style
+  need：level_min / level_max {地點: 等級}、construction（施工中才會出）、stock_min、min_day、room（弟子房還有空位）、grudge_min（黑道結的仇）、
+        star_min（宗門星級）、enforcer（要有執法長老）、elder（"works"／"teaching"／"envoy"：要有這位長老）
+  target：主角條件 trait / job / min_align / max_align / enforcer / enforcer_style /
+          elder_post（主角是哪位長老）/ spy_hidden（true＝沒被識破的臥底、false＝清白的人；兩張同文案的卡配成一對，玩家分不出真假）/ min_realm
   needs_other：要有第二位弟子在宗門
   options：text、result、effects；可加 cost（花靈石，不夠就不能選）、need_stock、
            chance（成功機率）或 chance_stat（用主角的某個數值/100 當機率，例如 loyalty），
            以及失敗時的 fail_result / fail_effects
   candidate：這張卡附一位候選人（fair / walkin / orphan / bought，見 economy.json 的 recruit.profiles），文字用 {cand}
-效果 key：displeasure（上級不滿值）、tribute（每月貢金永久增減）、pay_debt（補繳欠款）、hand_over（主角被押去當人質，從宗門除名）、spy（處置臥底："expel"／"turn"／"flee"／"harsh"，見 SpyRules.handle）、subjugate（被迫臣服，貢金 ×1.5）、lose_technique（藏經閣隨機少一本功法）、duel（"spar"／"death"，主角和配角上演武場比武）、stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
+效果 key：expose（主角若是臥底就當場識破）、suspicion（主角若是臥底，嫌疑 +N）、displeasure（上級不滿值）、tribute（每月貢金永久增減）、pay_debt（補繳欠款）、hand_over（主角被押去當人質，從宗門除名）、spy（處置臥底："expel"／"turn"／"flee"／"harsh"，見 SpyRules.handle）、subjugate（被迫臣服，貢金 ×1.5）、lose_technique（藏經閣隨機少一本功法）、duel（"spar"／"death"，主角和配角上演武場比武）、stones、stock{產品: 數量}、build（施工進度）、dismiss_enforcer、recruit（收下候選人）、recruit_loyalty（收下時加忠誠）、grudge（仇恨增減）、
           fortune（氣運）、faith（信仰）、technique（功法 id，或 "random:最高品階"），
           以及 mood / loyalty / align / cult / rest（休息天數）/ away（下山天數）/ deter（幾天不太敢偷懶），
           後面加 _other 是配角、加 _all 是全宗。
-文字參數：{name} 主角、{other} 配角、{elder} 執法長老、{overlord} 上級宗門、{loc} 工地。
+文字參數：{name} 主角、{other} 配角、{elder} 執法長老、{overlord} 上級宗門、{loc} 工地、{star} 宗門星級、{cand} 候選人。
 """
 import csv
 import io
@@ -278,6 +280,142 @@ ev("master_captured", "贖回掌門", "掌門被{overlord}押走了。使者說�
     opt("讓{name}去當人質", "{name}含著淚下山，換回了掌門。", effects={"hand_over": True, "mood_all": -5}),
     opt("付不出來……", "掌門在臣服書上按了手印才被放回來，往後貢金加五成。", effects={"subjugate": True}),
 ], need={"trigger_only": True})
+
+# ───── 宗門升星（StarRules 觸發）─────
+ev("star_ceremony", "升星大典", "宗門升上 {star} 星！山門外鞭炮響了一整天，弟子們眼巴巴望著掌門：今晚要不要加菜？", [
+    opt("大宴賓客", "流水席從山門排到後山，{name}吃到被抬回弟子房。全宗上下與有榮焉。", cost=80,
+        effects={"mood_all": 12, "loyalty_all": 3, "fortune": 5}),
+    opt("低調辦完", "掌門上了三炷香，發了一人一顆糖。弟子們嘴上說好，心裡有點委屈。", effects={"mood_all": 3}),
+], need={"trigger_only": True})
+
+ev("star_visitors", "鄰宗道賀", "聽說宗門升了星，隔壁山頭的宗門派人來「道賀」。帶隊的師兄提著禮盒，眼睛卻一直瞄著演武場。", [
+    opt("收下賀禮，留他們吃飯", "賓主盡歡，對方臨走還偷偷把食譜抄走了。", effects={"stones": 60, "mood_all": 2}),
+    opt("派{name}跟他們切磋", "{name}三招就把對方師兄打得心服口服，名聲傳遍附近山頭。", chance_stat="loyalty",
+        effects={"fortune": 8, "mood_all": 6, "loyalty": 5},
+        fail_result="{name}被打得滿頭包，對方笑著說：「升星了也不過如此嘛。」", fail_effects={"mood_all": -5, "rest": 5}),
+    opt("閉門謝客", "對方在山門外站了一下午，回去到處說我們小氣。", effects={"fortune": -3}),
+], need={"trigger_only": True})
+
+ev("star_applicants", "慕名而來", "宗門升星的消息傳到山下，一大早就有個年輕人{cand}跪在山門外，說非這裡不拜。", [
+    opt("收下", "{cand}磕了三個響頭，順便問伙房幾點開飯。", effects={"recruit": True, "recruit_loyalty": 8}),
+    opt("讓他回去", "{cand}一步三回頭地走了，看起來有點可惜。", effects={}),
+], candidate="walkin", need={"star_min": 2, "room": True}, cooldown=120, weight=8)
+
+# ───── 長老們 ─────
+ev("works_elder_budget", "工務長老追加預算", "工務長老{name}拿著一卷圖紙來找掌門：「{loc}的木料漲價了，得追加 30 靈石。」", [
+    opt("照給", "{name}拍胸脯保證：這次一定如期完工。", cost=30, effects={"build": 20}),
+    opt("不給，自己想辦法", "{name}嘆了口氣，帶雜役上山砍樹去了。", effects={"mood": -5}),
+    opt("先查帳", "一查之下，木料根本沒漲，{name}多報了一筆。追回 20 靈石。", chance=0.5,
+        effects={"stones": 20, "loyalty": -4, "deter": 15},
+        fail_result="帳目清清楚楚，木料真的漲了。{name}被懷疑，委屈得一整天沒說話。", fail_effects={"loyalty": -8, "mood": -8}),
+], target={"elder_post": "works"}, need={"construction": True}, cooldown=200)
+
+ev("teaching_elder_drill", "半夜練功", "傳功長老{name}說「修行要趁夜深人靜」，半夜敲鑼把全宗叫起來打坐。", [
+    opt("支持長老", "大家頂著黑眼圈打坐到天亮，修為確實漲了一點，脾氣也漲了一點。", effects={"cult_all": 12, "mood_all": -6}),
+    opt("叫他讓大家睡覺", "{name}悻悻然收起銅鑼，全宗睡了個好覺。", effects={"mood_all": 3, "loyalty": -2}),
+], target={"elder_post": "teaching"}, cooldown=180)
+
+ev("teaching_elder_favorite", "長老偏心", "大家都在傳，傳功長老{name}私下開小灶，只教{other}一個人。", [
+    opt("由他去", "{other}突飛猛進，其他人看在眼裡，酸在心裡。", effects={"cult_other": 30, "mood_all": -3}),
+    opt("要他一視同仁", "{name}只好把小灶改成大鍋飯，每個人都多學了一點。", effects={"cult_all": 8, "loyalty": -3}),
+], target={"elder_post": "teaching"}, needs_other=True, cooldown=200)
+
+ev("envoy_elder_drunk", "外務長老喝醉了", "外務長老{name}去{overlord}送公文，在酒席上喝多了，當眾說對方宗主的鬍子像掃把。", [
+    opt("備禮賠罪", "禮送到了，對方宗主摸著鬍子，臉色才好看一點。", cost=40, effects={"displeasure": -4}),
+    opt("罰他閉門思過", "{name}在房裡寫了三天悔過書，字比鬍子還亂。", effects={"displeasure": 6, "mood": -6, "deter": 10}),
+    opt("笑笑帶過", "{overlord}那邊記住了這筆帳。", effects={"displeasure": 10}),
+], target={"elder_post": "envoy"}, need={"vassal": True}, cooldown=240)
+
+ev("envoy_elder_deal", "大單上門", "外務長老{name}談到一筆大生意：山下藥行想一口氣收 5 顆丹藥，價錢比收貨商人好得多。", [
+    opt("賣", "藥行老闆笑得合不攏嘴，靈石一箱一箱抬上山。", need_stock={"pill": 5}, effects={"stock": {"pill": -5}, "stones": 90}),
+    opt("留著自己用", "{name}嘴上說好，心裡在算佣金飛了多少。", effects={"mood": -3}),
+], target={"elder_post": "envoy"}, need={"stock_min": {"pill": 5}}, cooldown=150)
+
+ev("elder_catches_elder", "長老抓長老", "執法長老{elder}巡邏到工地，發現工務長老{name}躺在木料堆上睡得正香。", [
+    opt("照門規處罰", "{name}被罰掃茅廁，雜役們偷笑了一整天，工地反而更勤快了。", effects={"mood": -8, "deter": 15, "deter_all": 5}),
+    opt("網開一面", "{elder}搖搖頭走了。{name}從此對{elder}特別客氣。", effects={"loyalty": 3, "mood": 3}),
+], target={"elder_post": "works"}, need={"enforcer": True}, cooldown=200)
+
+# ───── 臥底疑雲（真假各一張，玩家分不出來）─────
+for _spy, _sid in ((True, "spy_hint_footprints"), (False, "spy_hint_footprints_false")):
+    ev(_sid, "可疑的腳印", "伙房外的泥地上有一串陌生腳印，一路通到後山。{name}說那是自己半夜去偷吃留下的。", [
+        opt("相信他", "{name}拍拍胸口：「掌門英明！」" if _spy else "{name}拍拍胸口：「掌門英明！」", effects={}),
+        opt("暗中派人盯著", "{name}好像察覺到什麼，最近特別安分。" if _spy else "盯了半個月，{name}每天都準時去伙房偷吃，真的只是偷吃。",
+            effects={"suspicion": 3} if _spy else {"mood": -2}),
+        opt("全宗大搜查", "搜出一包來路不明的密信，但字被水泡糊了。大家人心惶惶。" if _spy else "翻遍弟子房只搜出一堆零嘴，大家人心惶惶，{name}的零嘴也被沒收了。",
+            effects={"suspicion": 5, "mood_all": -4} if _spy else {"mood_all": -4, "loyalty": -4}),
+    ], target={"spy_hidden": _spy}, need={"min_day": 120}, cooldown=240, weight=6 if _spy else 4)
+
+for _spy, _sid in ((True, "spy_hint_letter"), (False, "spy_hint_letter_false")):
+    ev(_sid, "深夜寫信", "有弟子說，看見{name}三更半夜躲在柴房裡寫信，寫完還塞進牆縫。", [
+        opt("拆開那封信", "信上寫滿宗門的帳目與弟子名冊。{name}當場臉色發白。" if _spy else "原來是寫給娘的家書，寫到「掌門對我很好」。{name}紅著眼眶把信搶了回去。",
+            effects={"expose": True} if _spy else {"loyalty": -8, "mood": -8}),
+        opt("裝作不知道", "牆縫裡的信第二天就不見了。" if _spy else "牆縫裡的信第二天就不見了，大概寄出去了。", effects={"suspicion": 1} if _spy else {}),
+    ], target={"spy_hidden": _spy}, need={"min_day": 150}, cooldown=300, weight=5 if _spy else 4)
+
+# ───── 比武恩怨 ─────
+ev("duel_challenge_note", "挑戰書", "{name}在演武場貼了一張挑戰書，指名要跟{other}比劃比劃。圍觀的人已經開始押注了。", [
+    opt("准他們上台", "兩人摩拳擦掌走上擂台。", effects={"duel": "spar"}),
+    opt("撕掉挑戰書", "兩人互瞪了一整天，晚飯坐在桌子兩頭。", effects={"mood": -3, "mood_other": -3}),
+], target={"trait": "brawler"}, needs_other=True, need={"level_min": {"training": 1}}, cooldown=150)
+
+ev("duel_betting", "比武賭盤", "弟子們私下開了賭盤，拿月俸押下一場比武誰贏。賭盤莊家是{name}。", [
+    opt("宗門抽成", "{name}乖乖交出一成，大家玩得更起勁了。", effects={"stones": 15, "align_all": -2}),
+    opt("一律禁賭", "賭盤散了，大家悶悶不樂，練功倒是專心了一點。", effects={"mood_all": -3, "deter_all": 5}),
+    opt("掌門也押一注", "掌門押中冷門，贏了一大筆，弟子們佩服得五體投地。", cost=20, chance=0.5,
+        effects={"stones": 50, "mood_all": 4},
+        fail_result="掌門押錯邊，二十靈石打了水漂，弟子們憋笑憋得很辛苦。", fail_effects={"mood_all": 3}),
+], need={"level_min": {"training": 1}}, cooldown=200)
+
+ev("duel_idol", "小師弟的偶像", "上次比武後，{name}多了一群崇拜者，走到哪都有人喊「師兄好帥」。", [
+    opt("讓他帶大家練功", "{name}帶著一群小師弟扎馬步，大家練得特別起勁。", effects={"cult_all": 6, "mood": 5}),
+    opt("提醒他別驕傲", "{name}收斂了一點，但走路還是有點飄。", effects={"loyalty": -2, "deter": 5}),
+], target={"min_realm": 4}, need={"level_min": {"training": 1}}, cooldown=200)
+
+# ───── 上級宗門的花招 ─────
+ev("ex_overlord_rumor", "前上級的謠言", "擺脫附庸之後，{overlord}在外面到處說我們「忘恩負義、早晚完蛋」。", [
+    opt("花錢澄清", "請說書先生在山下講了三天我們的好話，聽眾反應熱烈。", cost=30, effects={"fortune": 3}),
+    opt("不理他", "謠言傳了一陣，弟子們出門買菜都被指指點點。", effects={"fortune": -4, "mood_all": -2}),
+], need={"vassal": False, "min_day": 60}, cooldown=300)
+
+# ───── 日常 ─────
+ev("cook_strike", "伙房罷工", "伙房的{name}罷工了，說每天煮五十人份的飯只領一份月俸，太不公平。", [
+    opt("加菜錢", "{name}心滿意足地回到灶前，當晚多了一道紅燒肉。", cost=20, effects={"mood_all": 6, "loyalty": 4}),
+    opt("掌門親自下廚", "掌門煮的粥一半焦一半生，弟子們邊吃邊哭，但心意到了。", effects={"mood_all": -2, "loyalty_all": 2}),
+], cooldown=200)
+
+ev("dorm_ghost", "弟子房鬧鬼", "這幾天半夜弟子房都傳來嗚嗚的怪聲，好幾個弟子嚇得不敢睡。", [
+    opt("請道士來作法", "道士揮了半天桃木劍，收了錢走了。怪聲倒是真的沒了。", cost=15, effects={"mood_all": 3}),
+    opt("掌門親自守夜", "守到三更，發現是{name}在夢遊練功，邊走邊唸口訣。", effects={"mood_all": 4, "cult": 10}),
+    opt("不予理會", "大家頂著黑眼圈上工，效率差了一截。", effects={"mood_all": -4}),
+], need={"level_min": {"dorm": 1}}, cooldown=240)
+
+ev("library_cat", "藏經閣的貓", "一隻野貓住進了藏經閣，每天睡在功法秘笈上，誰來借書就哈氣。", [
+    opt("收養牠", "貓成了藏經閣的鎮閣之寶，弟子們借書前都會先摸摸牠。", effects={"mood_all": 4, "fortune": 2}),
+    opt("趕走", "貓走了，秘笈上留下一撮貓毛，和一點點寂寞。", effects={"mood_all": -1}),
+], need={"level_min": {"library": 1}}, cooldown=400, once=True)
+
+ev("slack_contest", "摸魚大賽", "弟子們私下辦了一場「摸魚大賽」，比誰能在長老眼皮底下睡最久。{name}已經連贏三屆。", [
+    opt("沒收獎品", "獎品是一顆滷蛋，被掌門沒收後當場吃掉了。", effects={"mood_all": -3, "deter_all": 5}),
+    opt("掌門當評審", "掌門看得津津有味，還頒了一個「最佳睡姿獎」。全宗笑翻了。", effects={"mood_all": 8, "cult_all": -5}),
+], cooldown=300)
+
+ev("master_hat", "掌門的帽子", "一陣怪風把掌門的帽子吹到了大殿前的老松樹頂上。{name}自告奮勇要爬上去拿。", [
+    opt("讓{name}去", "{name}三兩下就爬上去，把帽子恭恭敬敬地遞回來。", chance=0.6, effects={"loyalty": 5, "mood": 4},
+        fail_result="{name}爬到一半摔下來，帽子還在樹上。", fail_effects={"rest": 3}),
+    opt("算了，換一頂", "掌門戴著新帽子走了。那頂舊帽子後來成了鳥窩。", effects={"stones": -5}),
+], cooldown=300)
+
+ev("hall_leak", "大殿漏水", "下了一夜的雨，議事大廳的屋頂漏得像篩子，掌門的座位泡在水裡。", [
+    opt("找人修", "雜役爬上屋頂補了一整天，總算不漏了。", cost=20, effects={}),
+    opt("拿盆接著", "大殿裡擺滿了盆子，開會時叮叮咚咚像在演奏。", effects={"mood_all": -3}),
+], need={"level_max": {"hall": 2}}, cooldown=200)
+
+ev("fake_pill_seller", "賣仙丹的", "山門口來了個賣藥郎中，說他有「祖傳築基丹」，一顆只要 60 靈石。{name}眼睛都直了。", [
+    opt("買一顆給{name}", "{name}吃下去之後，渾身發熱，修為真的漲了！", cost=60, chance=0.25, effects={"cult": 60},
+        fail_result="{name}吃下去之後拉了三天肚子。郎中早就跑了。", fail_effects={"rest": 3, "mood": -6}),
+    opt("把他趕走", "郎中邊跑邊喊：「你們會後悔的！」", effects={}),
+], cooldown=300)
 
 ev("spy_caught", "抓到臥底", "{name}半夜在後山跟陌生人碰頭，懷裡還揣著宗門的帳本。是別人派來的臥底。", [
     opt("逐出山門", "{name}被押到山門外，回頭看了一眼，頭也不回地走了。", effects={"spy": "expel"}),

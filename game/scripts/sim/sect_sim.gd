@@ -26,6 +26,7 @@ const SAVE_FIELDS := [
 	"disciple_grievances", "grievance_incidents", "grievance_pair_orders", "pending_grievance_alert", "pending_private_duel",
 	"vassal", "displeasure", "tribute_now", "tribute_debt", "tribute_withheld", "last_gift_day",
 	"independence_retry_day", "overlord_war", "ransom_due", "last_war_report", "elders",
+	"star", "star_visit_day",
 	"tournament", "foundation_pills", "foundation_pill_crafted_day", "tournament_pill_boost", "tournament_exempt_until", "last_public_tournament_day",
 ]
 
@@ -44,6 +45,8 @@ var overlord_name: String = ""
 var unpaid: bool = false            ## 上個月是否欠薪
 var history: Array[Dictionary] = []     ## 最近的日誌事件（含日期）
 var enforcer_id: int = -1           ## 執法長老是哪位弟子，-1 = 沒有
+var star: int = 1                   ## 宗門星級（StarRules）
+var star_visit_day: int = -1        ## 升星後鄰宗來道賀的日子，-1 = 沒有
 var elders: Dictionary = {}         ## 工務／傳功／外務長老：職位 → 弟子 id（規則在 ElderRules）
 var punishment: String = ""         ## 門規罰法（economy.json 的 enforcer.punishments）
 var levels: Dictionary = {}         ## 建築等級：地點 id → 0~4（0 = 空地基）
@@ -422,6 +425,8 @@ func build_block_reason(loc: String, btype: String = "") -> String:
 		return "UI_VEIN_MAX"
 	if not construction.is_empty():
 		return "UI_ONE_AT_A_TIME"
+	if lv + 1 > StarRules.max_building_level(self):
+		return "UI_NEED_STAR"  # 1 星宗門的建築最高 3 級
 	if loc != "hall" and lv + 1 > building_level("hall"):
 		return "UI_NEED_HALL"
 	if stones < int(build_cost(loc, btype).stones):
@@ -493,7 +498,7 @@ func demolish_block_reason(loc: String) -> String:
 		var after_sum := 0
 		for l in built_locations_of("dorm"):
 			if l != loc:
-				after_sum += int(caps[clampi(building_level(l), 0, caps.size() - 1)])
+				after_sum += dorm_cap(building_level(l))
 		var after_cap := maxi(after_sum, int(caps[0]))
 		if disciples.size() > after_cap:
 			return "UI_DEMOLISH_DORM_IN_USE"
@@ -768,6 +773,12 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 		return {}
 	if need.has("debt_min") and tribute_debt < int(need.debt_min):
 		return {}
+	if need.has("star_min") and star < int(need.star_min):
+		return {}
+	if need.get("enforcer", false) and enforcer() == null:
+		return {}
+	if need.has("elder") and ElderRules.holder(self, String(need.elder)) == null:
+		return {}
 	if ev.has("grievance_type"):
 		return GrievanceRules.card_cast(self, String(ev.grievance_type))
 	var tf: Dictionary = ev.get("target", {})
@@ -788,6 +799,12 @@ func _card_cast(ev: Dictionary) -> Dictionary:
 		if tf.get("enforcer", false) and d.id != enforcer_id:
 			continue
 		if tf.has("enforcer_style") and (d.id != enforcer_id or enforcer_style(d) != tf.enforcer_style):
+			continue
+		if tf.has("elder_post") and ElderRules.post_of(self, d) != String(tf.elder_post):
+			continue
+		if tf.has("spy_hidden") and bool(tf.spy_hidden) != (d.spy != "" and not d.spy_known):
+			continue  # 臥底疑雲：true＝真的臥底；false＝清白的人（玩家分不出來）
+		if tf.has("min_realm") and d.realm < int(tf.min_realm):
 			continue
 		cands.append(d)
 	if cands.is_empty():
@@ -812,6 +829,7 @@ func card_params() -> Dictionary:
 		"elder": e.name if e != null else "",
 		"overlord": overlord_name,
 		"cand": String(pending_card.get("cand", {}).get("name", "")),
+		"star": star,
 	}
 
 
@@ -973,6 +991,11 @@ func _apply_card_effects(fx: Dictionary) -> void:
 			if int(fx.get("away" + suffix, 0)) > 0 and not d.is_away():
 				_set_activity(d, "wander")
 				d.away_days = int(fx.get("away" + suffix, 0))
+	if fx.has("suspicion") and t != null and t.spy != "":
+		t.spy_suspicion += int(fx.suspicion)  # 被盯上的臥底比較容易露出馬腳
+	if fx.get("expose", false) and t != null and t.spy != "" and not t.spy_known:
+		t.spy_known = true
+		_add_log("LOG_SPY_FOUND", {"name": t.name}, {"side": SpyRules.side_key(t)})
 	if fx.has("spy") and t != null:
 		SpyRules.handle(self, t, String(fx.spy))
 	if fx.get("hand_over", false) and t != null:
@@ -987,8 +1010,17 @@ func capacity() -> int:
 	var caps: Array = data.buildings.dorm_capacity
 	var total := 0
 	for loc in built_locations_of("dorm"):
-		total += int(caps[clampi(building_level(loc), 0, caps.size() - 1)])
+		total += dorm_cap(building_level(loc))
 	return maxi(total, int(caps[0]))
+
+
+## 一座弟子房住幾人：等級容量＋星級加床（StarRules 的 dorm_bonus）。
+func dorm_cap(lv: int) -> int:
+	var caps: Array = data.buildings.dorm_capacity
+	var n := int(caps[clampi(lv, 0, caps.size() - 1)])
+	if lv > 0:
+		n += int(StarRules.unlock(self, "dorm_bonus"))
+	return n
 
 
 ## 升級某座弟子房後的宗門總容量（避免多座弟子房時預覽數字倒退）。
@@ -1000,8 +1032,8 @@ func capacity_after_upgrade(loc: String) -> int:
 	var total := 0
 	for l in built_locations_of("dorm"):
 		if l != loc:
-			total += int(caps[clampi(building_level(l), 0, caps.size() - 1)])
-	total += int(caps[clampi(lv + 1, 0, caps.size() - 1)])
+			total += dorm_cap(building_level(l))
+	total += dorm_cap(lv + 1)
 	return maxi(total, int(caps[0]))
 
 
@@ -1913,11 +1945,12 @@ func tick_day() -> Array[Dictionary]:
 	_building_mishaps(events)
 	_master_day(events)
 	_faith_day()
-	fortune += (50.0 - fortune) * float(data.economy.fortune.drift)
+	fortune += (50.0 + StarRules.unlock(self, "fortune_base") - fortune) * float(data.economy.fortune.drift)
 	_maintain_tournament_rewards(events)
 	_maybe_draw_card(events)
 	GrievanceRules.tick(self, events)
 	OverlordRules.day(self, events)
+	StarRules.day(self)  # 升星後鄰宗來道賀
 	total_days += 1
 	if day >= int(data.economy.days_per_month):
 		events.append_array(_settle_month())  # 月結日誌蓋在當月最後一天
@@ -2995,3 +3028,17 @@ func elder_post_of(d: Disciple) -> String:
 
 func elder_of(post: String) -> Disciple:
 	return ElderRules.holder(self, post)
+
+
+# ───────────────────────── 宗門升星（StarRules 的入口） ─────────────────────────
+
+func star_checklist() -> Array[Dictionary]:
+	return StarRules.checklist(self)
+
+
+func star_block_reason() -> String:
+	return StarRules.block_reason(self)
+
+
+func promote_star() -> bool:
+	return StarRules.promote(self)

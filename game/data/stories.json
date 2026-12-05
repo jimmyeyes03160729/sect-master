@@ -1275,6 +1275,756 @@
         "trigger_only": true
       }
     },
+    "star_ceremony": {
+      "weight": 10,
+      "title": "EV_STAR_CEREMONY_T",
+      "body": "EV_STAR_CEREMONY_B",
+      "options": [
+        {
+          "text": "EV_STAR_CEREMONY_O1",
+          "result": "EV_STAR_CEREMONY_R1",
+          "effects": {
+            "mood_all": 12,
+            "loyalty_all": 3,
+            "fortune": 5
+          },
+          "cost": 80
+        },
+        {
+          "text": "EV_STAR_CEREMONY_O2",
+          "result": "EV_STAR_CEREMONY_R2",
+          "effects": {
+            "mood_all": 3
+          }
+        }
+      ],
+      "need": {
+        "trigger_only": true
+      }
+    },
+    "star_visitors": {
+      "weight": 10,
+      "title": "EV_STAR_VISITORS_T",
+      "body": "EV_STAR_VISITORS_B",
+      "options": [
+        {
+          "text": "EV_STAR_VISITORS_O1",
+          "result": "EV_STAR_VISITORS_R1",
+          "effects": {
+            "stones": 60,
+            "mood_all": 2
+          }
+        },
+        {
+          "text": "EV_STAR_VISITORS_O2",
+          "result": "EV_STAR_VISITORS_R2",
+          "effects": {
+            "fortune": 8,
+            "mood_all": 6,
+            "loyalty": 5
+          },
+          "chance_stat": "loyalty",
+          "fail_effects": {
+            "mood_all": -5,
+            "rest": 5
+          },
+          "fail_result": "EV_STAR_VISITORS_F2"
+        },
+        {
+          "text": "EV_STAR_VISITORS_O3",
+          "result": "EV_STAR_VISITORS_R3",
+          "effects": {
+            "fortune": -3
+          }
+        }
+      ],
+      "need": {
+        "trigger_only": true
+      }
+    },
+    "star_applicants": {
+      "weight": 8,
+      "title": "EV_STAR_APPLICANTS_T",
+      "body": "EV_STAR_APPLICANTS_B",
+      "options": [
+        {
+          "text": "EV_STAR_APPLICANTS_O1",
+          "result": "EV_STAR_APPLICANTS_R1",
+          "effects": {
+            "recruit": true,
+            "recruit_loyalty": 8
+          }
+        },
+        {
+          "text": "EV_STAR_APPLICANTS_O2",
+          "result": "EV_STAR_APPLICANTS_R2",
+          "effects": {}
+        }
+      ],
+      "cooldown": 120,
+      "need": {
+        "star_min": 2,
+        "room": true
+      },
+      "candidate": "walkin"
+    },
+    "works_elder_budget": {
+      "weight": 10,
+      "title": "EV_WORKS_ELDER_BUDGET_T",
+      "body": "EV_WORKS_ELDER_BUDGET_B",
+      "options": [
+        {
+          "text": "EV_WORKS_ELDER_BUDGET_O1",
+          "result": "EV_WORKS_ELDER_BUDGET_R1",
+          "effects": {
+            "build": 20
+          },
+          "cost": 30
+        },
+        {
+          "text": "EV_WORKS_ELDER_BUDGET_O2",
+          "result": "EV_WORKS_ELDER_BUDGET_R2",
+          "effects": {
+            "mood": -5
+          }
+        },
+        {
+          "text": "EV_WORKS_ELDER_BUDGET_O3",
+          "result": "EV_WORKS_ELDER_BUDGET_R3",
+          "effects": {
+            "stones": 20,
+            "loyalty": -4,
+            "deter": 15
+          },
+          "chance": 0.5,
+          "fail_effects": {
+            "loyalty": -8,
+            "mood": -8
+          },
+          "fail_result": "EV_WORKS_ELDER_BUDGET_F3"
+        }
+      ],
+      "cooldown": 200,
+      "need": {
+        "construction": true
+      },
+      "target": {
+        "elder_post": "works"
+      }
+    },
+    "teaching_elder_drill": {
+      "weight": 10,
+      "title": "EV_TEACHING_ELDER_DRILL_T",
+      "body": "EV_TEACHING_ELDER_DRILL_B",
+      "options": [
+        {
+          "text": "EV_TEACHING_ELDER_DRILL_O1",
+          "result": "EV_TEACHING_ELDER_DRILL_R1",
+          "effects": {
+            "cult_all": 12,
+            "mood_all": -6
+          }
+        },
+        {
+          "text": "EV_TEACHING_ELDER_DRILL_O2",
+          "result": "EV_TEACHING_ELDER_DRILL_R2",
+          "effects": {
+            "mood_all": 3,
+            "loyalty": -2
+          }
+        }
+      ],
+      "cooldown": 180,
+      "target": {
+        "elder_post": "teaching"
+      }
+    },
+    "teaching_elder_favorite": {
+      "weight": 10,
+      "title": "EV_TEACHING_ELDER_FAVORITE_T",
+      "body": "EV_TEACHING_ELDER_FAVORITE_B",
+      "options": [
+        {
+          "text": "EV_TEACHING_ELDER_FAVORITE_O1",
+          "result": "EV_TEACHING_ELDER_FAVORITE_R1",
+          "effects": {
+            "cult_other": 30,
+            "mood_all": -3
+          }
+        },
+        {
+          "text": "EV_TEACHING_ELDER_FAVORITE_O2",
+          "result": "EV_TEACHING_ELDER_FAVORITE_R2",
+          "effects": {
+            "cult_all": 8,
+            "loyalty": -3
+          }
+        }
+      ],
+      "cooldown": 200,
+      "target": {
+        "elder_post": "teaching"
+      },
+      "needs_other": true
+    },
+    "envoy_elder_drunk": {
+      "weight": 10,
+      "title": "EV_ENVOY_ELDER_DRUNK_T",
+      "body": "EV_ENVOY_ELDER_DRUNK_B",
+      "options": [
+        {
+          "text": "EV_ENVOY_ELDER_DRUNK_O1",
+          "result": "EV_ENVOY_ELDER_DRUNK_R1",
+          "effects": {
+            "displeasure": -4
+          },
+          "cost": 40
+        },
+        {
+          "text": "EV_ENVOY_ELDER_DRUNK_O2",
+          "result": "EV_ENVOY_ELDER_DRUNK_R2",
+          "effects": {
+            "displeasure": 6,
+            "mood": -6,
+            "deter": 10
+          }
+        },
+        {
+          "text": "EV_ENVOY_ELDER_DRUNK_O3",
+          "result": "EV_ENVOY_ELDER_DRUNK_R3",
+          "effects": {
+            "displeasure": 10
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "vassal": true
+      },
+      "target": {
+        "elder_post": "envoy"
+      }
+    },
+    "envoy_elder_deal": {
+      "weight": 10,
+      "title": "EV_ENVOY_ELDER_DEAL_T",
+      "body": "EV_ENVOY_ELDER_DEAL_B",
+      "options": [
+        {
+          "text": "EV_ENVOY_ELDER_DEAL_O1",
+          "result": "EV_ENVOY_ELDER_DEAL_R1",
+          "effects": {
+            "stock": {
+              "pill": -5
+            },
+            "stones": 90
+          },
+          "need_stock": {
+            "pill": 5
+          }
+        },
+        {
+          "text": "EV_ENVOY_ELDER_DEAL_O2",
+          "result": "EV_ENVOY_ELDER_DEAL_R2",
+          "effects": {
+            "mood": -3
+          }
+        }
+      ],
+      "cooldown": 150,
+      "need": {
+        "stock_min": {
+          "pill": 5
+        }
+      },
+      "target": {
+        "elder_post": "envoy"
+      }
+    },
+    "elder_catches_elder": {
+      "weight": 10,
+      "title": "EV_ELDER_CATCHES_ELDER_T",
+      "body": "EV_ELDER_CATCHES_ELDER_B",
+      "options": [
+        {
+          "text": "EV_ELDER_CATCHES_ELDER_O1",
+          "result": "EV_ELDER_CATCHES_ELDER_R1",
+          "effects": {
+            "mood": -8,
+            "deter": 15,
+            "deter_all": 5
+          }
+        },
+        {
+          "text": "EV_ELDER_CATCHES_ELDER_O2",
+          "result": "EV_ELDER_CATCHES_ELDER_R2",
+          "effects": {
+            "loyalty": 3,
+            "mood": 3
+          }
+        }
+      ],
+      "cooldown": 200,
+      "need": {
+        "enforcer": true
+      },
+      "target": {
+        "elder_post": "works"
+      }
+    },
+    "spy_hint_footprints": {
+      "weight": 6,
+      "title": "EV_SPY_HINT_FOOTPRINTS_T",
+      "body": "EV_SPY_HINT_FOOTPRINTS_B",
+      "options": [
+        {
+          "text": "EV_SPY_HINT_FOOTPRINTS_O1",
+          "result": "EV_SPY_HINT_FOOTPRINTS_R1",
+          "effects": {}
+        },
+        {
+          "text": "EV_SPY_HINT_FOOTPRINTS_O2",
+          "result": "EV_SPY_HINT_FOOTPRINTS_R2",
+          "effects": {
+            "suspicion": 3
+          }
+        },
+        {
+          "text": "EV_SPY_HINT_FOOTPRINTS_O3",
+          "result": "EV_SPY_HINT_FOOTPRINTS_R3",
+          "effects": {
+            "suspicion": 5,
+            "mood_all": -4
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "min_day": 120
+      },
+      "target": {
+        "spy_hidden": true
+      }
+    },
+    "spy_hint_footprints_false": {
+      "weight": 4,
+      "title": "EV_SPY_HINT_FOOTPRINTS_FALSE_T",
+      "body": "EV_SPY_HINT_FOOTPRINTS_FALSE_B",
+      "options": [
+        {
+          "text": "EV_SPY_HINT_FOOTPRINTS_FALSE_O1",
+          "result": "EV_SPY_HINT_FOOTPRINTS_FALSE_R1",
+          "effects": {}
+        },
+        {
+          "text": "EV_SPY_HINT_FOOTPRINTS_FALSE_O2",
+          "result": "EV_SPY_HINT_FOOTPRINTS_FALSE_R2",
+          "effects": {
+            "mood": -2
+          }
+        },
+        {
+          "text": "EV_SPY_HINT_FOOTPRINTS_FALSE_O3",
+          "result": "EV_SPY_HINT_FOOTPRINTS_FALSE_R3",
+          "effects": {
+            "mood_all": -4,
+            "loyalty": -4
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "min_day": 120
+      },
+      "target": {
+        "spy_hidden": false
+      }
+    },
+    "spy_hint_letter": {
+      "weight": 5,
+      "title": "EV_SPY_HINT_LETTER_T",
+      "body": "EV_SPY_HINT_LETTER_B",
+      "options": [
+        {
+          "text": "EV_SPY_HINT_LETTER_O1",
+          "result": "EV_SPY_HINT_LETTER_R1",
+          "effects": {
+            "expose": true
+          }
+        },
+        {
+          "text": "EV_SPY_HINT_LETTER_O2",
+          "result": "EV_SPY_HINT_LETTER_R2",
+          "effects": {
+            "suspicion": 1
+          }
+        }
+      ],
+      "cooldown": 300,
+      "need": {
+        "min_day": 150
+      },
+      "target": {
+        "spy_hidden": true
+      }
+    },
+    "spy_hint_letter_false": {
+      "weight": 4,
+      "title": "EV_SPY_HINT_LETTER_FALSE_T",
+      "body": "EV_SPY_HINT_LETTER_FALSE_B",
+      "options": [
+        {
+          "text": "EV_SPY_HINT_LETTER_FALSE_O1",
+          "result": "EV_SPY_HINT_LETTER_FALSE_R1",
+          "effects": {
+            "loyalty": -8,
+            "mood": -8
+          }
+        },
+        {
+          "text": "EV_SPY_HINT_LETTER_FALSE_O2",
+          "result": "EV_SPY_HINT_LETTER_FALSE_R2",
+          "effects": {}
+        }
+      ],
+      "cooldown": 300,
+      "need": {
+        "min_day": 150
+      },
+      "target": {
+        "spy_hidden": false
+      }
+    },
+    "duel_challenge_note": {
+      "weight": 10,
+      "title": "EV_DUEL_CHALLENGE_NOTE_T",
+      "body": "EV_DUEL_CHALLENGE_NOTE_B",
+      "options": [
+        {
+          "text": "EV_DUEL_CHALLENGE_NOTE_O1",
+          "result": "EV_DUEL_CHALLENGE_NOTE_R1",
+          "effects": {
+            "duel": "spar"
+          }
+        },
+        {
+          "text": "EV_DUEL_CHALLENGE_NOTE_O2",
+          "result": "EV_DUEL_CHALLENGE_NOTE_R2",
+          "effects": {
+            "mood": -3,
+            "mood_other": -3
+          }
+        }
+      ],
+      "cooldown": 150,
+      "need": {
+        "level_min": {
+          "training": 1
+        }
+      },
+      "target": {
+        "trait": "brawler"
+      },
+      "needs_other": true
+    },
+    "duel_betting": {
+      "weight": 10,
+      "title": "EV_DUEL_BETTING_T",
+      "body": "EV_DUEL_BETTING_B",
+      "options": [
+        {
+          "text": "EV_DUEL_BETTING_O1",
+          "result": "EV_DUEL_BETTING_R1",
+          "effects": {
+            "stones": 15,
+            "align_all": -2
+          }
+        },
+        {
+          "text": "EV_DUEL_BETTING_O2",
+          "result": "EV_DUEL_BETTING_R2",
+          "effects": {
+            "mood_all": -3,
+            "deter_all": 5
+          }
+        },
+        {
+          "text": "EV_DUEL_BETTING_O3",
+          "result": "EV_DUEL_BETTING_R3",
+          "effects": {
+            "stones": 50,
+            "mood_all": 4
+          },
+          "cost": 20,
+          "chance": 0.5,
+          "fail_effects": {
+            "mood_all": 3
+          },
+          "fail_result": "EV_DUEL_BETTING_F3"
+        }
+      ],
+      "cooldown": 200,
+      "need": {
+        "level_min": {
+          "training": 1
+        }
+      }
+    },
+    "duel_idol": {
+      "weight": 10,
+      "title": "EV_DUEL_IDOL_T",
+      "body": "EV_DUEL_IDOL_B",
+      "options": [
+        {
+          "text": "EV_DUEL_IDOL_O1",
+          "result": "EV_DUEL_IDOL_R1",
+          "effects": {
+            "cult_all": 6,
+            "mood": 5
+          }
+        },
+        {
+          "text": "EV_DUEL_IDOL_O2",
+          "result": "EV_DUEL_IDOL_R2",
+          "effects": {
+            "loyalty": -2,
+            "deter": 5
+          }
+        }
+      ],
+      "cooldown": 200,
+      "need": {
+        "level_min": {
+          "training": 1
+        }
+      },
+      "target": {
+        "min_realm": 4
+      }
+    },
+    "ex_overlord_rumor": {
+      "weight": 10,
+      "title": "EV_EX_OVERLORD_RUMOR_T",
+      "body": "EV_EX_OVERLORD_RUMOR_B",
+      "options": [
+        {
+          "text": "EV_EX_OVERLORD_RUMOR_O1",
+          "result": "EV_EX_OVERLORD_RUMOR_R1",
+          "effects": {
+            "fortune": 3
+          },
+          "cost": 30
+        },
+        {
+          "text": "EV_EX_OVERLORD_RUMOR_O2",
+          "result": "EV_EX_OVERLORD_RUMOR_R2",
+          "effects": {
+            "fortune": -4,
+            "mood_all": -2
+          }
+        }
+      ],
+      "cooldown": 300,
+      "need": {
+        "vassal": false,
+        "min_day": 60
+      }
+    },
+    "cook_strike": {
+      "weight": 10,
+      "title": "EV_COOK_STRIKE_T",
+      "body": "EV_COOK_STRIKE_B",
+      "options": [
+        {
+          "text": "EV_COOK_STRIKE_O1",
+          "result": "EV_COOK_STRIKE_R1",
+          "effects": {
+            "mood_all": 6,
+            "loyalty": 4
+          },
+          "cost": 20
+        },
+        {
+          "text": "EV_COOK_STRIKE_O2",
+          "result": "EV_COOK_STRIKE_R2",
+          "effects": {
+            "mood_all": -2,
+            "loyalty_all": 2
+          }
+        }
+      ],
+      "cooldown": 200
+    },
+    "dorm_ghost": {
+      "weight": 10,
+      "title": "EV_DORM_GHOST_T",
+      "body": "EV_DORM_GHOST_B",
+      "options": [
+        {
+          "text": "EV_DORM_GHOST_O1",
+          "result": "EV_DORM_GHOST_R1",
+          "effects": {
+            "mood_all": 3
+          },
+          "cost": 15
+        },
+        {
+          "text": "EV_DORM_GHOST_O2",
+          "result": "EV_DORM_GHOST_R2",
+          "effects": {
+            "mood_all": 4,
+            "cult": 10
+          }
+        },
+        {
+          "text": "EV_DORM_GHOST_O3",
+          "result": "EV_DORM_GHOST_R3",
+          "effects": {
+            "mood_all": -4
+          }
+        }
+      ],
+      "cooldown": 240,
+      "need": {
+        "level_min": {
+          "dorm": 1
+        }
+      }
+    },
+    "library_cat": {
+      "weight": 10,
+      "title": "EV_LIBRARY_CAT_T",
+      "body": "EV_LIBRARY_CAT_B",
+      "options": [
+        {
+          "text": "EV_LIBRARY_CAT_O1",
+          "result": "EV_LIBRARY_CAT_R1",
+          "effects": {
+            "mood_all": 4,
+            "fortune": 2
+          }
+        },
+        {
+          "text": "EV_LIBRARY_CAT_O2",
+          "result": "EV_LIBRARY_CAT_R2",
+          "effects": {
+            "mood_all": -1
+          }
+        }
+      ],
+      "cooldown": 400,
+      "once": true,
+      "need": {
+        "level_min": {
+          "library": 1
+        }
+      }
+    },
+    "slack_contest": {
+      "weight": 10,
+      "title": "EV_SLACK_CONTEST_T",
+      "body": "EV_SLACK_CONTEST_B",
+      "options": [
+        {
+          "text": "EV_SLACK_CONTEST_O1",
+          "result": "EV_SLACK_CONTEST_R1",
+          "effects": {
+            "mood_all": -3,
+            "deter_all": 5
+          }
+        },
+        {
+          "text": "EV_SLACK_CONTEST_O2",
+          "result": "EV_SLACK_CONTEST_R2",
+          "effects": {
+            "mood_all": 8,
+            "cult_all": -5
+          }
+        }
+      ],
+      "cooldown": 300
+    },
+    "master_hat": {
+      "weight": 10,
+      "title": "EV_MASTER_HAT_T",
+      "body": "EV_MASTER_HAT_B",
+      "options": [
+        {
+          "text": "EV_MASTER_HAT_O1",
+          "result": "EV_MASTER_HAT_R1",
+          "effects": {
+            "loyalty": 5,
+            "mood": 4
+          },
+          "chance": 0.6,
+          "fail_effects": {
+            "rest": 3
+          },
+          "fail_result": "EV_MASTER_HAT_F1"
+        },
+        {
+          "text": "EV_MASTER_HAT_O2",
+          "result": "EV_MASTER_HAT_R2",
+          "effects": {
+            "stones": -5
+          }
+        }
+      ],
+      "cooldown": 300
+    },
+    "hall_leak": {
+      "weight": 10,
+      "title": "EV_HALL_LEAK_T",
+      "body": "EV_HALL_LEAK_B",
+      "options": [
+        {
+          "text": "EV_HALL_LEAK_O1",
+          "result": "EV_HALL_LEAK_R1",
+          "effects": {},
+          "cost": 20
+        },
+        {
+          "text": "EV_HALL_LEAK_O2",
+          "result": "EV_HALL_LEAK_R2",
+          "effects": {
+            "mood_all": -3
+          }
+        }
+      ],
+      "cooldown": 200,
+      "need": {
+        "level_max": {
+          "hall": 2
+        }
+      }
+    },
+    "fake_pill_seller": {
+      "weight": 10,
+      "title": "EV_FAKE_PILL_SELLER_T",
+      "body": "EV_FAKE_PILL_SELLER_B",
+      "options": [
+        {
+          "text": "EV_FAKE_PILL_SELLER_O1",
+          "result": "EV_FAKE_PILL_SELLER_R1",
+          "effects": {
+            "cult": 60
+          },
+          "cost": 60,
+          "chance": 0.25,
+          "fail_effects": {
+            "rest": 3,
+            "mood": -6
+          },
+          "fail_result": "EV_FAKE_PILL_SELLER_F1"
+        },
+        {
+          "text": "EV_FAKE_PILL_SELLER_O2",
+          "result": "EV_FAKE_PILL_SELLER_R2",
+          "effects": {}
+        }
+      ],
+      "cooldown": 300
+    },
     "spy_caught": {
       "weight": 10,
       "title": "EV_SPY_CAUGHT_T",

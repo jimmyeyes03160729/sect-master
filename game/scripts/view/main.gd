@@ -2288,6 +2288,9 @@ func _refresh_building_card() -> void:
 		_card_box.add_child(_label(t("UI_HEADCOUNT", {"n": sim.disciples.size(), "cap": sim.capacity()}), C_JADE, 15))
 		_card_box.add_child(_label(_elder_summary(), C_MUTED, 13))
 		_card_box.add_child(_overlord_summary())
+		_card_box.add_child(_label(t("STAR_NOW", {"stars": _star_text()}), C_JADE, 15))
+		var ready := sim.star_block_reason() == ""
+		_card_box.add_child(_card_button(tr("STAR_OPEN") + ("！" if ready else ""), "btn_yellow" if ready else "btn_green", _show_star_panel))
 		var fair := Button.new()
 		fair.text = t("UI_FAIR", {"s": int(sim.data.economy.recruit.fair_cost)})
 		fair.focus_mode = Control.FOCUS_NONE
@@ -3766,6 +3769,8 @@ func _check_tips() -> void:
 		_tip("overlord")
 	if sim.war_days_left() >= 0:
 		_tip("war")
+	if not sim.vassal and sim.star < 2:
+		_tip("star")
 	if sim.total_days > 5 and sim.disciples.size() >= sim.capacity():
 		_tip("dorm_full")
 	for job in sim.data.jobs:
@@ -3887,3 +3892,49 @@ func _show_elder_picker(disciple_id: int) -> void:
 func _on_appoint_elder(post: String, disciple_id: int) -> void:
 	_run_command(func() -> void: sim.appoint_elder(post, disciple_id))
 	_move_sprites()
+
+
+# ───────────────────────── 宗門升星 ─────────────────────────
+
+func _star_text() -> String:
+	var top := maxi(sim.star, sim.data.stars.levels.size() + 1)
+	return "★".repeat(sim.star) + "☆".repeat(maxi(top - sim.star, 0))
+
+
+## 升星面板：逐條列出條件（達成打勾）、升星後的好處，全部達成才能按「舉行升星大典」。
+func _show_star_panel() -> void:
+	_select(-1)
+	_clear_event_box()
+	var head := HBoxContainer.new()
+	var title := _label(tr("STAR_TITLE"), C_RED, 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_close_button(_hide_event_panel))
+	_event_box.add_child(head)
+	_event_box.add_child(_label(t("STAR_NOW", {"stars": _star_text()}), C_INK, 16))
+	var lv := StarRules.next_level(sim)
+	if lv.is_empty():
+		_event_box.add_child(_wrap_label(tr("STAR_MAX"), C_MUTED, 14))
+		_place_event_panel()
+		return
+	_event_box.add_child(_label(t("STAR_NEXT", {"star": sim.star + 1}), C_INK, 15))
+	for c in sim.star_checklist():
+		var params: Dictionary = c.params.duplicate()
+		for k in ["realm", "b"]:
+			if params.has(k):
+				params[k] = tr(String(params[k])).format({"n": params.get("n", 0)})
+		var row := _wrap_label(("✔ " if c.ok else "✘ ") + t(String(c.key), params), C_JADE if c.ok else C_RED, 14)
+		_event_box.add_child(row)
+	var un: Dictionary = lv.get("unlock", {})
+	_event_box.add_child(_wrap_label(t("STAR_UNLOCK", {"lv": int(un.get("max_building_level", 0)), "beds": int(un.get("dorm_bonus", 0))}), C_MUTED, 13))
+	var reason := sim.star_block_reason()
+	var btn := _card_button(t("STAR_DO", {"s": int(lv.need.get("stones", 0))}), "btn_yellow", func() -> void:
+		_hide_event_panel()
+		_run_command(func() -> void: sim.promote_star())
+		_refresh_all()
+		if not sim.pending_card.is_empty():
+			_show_event_card(), reason != "")
+	_event_box.add_child(btn)
+	if reason != "":
+		_event_box.add_child(_label(tr(reason), C_MUTED, 13))
+	_place_event_panel()
