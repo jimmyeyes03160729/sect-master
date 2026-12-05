@@ -116,7 +116,7 @@ Isolated on a clean flat warm cream (#F5F2EB) background with soft ground shadow
 
 **2026-12-05 已交圖、已套用**：9-A 五套出招姿勢（`disciple_celadon_m`／`apricot_f`／`indigo_m`／`rose_f`／`sect_master`）、9-B 法術第二張、9-C 跪姿、9-D 擂台 1／2／4 級。切圖：`python3 tools/process_duel_poses.py`（姿勢與跪姿 → `chars/poses_<身體>.png`，並寫 `art.json` 的 `duel_poses`，含換髮型時頭部要跟著移的 `head_shift`）、`python3 tools/process_duel_fx.py`（第二張 → `duel/fx_orb_*`、`fx_talisman`、`fx_explosion`、`fx_shield`〔洋紅底上的半透明光罩會改成金色〕、`fx_drain`、`fx_hit_spark`）。擂台直接縮成 1024 存 `duel/arena_lv<N>.jpeg`。
 
-**還缺：另外 5 種弟子外觀的出招姿勢**。弟子外觀共 9 種（`appearances.json` 的 `disciple_heads`），目前只有 4 種有姿勢表；`disciple_bun`（灰袍髮髻）、`disciple_twinbun`（雙丸子頭）、`disciple_amber_m`（橙袍男）、`disciple_ponytail`（馬尾）、`disciple_lavender_f`（紫袍女）比武時還是站姿。用下面 9-A 同一段提示詞、附上該角色的角色表各生一張，存成 `art_src/duel_poses_<外觀>_gemini.webp`，跪姿另生一張同順序 5 格的 `art_src/duel_kneel2_gemini.webp`；交圖後把外觀加進 `process_duel_poses.py` 的 `BODIES` 再跑一次即可。
+**2026-12-05 補齊**：另外 5 種弟子外觀（`disciple_bun`、`disciple_twinbun`、`disciple_amber_m`、`disciple_ponytail`、`disciple_lavender_f`）的出招姿勢與跪姿（`art_src/duel_kneel2_gemini.webp`）也已套用，9 種弟子外觀＋掌門都有比武姿勢。之後新增外觀時：生一張 9-A 姿勢表＋跪姿，把外觀加進 `process_duel_poses.py` 的 `KNEEL_SHEETS` 再跑一次。
 
 原本的盤點：
 
