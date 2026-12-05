@@ -1,94 +1,1185 @@
 {
-  "_說明": "第 2 版「修仙村物語」（GDD「第 2 版：開羅式改版」）。grid：地圖格數；start_area：一開始能蓋的範圍 [x, y, 寬, 高]；expand：每次開墾往四周各擴 step 格的花費。buildings／decor：佔地 size、造價 cost、種類 kind（core 議事大廳／produce 生產／shop 店鋪／dorm 弟子房／train 修煉）、appeal 吸引力（散修滿意度與人氣）。shop 的 service：eat 吃飯、lodge 住宿、rest 喝茶、buy 買東西（stock 指定賣哪種貨，沒貨就做不了生意）；price 是散修付的錢。stages：引導式開局，完成 goal 就開放 unlock 裡的東西（GDD 引導式開局一段）。",
-  "grid": {"w": 18, "h": 18, "start_area": [5, 5, 8, 8], "gate": [9, 17]},
-  "expand": {"step": 2, "costs": [150, 300, 600]},
-  "start": {"stones": 300, "hall": [8, 6], "disciples": 2, "master_look": "master_old"},
-  "day_seconds": 2.0,
-  "buildings": {
-    "hall":        {"size": 3, "cost": 0,   "kind": "core", "beds": 1, "appeal": 5,  "name_key": "V_B_HALL"},
-    "field":       {"size": 2, "cost": 40,  "kind": "produce", "product": "herb", "rate": 0.6, "workers": 2, "appeal": 1, "name_key": "V_B_FIELD"},
-    "restaurant":  {"size": 2, "cost": 70,  "kind": "shop", "service": "eat",   "price": 4,  "uses": "herb", "appeal": 3, "name_key": "V_B_RESTAURANT"},
-    "inn":         {"size": 2, "cost": 90,  "kind": "shop", "service": "lodge", "price": 10, "appeal": 3, "name_key": "V_B_INN"},
-    "tea_house":   {"size": 2, "cost": 80,  "kind": "shop", "service": "rest",  "price": 3,  "appeal": 6, "name_key": "V_B_TEA_HOUSE"},
-    "alchemy":     {"size": 2, "cost": 120, "kind": "produce", "product": "pill", "rate": 0.35, "workers": 2, "uses": "herb", "appeal": 2, "name_key": "V_B_ALCHEMY"},
-    "pill_shop":   {"size": 2, "cost": 110, "kind": "shop", "service": "buy", "stock": "pill", "price": 18, "appeal": 4, "name_key": "V_B_PILL_SHOP"},
-    "weapon_shop": {"size": 2, "cost": 130, "kind": "shop", "service": "buy", "stock": "weapon", "price": 25, "appeal": 4, "name_key": "V_B_WEAPON_SHOP"},
-    "dorm":        {"size": 2, "cost": 100, "kind": "dorm", "beds": 4, "appeal": 1, "name_key": "V_B_DORM"},
-    "meditation":  {"size": 2, "cost": 150, "kind": "train", "appeal": 4, "name_key": "V_B_MEDITATION"},
-    "library":     {"size": 2, "cost": 200, "kind": "train", "appeal": 5, "name_key": "V_B_LIBRARY"},
-    "training":    {"size": 2, "cost": 140, "kind": "produce", "product": "weapon", "rate": 0.25, "workers": 2, "appeal": 3, "name_key": "V_B_TRAINING"}
-  },
-  "decor": {
-    "lantern":      {"size": 1, "cost": 12, "appeal": 2, "name_key": "V_D_LANTERN"},
-    "peach_tree":   {"size": 1, "cost": 20, "appeal": 3, "name_key": "V_D_PEACH_TREE"},
-    "pine":         {"size": 1, "cost": 15, "appeal": 2, "name_key": "V_D_PINE"},
-    "rock":         {"size": 1, "cost": 18, "appeal": 2, "name_key": "V_D_ROCK"},
-    "incense":      {"size": 1, "cost": 25, "appeal": 3, "name_key": "V_D_INCENSE"},
-    "bench":        {"size": 1, "cost": 10, "appeal": 2, "name_key": "V_D_BENCH"},
-    "bamboo":       {"size": 1, "cost": 12, "appeal": 2, "name_key": "V_D_BAMBOO"},
-    "flowerbed":    {"size": 1, "cost": 10, "appeal": 2, "name_key": "V_D_FLOWERBED"},
-    "pond":         {"size": 2, "cost": 60, "appeal": 6, "name_key": "V_D_POND"},
-    "well":         {"size": 1, "cost": 30, "appeal": 3, "name_key": "V_D_WELL"},
-    "lantern_pole": {"size": 1, "cost": 15, "appeal": 2, "name_key": "V_D_LANTERN_POLE"},
-    "signpost":     {"size": 1, "cost": 8,  "appeal": 1, "name_key": "V_D_SIGNPOST"}
-  },
-  "combos": [
-    {"id": "dan_tian",   "name_key": "V_C_DAN_TIAN",   "needs": ["field", "alchemy"],        "effect": {"produce": 0.3}},
-    {"id": "food_lodge", "name_key": "V_C_FOOD_LODGE", "needs": ["restaurant", "inn"],       "effect": {"price": 0.2}},
-    {"id": "tea_garden", "name_key": "V_C_TEA_GARDEN", "needs": ["tea_house", "peach_tree"], "effect": {"appeal": 6}},
-    {"id": "pill_forge", "name_key": "V_C_PILL_FORGE", "needs": ["pill_shop", "weapon_shop"], "effect": {"price": 0.15}},
-    {"id": "quiet_mind", "name_key": "V_C_QUIET_MIND", "needs": ["meditation", "library"],   "effect": {"train": 0.4}},
-    {"id": "lamp_night", "name_key": "V_C_LAMP_NIGHT", "needs": ["lantern", "bench"],        "effect": {"appeal": 3}}
+ "_說明": "第 2 版「修仙村物語」（GDD「第 2 版：開羅式改版」）。grid：地圖格數；start_area：一開始能蓋的範圍 [x, y, 寬, 高]；expand：每次開墾往四周各擴 step 格的花費。buildings／decor：佔地 size、造價 cost、種類 kind（core 議事大廳／produce 生產／shop 店鋪／dorm 弟子房／train 修煉）、appeal 吸引力（散修滿意度與人氣）。shop 的 service：eat 吃飯、lodge 住宿、rest 喝茶、buy 買東西（stock 指定賣哪種貨，沒貨就做不了生意）；price 是散修付的錢。stages：引導式開局，完成 goal 就開放 unlock 裡的東西（GDD 引導式開局一段）。",
+ "grid": {
+  "w": 18,
+  "h": 18,
+  "start_area": [
+   5,
+   5,
+   8,
+   8
   ],
-  "combo_range": 1,
-  "stages": [
-    {"goal": {"build": "field"},       "unlock": ["restaurant", "inn"],                                   "tip": "V_TIP_1"},
-    {"goal": {"visitors_paid": 1},     "unlock": ["tea_house", "alchemy", "pill_shop", "flowerbed", "bench", "lantern"], "tip": "V_TIP_2"},
-    {"goal": {"stones_earned": 300},   "unlock": ["dorm", "peach_tree", "pine", "signpost"],              "tip": "V_TIP_3"},
-    {"goal": {"recruits": 1},          "unlock": ["missions", "training", "weapon_shop", "rock", "bamboo", "well"],   "tip": "V_TIP_4"},
-    {"goal": {"popularity_level": 3},  "unlock": ["meditation", "library", "incense", "pond", "lantern_pole", "expand"], "tip": "V_TIP_5"}
-  ],
-  "start_unlocked": ["field"],
-  "visitors": {
-    "per_day_base": 0.6, "per_day_per_level": 0.5, "per_appeal": 0.01, "max_on_map": 14,
-    "budget": [20, 60], "budget_per_level": 10, "speed": 3.0,
-    "wants": ["eat", "buy", "rest", "lodge"], "want_chance": 0.7,
-    "recruit_sat": 70, "recruit_chance": 0.35,
-    "looks": ["sword", "hat", "herbgirl", "body", "bun", "twinbun", "chubby", "ponytail", "lavender", "scholar", "bob", "headband"]
-  },
-  "popularity": {"levels": [0, 40, 120, 280, 520, 900, 1400], "per_coin": 0.04, "per_sat": 0.02},
-  "disciples": {"speed": 2.2, "salary": 3, "slack_chance": 0.25, "sleep_hours": [0.85, 1.0]},
-  "combat": {
-    "_說明": "出任務的競技場自動戰鬥（GDD「出任務」）。場地是直徑 arena 單位的圓（畫面上用等角視角壓扁成橢圓），step 秒一步；弟子血量／攻擊依等級；melee_looks 是近戰外觀，其他外觀放靈氣彈。",
-    "arena": 300, "step": 0.1, "time_limit": 150, "wave_pause": 1.6,
-    "hp_base": 70, "hp_per_lv": 16, "atk_base": 9, "atk_per_lv": 2.6,
-    "melee": {"cd": 0.9, "range": 26, "mult": 1.1, "speed": 75},
-    "caster": {"cd": 1.4, "range": 120, "mult": 1.25, "speed": 60, "bolt_speed": 170},
-    "crit_chance": 0.1, "crit_mult": 1.8, "slack_chance": 0.04, "slack_time": 1.2,
-    "melee_looks": ["sword", "body", "chubby", "headband", "ponytail"],
-    "exp_per_lv": 40,
-    "scenes": {"meadow": {"ground": "#a2c072", "decor": ["peach_tree", "flowerbed", "rock", "pine"]}, "bamboo": {"ground": "#8fae6a", "decor": ["bamboo", "bamboo", "rock", "pine"]}, "camp": {"ground": "#b8a47a", "decor": ["lantern_pole", "rock", "signpost", "pine"]}, "cave": {"ground": "#8c9a80", "decor": ["rock", "rock", "pine", "incense"]}}, "regen_per_day": 0.25, "lose_stone_share": 0.3
-  },
-  "monsters": {
-    "slime":        {"name_key": "V_M_SLIME",        "shape": "slime", "color": "#8fd47a", "hp": 26,  "atk": 4,  "cd": 1.2, "speed": 45, "r": 11, "exp": 5},
-    "boar":         {"name_key": "V_M_BOAR",         "shape": "boar",  "color": "#9a6b45", "hp": 45,  "atk": 7,  "cd": 1.3, "speed": 60, "r": 13, "exp": 8},
-    "boar_king":    {"name_key": "V_M_BOAR_KING",    "shape": "boar",  "color": "#6e4630", "hp": 150, "atk": 11, "cd": 1.4, "speed": 55, "r": 22, "exp": 30, "boss": true},
-    "wolf":         {"name_key": "V_M_WOLF",         "shape": "wolf",  "color": "#8c95a3", "hp": 40,  "atk": 8,  "cd": 1.0, "speed": 85, "r": 12, "exp": 9},
-    "fox":          {"name_key": "V_M_FOX",          "shape": "fox",   "color": "#f0a050", "hp": 50,  "atk": 9,  "cd": 1.6, "speed": 55, "r": 12, "exp": 12, "ranged": true},
-    "fox_queen":    {"name_key": "V_M_FOX_QUEEN",    "shape": "fox",   "color": "#f4f0ff", "hp": 260, "atk": 14, "cd": 1.6, "speed": 55, "r": 20, "exp": 60, "ranged": true, "boss": true},
-    "bandit":       {"name_key": "V_M_BANDIT",       "shape": "human", "look": "chubby", "tint": "#c88a7a", "hp": 60,  "atk": 10, "cd": 1.3, "speed": 65, "r": 12, "exp": 16},
-    "bandit_chief": {"name_key": "V_M_BANDIT_CHIEF", "shape": "human", "look": "body",   "tint": "#e07060", "hp": 340, "atk": 18, "cd": 1.4, "speed": 60, "r": 18, "exp": 90, "boss": true},
-    "snake":        {"name_key": "V_M_SNAKE",        "shape": "snake", "color": "#7aa86a", "hp": 90,  "atk": 14, "cd": 1.3, "speed": 55, "r": 12, "exp": 22},
-    "python_king":  {"name_key": "V_M_PYTHON_KING",  "shape": "snake", "color": "#8a5aa8", "hp": 600, "atk": 24, "cd": 1.6, "speed": 50, "r": 24, "exp": 150, "boss": true}
-  },
-  "missions": [
-    {"id": "herb_slope",   "name_key": "V_MS_HERB_SLOPE",   "desc_key": "V_MS_HERB_SLOPE_D",   "need_pop": 1, "rec_lv": 1, "travel": 2, "scene": "meadow",
-     "waves": [["slime", "slime"], ["slime", "slime", "boar"]], "boss": ["boar_king"], "reward": {"stones": 80, "herb": 8}, "exp": 30, "pop": 15},
-    {"id": "bamboo_grove", "name_key": "V_MS_BAMBOO_GROVE", "desc_key": "V_MS_BAMBOO_GROVE_D", "need_pop": 2, "rec_lv": 3, "travel": 3, "scene": "bamboo",
-     "waves": [["wolf", "wolf"], ["fox", "wolf", "wolf"]], "boss": ["fox_queen"], "reward": {"stones": 150, "pill": 4}, "exp": 60, "pop": 30},
-    {"id": "bandit_camp",  "name_key": "V_MS_BANDIT_CAMP",  "desc_key": "V_MS_BANDIT_CAMP_D",  "need_pop": 3, "rec_lv": 5, "travel": 3, "scene": "camp",
-     "waves": [["bandit", "bandit"], ["bandit", "bandit", "bandit"]], "boss": ["bandit_chief", "bandit"], "reward": {"stones": 260, "weapon": 3}, "exp": 100, "pop": 50},
-    {"id": "snake_cave",   "name_key": "V_MS_SNAKE_CAVE",   "desc_key": "V_MS_SNAKE_CAVE_D",   "need_pop": 4, "rec_lv": 7, "travel": 4, "scene": "cave",
-     "waves": [["snake", "slime", "slime"], ["snake", "snake"]], "boss": ["python_king"], "reward": {"stones": 420, "pill": 8}, "exp": 160, "pop": 80}
+  "gate": [
+   9,
+   17
   ]
+ },
+ "expand": {
+  "step": 2,
+  "costs": [
+   150,
+   300,
+   600
+  ]
+ },
+ "start": {
+  "stones": 300,
+  "hall": [
+   8,
+   6
+  ],
+  "disciples": 2,
+  "master_look": "master_old"
+ },
+ "day_seconds": 2.0,
+ "buildings": {
+  "hall": {
+   "size": 3,
+   "cost": 0,
+   "kind": "core",
+   "beds": 1,
+   "appeal": 5,
+   "name_key": "V_B_HALL"
+  },
+  "field": {
+   "size": 2,
+   "cost": 40,
+   "kind": "produce",
+   "product": "herb",
+   "rate": 0.6,
+   "workers": 2,
+   "appeal": 1,
+   "name_key": "V_B_FIELD"
+  },
+  "restaurant": {
+   "size": 2,
+   "cost": 70,
+   "kind": "shop",
+   "service": "eat",
+   "price": 4,
+   "uses": "herb",
+   "appeal": 3,
+   "name_key": "V_B_RESTAURANT"
+  },
+  "inn": {
+   "size": 2,
+   "cost": 90,
+   "kind": "shop",
+   "service": "lodge",
+   "price": 10,
+   "appeal": 3,
+   "name_key": "V_B_INN"
+  },
+  "tea_house": {
+   "size": 2,
+   "cost": 80,
+   "kind": "shop",
+   "service": "rest",
+   "price": 3,
+   "appeal": 6,
+   "name_key": "V_B_TEA_HOUSE"
+  },
+  "alchemy": {
+   "size": 2,
+   "cost": 120,
+   "kind": "produce",
+   "product": "pill",
+   "rate": 0.35,
+   "workers": 2,
+   "uses": "herb",
+   "appeal": 2,
+   "name_key": "V_B_ALCHEMY"
+  },
+  "pill_shop": {
+   "size": 2,
+   "cost": 110,
+   "kind": "shop",
+   "service": "buy",
+   "stock": "pill",
+   "price": 18,
+   "appeal": 4,
+   "name_key": "V_B_PILL_SHOP"
+  },
+  "weapon_shop": {
+   "size": 2,
+   "cost": 130,
+   "kind": "shop",
+   "service": "buy",
+   "stock": "weapon",
+   "price": 25,
+   "appeal": 4,
+   "name_key": "V_B_WEAPON_SHOP"
+  },
+  "dorm": {
+   "size": 2,
+   "cost": 100,
+   "kind": "dorm",
+   "beds": 4,
+   "appeal": 1,
+   "name_key": "V_B_DORM"
+  },
+  "meditation": {
+   "size": 2,
+   "cost": 150,
+   "kind": "produce",
+   "product": "insight",
+   "rate": 0.5,
+   "workers": 2,
+   "appeal": 4,
+   "name_key": "V_B_MEDITATION"
+  },
+  "library": {
+   "size": 2,
+   "cost": 200,
+   "kind": "produce",
+   "product": "insight",
+   "rate": 0.7,
+   "workers": 2,
+   "appeal": 5,
+   "name_key": "V_B_LIBRARY"
+  },
+  "training": {
+   "size": 2,
+   "cost": 140,
+   "kind": "produce",
+   "product": "weapon",
+   "rate": 0.25,
+   "workers": 2,
+   "appeal": 3,
+   "name_key": "V_B_TRAINING"
+  }
+ },
+ "decor": {
+  "lantern": {
+   "size": 1,
+   "cost": 12,
+   "appeal": 2,
+   "name_key": "V_D_LANTERN"
+  },
+  "peach_tree": {
+   "size": 1,
+   "cost": 20,
+   "appeal": 3,
+   "name_key": "V_D_PEACH_TREE"
+  },
+  "pine": {
+   "size": 1,
+   "cost": 15,
+   "appeal": 2,
+   "name_key": "V_D_PINE"
+  },
+  "rock": {
+   "size": 1,
+   "cost": 18,
+   "appeal": 2,
+   "name_key": "V_D_ROCK"
+  },
+  "incense": {
+   "size": 1,
+   "cost": 25,
+   "appeal": 3,
+   "name_key": "V_D_INCENSE"
+  },
+  "bench": {
+   "size": 1,
+   "cost": 10,
+   "appeal": 2,
+   "name_key": "V_D_BENCH"
+  },
+  "bamboo": {
+   "size": 1,
+   "cost": 12,
+   "appeal": 2,
+   "name_key": "V_D_BAMBOO"
+  },
+  "flowerbed": {
+   "size": 1,
+   "cost": 10,
+   "appeal": 2,
+   "name_key": "V_D_FLOWERBED"
+  },
+  "pond": {
+   "size": 2,
+   "cost": 60,
+   "appeal": 6,
+   "name_key": "V_D_POND"
+  },
+  "well": {
+   "size": 1,
+   "cost": 30,
+   "appeal": 3,
+   "name_key": "V_D_WELL"
+  },
+  "lantern_pole": {
+   "size": 1,
+   "cost": 15,
+   "appeal": 2,
+   "name_key": "V_D_LANTERN_POLE"
+  },
+  "signpost": {
+   "size": 1,
+   "cost": 8,
+   "appeal": 1,
+   "name_key": "V_D_SIGNPOST"
+  }
+ },
+ "combos": [
+  {
+   "id": "dan_tian",
+   "name_key": "V_C_DAN_TIAN",
+   "needs": [
+    "field",
+    "alchemy"
+   ],
+   "effect": {
+    "produce": 0.3
+   }
+  },
+  {
+   "id": "food_lodge",
+   "name_key": "V_C_FOOD_LODGE",
+   "needs": [
+    "restaurant",
+    "inn"
+   ],
+   "effect": {
+    "price": 0.2
+   }
+  },
+  {
+   "id": "tea_garden",
+   "name_key": "V_C_TEA_GARDEN",
+   "needs": [
+    "tea_house",
+    "peach_tree"
+   ],
+   "effect": {
+    "appeal": 6
+   }
+  },
+  {
+   "id": "pill_forge",
+   "name_key": "V_C_PILL_FORGE",
+   "needs": [
+    "pill_shop",
+    "weapon_shop"
+   ],
+   "effect": {
+    "price": 0.15
+   }
+  },
+  {
+   "id": "quiet_mind",
+   "name_key": "V_C_QUIET_MIND",
+   "needs": [
+    "meditation",
+    "library"
+   ],
+   "effect": {
+    "train": 0.4
+   }
+  },
+  {
+   "id": "lamp_night",
+   "name_key": "V_C_LAMP_NIGHT",
+   "needs": [
+    "lantern",
+    "bench"
+   ],
+   "effect": {
+    "appeal": 3
+   }
+  }
+ ],
+ "combo_range": 1,
+ "stages": [
+  {
+   "goal": {
+    "build": "field"
+   },
+   "unlock": [
+    "restaurant",
+    "inn"
+   ],
+   "tip": "V_TIP_1"
+  },
+  {
+   "goal": {
+    "visitors_paid": 1
+   },
+   "unlock": [
+    "tea_house",
+    "alchemy",
+    "pill_shop",
+    "flowerbed",
+    "bench",
+    "lantern"
+   ],
+   "tip": "V_TIP_2"
+  },
+  {
+   "goal": {
+    "stones_earned": 300
+   },
+   "unlock": [
+    "dorm",
+    "peach_tree",
+    "pine",
+    "signpost"
+   ],
+   "tip": "V_TIP_3"
+  },
+  {
+   "goal": {
+    "recruits": 1
+   },
+   "unlock": [
+    "missions",
+    "training",
+    "weapon_shop",
+    "rock",
+    "bamboo"
+   ],
+   "tip": "V_TIP_4"
+  },
+  {
+   "goal": {
+    "popularity_level": 3
+   },
+   "unlock": [
+    "meditation",
+    "library",
+    "insight",
+    "expand"
+   ],
+   "tip": "V_TIP_5"
+  }
+ ],
+ "start_unlocked": [
+  "field"
+ ],
+ "visitors": {
+  "per_day_base": 0.6,
+  "per_day_per_level": 0.5,
+  "per_appeal": 0.01,
+  "max_on_map": 14,
+  "budget": [
+   20,
+   60
+  ],
+  "budget_per_level": 10,
+  "speed": 3.0,
+  "wants": [
+   "eat",
+   "buy",
+   "rest",
+   "lodge"
+  ],
+  "want_chance": 0.7,
+  "recruit_sat": 70,
+  "recruit_chance": 0.35,
+  "looks": [
+   "sword",
+   "hat",
+   "herbgirl",
+   "body",
+   "bun",
+   "twinbun",
+   "chubby",
+   "ponytail",
+   "lavender",
+   "scholar",
+   "bob",
+   "headband"
+  ]
+ },
+ "popularity": {
+  "levels": [
+   0,
+   40,
+   120,
+   280,
+   520,
+   900,
+   1400
+  ],
+  "per_coin": 0.04,
+  "per_sat": 0.02
+ },
+ "disciples": {
+  "speed": 2.2,
+  "salary": 3,
+  "slack_chance": 0.25,
+  "sleep_hours": [
+   0.85,
+   1.0
+  ]
+ },
+ "combat": {
+  "_說明": "出任務的競技場自動戰鬥（GDD「出任務」）。場地是直徑 arena 單位的圓（畫面上用等角視角壓扁成橢圓），step 秒一步；弟子血量／攻擊依等級；melee_looks 是近戰外觀，其他外觀放靈氣彈。",
+  "arena": 300,
+  "step": 0.1,
+  "time_limit": 150,
+  "wave_pause": 1.6,
+  "hp_base": 70,
+  "hp_per_lv": 16,
+  "atk_base": 9,
+  "atk_per_lv": 2.6,
+  "melee": {
+   "cd": 0.9,
+   "range": 26,
+   "mult": 1.1,
+   "speed": 75
+  },
+  "caster": {
+   "cd": 1.4,
+   "range": 120,
+   "mult": 1.25,
+   "speed": 60,
+   "bolt_speed": 170
+  },
+  "crit_chance": 0.1,
+  "crit_mult": 1.8,
+  "slack_chance": 0.04,
+  "slack_time": 1.2,
+  "melee_looks": [
+   "sword",
+   "body",
+   "chubby",
+   "headband",
+   "ponytail"
+  ],
+  "exp_per_lv": 40,
+  "scenes": {
+   "meadow": {
+    "ground": "#a2c072",
+    "decor": [
+     "peach_tree",
+     "flowerbed",
+     "rock",
+     "pine"
+    ]
+   },
+   "bamboo": {
+    "ground": "#8fae6a",
+    "decor": [
+     "bamboo",
+     "bamboo",
+     "rock",
+     "pine"
+    ]
+   },
+   "camp": {
+    "ground": "#b8a47a",
+    "decor": [
+     "lantern_pole",
+     "rock",
+     "signpost",
+     "pine"
+    ]
+   },
+   "cave": {
+    "ground": "#8c9a80",
+    "decor": [
+     "rock",
+     "rock",
+     "pine",
+     "incense"
+    ]
+   },
+   "gate": {
+    "ground": "#a2c072",
+    "decor": [
+     "lantern",
+     "pine",
+     "peach_tree",
+     "lantern_pole"
+    ]
+   }
+  },
+  "regen_per_day": 0.25,
+  "lose_stone_share": 0.3
+ },
+ "monsters": {
+  "slime": {
+   "name_key": "V_M_SLIME",
+   "shape": "slime",
+   "color": "#8fd47a",
+   "hp": 26,
+   "atk": 4,
+   "cd": 1.2,
+   "speed": 45,
+   "r": 11,
+   "exp": 5
+  },
+  "boar": {
+   "name_key": "V_M_BOAR",
+   "shape": "boar",
+   "color": "#9a6b45",
+   "hp": 45,
+   "atk": 7,
+   "cd": 1.3,
+   "speed": 60,
+   "r": 13,
+   "exp": 8
+  },
+  "boar_king": {
+   "name_key": "V_M_BOAR_KING",
+   "shape": "boar",
+   "color": "#6e4630",
+   "hp": 150,
+   "atk": 11,
+   "cd": 1.4,
+   "speed": 55,
+   "r": 22,
+   "exp": 30,
+   "boss": true
+  },
+  "wolf": {
+   "name_key": "V_M_WOLF",
+   "shape": "wolf",
+   "color": "#8c95a3",
+   "hp": 40,
+   "atk": 8,
+   "cd": 1.0,
+   "speed": 85,
+   "r": 12,
+   "exp": 9
+  },
+  "fox": {
+   "name_key": "V_M_FOX",
+   "shape": "fox",
+   "color": "#f0a050",
+   "hp": 50,
+   "atk": 9,
+   "cd": 1.6,
+   "speed": 55,
+   "r": 12,
+   "exp": 12,
+   "ranged": true
+  },
+  "fox_queen": {
+   "name_key": "V_M_FOX_QUEEN",
+   "shape": "fox",
+   "color": "#f4f0ff",
+   "hp": 260,
+   "atk": 14,
+   "cd": 1.6,
+   "speed": 55,
+   "r": 20,
+   "exp": 60,
+   "ranged": true,
+   "boss": true
+  },
+  "bandit": {
+   "name_key": "V_M_BANDIT",
+   "shape": "human",
+   "look": "chubby",
+   "tint": "#c88a7a",
+   "hp": 60,
+   "atk": 10,
+   "cd": 1.3,
+   "speed": 65,
+   "r": 12,
+   "exp": 16
+  },
+  "bandit_chief": {
+   "name_key": "V_M_BANDIT_CHIEF",
+   "shape": "human",
+   "look": "body",
+   "tint": "#e07060",
+   "hp": 340,
+   "atk": 18,
+   "cd": 1.4,
+   "speed": 60,
+   "r": 18,
+   "exp": 90,
+   "boss": true
+  },
+  "snake": {
+   "name_key": "V_M_SNAKE",
+   "shape": "snake",
+   "color": "#7aa86a",
+   "hp": 90,
+   "atk": 14,
+   "cd": 1.3,
+   "speed": 55,
+   "r": 12,
+   "exp": 22
+  },
+  "python_king": {
+   "name_key": "V_M_PYTHON_KING",
+   "shape": "snake",
+   "color": "#8a5aa8",
+   "hp": 600,
+   "atk": 24,
+   "cd": 1.6,
+   "speed": 50,
+   "r": 24,
+   "exp": 150,
+   "boss": true
+  }
+ },
+ "missions": [
+  {
+   "id": "herb_slope",
+   "name_key": "V_MS_HERB_SLOPE",
+   "desc_key": "V_MS_HERB_SLOPE_D",
+   "need_pop": 1,
+   "rec_lv": 1,
+   "travel": 2,
+   "scene": "meadow",
+   "waves": [
+    [
+     "slime",
+     "slime"
+    ],
+    [
+     "slime",
+     "slime",
+     "boar"
+    ]
+   ],
+   "boss": [
+    "boar_king"
+   ],
+   "reward": {
+    "stones": 80,
+    "herb": 8
+   },
+   "exp": 30,
+   "pop": 15
+  },
+  {
+   "id": "bamboo_grove",
+   "name_key": "V_MS_BAMBOO_GROVE",
+   "desc_key": "V_MS_BAMBOO_GROVE_D",
+   "need_pop": 2,
+   "rec_lv": 3,
+   "travel": 3,
+   "scene": "bamboo",
+   "waves": [
+    [
+     "wolf",
+     "wolf"
+    ],
+    [
+     "fox",
+     "wolf",
+     "wolf"
+    ]
+   ],
+   "boss": [
+    "fox_queen"
+   ],
+   "reward": {
+    "stones": 150,
+    "pill": 4
+   },
+   "exp": 60,
+   "pop": 30
+  },
+  {
+   "id": "bandit_camp",
+   "name_key": "V_MS_BANDIT_CAMP",
+   "desc_key": "V_MS_BANDIT_CAMP_D",
+   "need_pop": 3,
+   "rec_lv": 5,
+   "travel": 3,
+   "scene": "camp",
+   "waves": [
+    [
+     "bandit",
+     "bandit"
+    ],
+    [
+     "bandit",
+     "bandit",
+     "bandit"
+    ]
+   ],
+   "boss": [
+    "bandit_chief",
+    "bandit"
+   ],
+   "reward": {
+    "stones": 260,
+    "weapon": 3
+   },
+   "exp": 100,
+   "pop": 50
+  },
+  {
+   "id": "snake_cave",
+   "name_key": "V_MS_SNAKE_CAVE",
+   "desc_key": "V_MS_SNAKE_CAVE_D",
+   "need_pop": 4,
+   "need_insight": "snake_map",
+   "rec_lv": 7,
+   "travel": 4,
+   "scene": "cave",
+   "waves": [
+    [
+     "snake",
+     "slime",
+     "slime"
+    ],
+    [
+     "snake",
+     "snake"
+    ]
+   ],
+   "boss": [
+    "python_king"
+   ],
+   "reward": {
+    "stones": 420,
+    "pill": 8
+   },
+   "exp": 160,
+   "pop": 80
+  }
+ ],
+ "classes": {
+  "_說明": "轉職（GDD「弟子轉職與裝備」）：Lv 達 class_lv、花 class_cost 靈石；職業只管戰鬥。melee 近戰；hp／atk／cd 是倍率；taunt 怪物優先打；heal 隊友血少時補血；splash 符咒爆炸範圍。",
+  "class_lv": 5,
+  "class_cost": 100,
+  "list": {
+   "sword": {
+    "name_key": "V_CL_SWORD",
+    "desc_key": "V_CL_SWORD_D",
+    "melee": true,
+    "hp": 1.0,
+    "atk": 1.3,
+    "cd": 0.8
+   },
+   "body": {
+    "name_key": "V_CL_BODY",
+    "desc_key": "V_CL_BODY_D",
+    "melee": true,
+    "hp": 1.6,
+    "atk": 1.0,
+    "cd": 1.0,
+    "taunt": true
+   },
+   "mage": {
+    "name_key": "V_CL_MAGE",
+    "desc_key": "V_CL_MAGE_D",
+    "melee": false,
+    "hp": 0.9,
+    "atk": 1.5,
+    "cd": 1.0
+   },
+   "healer": {
+    "name_key": "V_CL_HEALER",
+    "desc_key": "V_CL_HEALER_D",
+    "melee": false,
+    "hp": 1.0,
+    "atk": 0.8,
+    "cd": 1.0,
+    "heal": 1.6
+   },
+   "talisman": {
+    "name_key": "V_CL_TALISMAN",
+    "desc_key": "V_CL_TALISMAN_D",
+    "melee": false,
+    "hp": 1.0,
+    "atk": 1.1,
+    "cd": 1.1,
+    "splash": 45
+   }
+  },
+  "weapon_max": 5,
+  "weapon_atk": 0.15,
+  "pill_heal": 0.5
+ },
+ "insights": {
+  "_說明": "參悟解鎖（GDD「參悟解鎖」）：cost 參悟點；need 前置；effect：unlock 開放建築／裝飾、mission 開放任務地點、produce 各生產建築產量、price 店鋪售價、budget 散修預算、visitors 散修人數、hp／atk 弟子、beds 每座弟子房床位。",
+  "list": [
+   {
+    "id": "lantern_pole",
+    "name_key": "V_IN_LANTERN_POLE",
+    "cost": 8,
+    "effect": {
+     "unlock": "lantern_pole"
+    }
+   },
+   {
+    "id": "incense",
+    "name_key": "V_IN_INCENSE",
+    "cost": 12,
+    "effect": {
+     "unlock": "incense"
+    }
+   },
+   {
+    "id": "well",
+    "name_key": "V_IN_WELL",
+    "cost": 12,
+    "effect": {
+     "unlock": "well"
+    }
+   },
+   {
+    "id": "pond",
+    "name_key": "V_IN_POND",
+    "cost": 20,
+    "need": "well",
+    "effect": {
+     "unlock": "pond"
+    }
+   },
+   {
+    "id": "field_boost",
+    "name_key": "V_IN_FIELD_BOOST",
+    "cost": 20,
+    "effect": {
+     "produce": {
+      "field": 0.25
+     }
+    }
+   },
+   {
+    "id": "alchemy_boost",
+    "name_key": "V_IN_ALCHEMY_BOOST",
+    "cost": 30,
+    "need": "field_boost",
+    "effect": {
+     "produce": {
+      "alchemy": 0.25
+     }
+    }
+   },
+   {
+    "id": "forge_boost",
+    "name_key": "V_IN_FORGE_BOOST",
+    "cost": 30,
+    "need": "field_boost",
+    "effect": {
+     "produce": {
+      "training": 0.3
+     }
+    }
+   },
+   {
+    "id": "shop_price",
+    "name_key": "V_IN_SHOP_PRICE",
+    "cost": 35,
+    "effect": {
+     "price": 0.1
+    }
+   },
+   {
+    "id": "budget",
+    "name_key": "V_IN_BUDGET",
+    "cost": 30,
+    "effect": {
+     "budget": 0.15
+    }
+   },
+   {
+    "id": "visitors",
+    "name_key": "V_IN_VISITORS",
+    "cost": 40,
+    "need": "budget",
+    "effect": {
+     "visitors": 0.2
+    }
+   },
+   {
+    "id": "beds",
+    "name_key": "V_IN_BEDS",
+    "cost": 25,
+    "effect": {
+     "beds": 2
+    }
+   },
+   {
+    "id": "disciple_hp",
+    "name_key": "V_IN_HP",
+    "cost": 30,
+    "effect": {
+     "hp": 0.15
+    }
+   },
+   {
+    "id": "disciple_atk",
+    "name_key": "V_IN_ATK",
+    "cost": 40,
+    "need": "disciple_hp",
+    "effect": {
+     "atk": 0.15
+    }
+   },
+   {
+    "id": "snake_map",
+    "name_key": "V_IN_SNAKE_MAP",
+    "cost": 50,
+    "need": "disciple_atk",
+    "effect": {
+     "mission": "snake_cave"
+    }
+   }
+  ],
+  "per_mission_win": 8,
+  "per_combo": 5
+ },
+ "goals": [
+  {
+   "id": "fields3",
+   "name_key": "V_G_FIELDS",
+   "kind": "build",
+   "type": "field",
+   "n": 3,
+   "reward": {
+    "stones": 60,
+    "insight": 5
+   }
+  },
+  {
+   "id": "combo1",
+   "name_key": "V_G_COMBO",
+   "kind": "combos",
+   "n": 1,
+   "reward": {
+    "stones": 50,
+    "insight": 5
+   }
+  },
+  {
+   "id": "mission1",
+   "name_key": "V_G_MISSION",
+   "kind": "missions_won",
+   "n": 1,
+   "reward": {
+    "stones": 80,
+    "insight": 8
+   }
+  },
+  {
+   "id": "disciples5",
+   "name_key": "V_G_DISCIPLES",
+   "kind": "disciples",
+   "n": 5,
+   "reward": {
+    "stones": 100,
+    "insight": 8
+   }
+  },
+  {
+   "id": "decor8",
+   "name_key": "V_G_DECOR",
+   "kind": "decor",
+   "n": 8,
+   "reward": {
+    "stones": 60,
+    "insight": 6
+   }
+  },
+  {
+   "id": "combo3",
+   "name_key": "V_G_COMBO",
+   "kind": "combos",
+   "n": 3,
+   "reward": {
+    "stones": 120,
+    "insight": 10
+   }
+  },
+  {
+   "id": "class1",
+   "name_key": "V_G_CLASS",
+   "kind": "class_changed",
+   "n": 1,
+   "reward": {
+    "stones": 100,
+    "insight": 10
+   }
+  },
+  {
+   "id": "weapon3",
+   "name_key": "V_G_WEAPON",
+   "kind": "weapon_lv",
+   "n": 3,
+   "reward": {
+    "stones": 120,
+    "insight": 10
+   }
+  },
+  {
+   "id": "raid1",
+   "name_key": "V_G_RAID",
+   "kind": "raids_won",
+   "n": 1,
+   "reward": {
+    "stones": 150,
+    "insight": 12
+   }
+  },
+  {
+   "id": "mission5",
+   "name_key": "V_G_MISSION",
+   "kind": "missions_won",
+   "n": 5,
+   "reward": {
+    "stones": 200,
+    "insight": 15
+   }
+  },
+  {
+   "id": "pop5",
+   "name_key": "V_G_POP",
+   "kind": "pop_level",
+   "n": 5,
+   "reward": {
+    "stones": 250,
+    "insight": 15
+   }
+  },
+  {
+   "id": "disciples10",
+   "name_key": "V_G_DISCIPLES",
+   "kind": "disciples",
+   "n": 10,
+   "reward": {
+    "stones": 300,
+    "insight": 20
+   }
+  }
+ ],
+ "ranking": {
+  "_說明": "年度排行榜：本宗分數 = 人氣 + 弟子等級總和 × lv_w + 當年任務勝場 × win_w + 建築數 × bld_w；對手分數 = base × growth^(年-1) ±10%。rewards 依名次。",
+  "lv_w": 10,
+  "win_w": 30,
+  "bld_w": 5,
+  "rivals": [
+   {
+    "name_key": "V_R_1",
+    "base": 1500,
+    "growth": 1.5
+   },
+   {
+    "name_key": "V_R_2",
+    "base": 1100,
+    "growth": 1.5
+   },
+   {
+    "name_key": "V_R_3",
+    "base": 800,
+    "growth": 1.45
+   },
+   {
+    "name_key": "V_R_4",
+    "base": 560,
+    "growth": 1.45
+   },
+   {
+    "name_key": "V_R_5",
+    "base": 380,
+    "growth": 1.4
+   },
+   {
+    "name_key": "V_R_6",
+    "base": 220,
+    "growth": 1.4
+   }
+  ],
+  "rewards": [
+   {
+    "stones": 500,
+    "pop": 120
+   },
+   {
+    "stones": 350,
+    "pop": 80
+   },
+   {
+    "stones": 250,
+    "pop": 60
+   },
+   {
+    "stones": 150,
+    "pop": 40
+   },
+   {
+    "stones": 100,
+    "pop": 25
+   },
+   {
+    "stones": 60,
+    "pop": 15
+   },
+   {
+    "stones": 30,
+    "pop": 5
+   }
+  ]
+ },
+ "raids": {
+  "_說明": "妖獸攻山門：開放任務後 first_after 天第一次，之後每 interval 天；提前 warn 天警告；派出宗門裡等級最高的 4 人；怪物血量 × (1 + hp_per_year × (年-1))。",
+  "first_after": 60,
+  "interval": 90,
+  "warn": 3,
+  "hp_per_year": 0.35,
+  "tiers": [
+   {
+    "waves": [
+     [
+      "slime",
+      "slime",
+      "wolf"
+     ],
+     [
+      "wolf",
+      "boar",
+      "boar"
+     ]
+    ],
+    "boss": [
+     "boar_king"
+    ]
+   },
+   {
+    "waves": [
+     [
+      "wolf",
+      "wolf",
+      "fox"
+     ],
+     [
+      "bandit",
+      "bandit"
+     ]
+    ],
+    "boss": [
+     "fox_queen"
+    ]
+   },
+   {
+    "waves": [
+     [
+      "bandit",
+      "bandit",
+      "snake"
+     ],
+     [
+      "snake",
+      "snake",
+      "bandit"
+     ]
+    ],
+    "boss": [
+     "bandit_chief",
+     "snake"
+    ]
+   }
+  ],
+  "win": {
+   "stones": 120,
+   "insight": 10,
+   "pop": 25
+  },
+  "lose_stone_share": 0.1,
+  "lose_pop": 15
+ }
 }

@@ -16,6 +16,7 @@ var village: Node                 ## village.gd（借用字型、樣式、按鈕
 var sim: VillageSim
 var battle: BattleSim
 var mission: Dictionary
+var finisher: Callable            ## 打完怎麼結算（預設出任務；攻山門用 sim.finish_raid）
 var speed := 1
 var _acc := 0.0
 var _result: Dictionary = {}
@@ -30,6 +31,7 @@ var _scale := 1.0
 var _center := Vector2.ZERO
 var _tex: Dictionary = {}
 var _flashes: Array = []          ## 命中火花 {pos, t}
+var _blasts: Array = []           ## 符咒爆炸 {pos, t}
 
 var _title: Label
 var _wave_lbl: Label
@@ -274,6 +276,10 @@ func _process(delta: float) -> void:
 		f.t = float(f.t) - delta
 		if float(f.t) <= 0.0:
 			_flashes.erase(f)
+	for f in _blasts.duplicate():
+		f.t = float(f.t) - delta
+		if float(f.t) <= 0.0:
+			_blasts.erase(f)
 	_sync_units()
 	_fx.queue_redraw()
 	if battle.over and _end_card == null:
@@ -288,6 +294,11 @@ func _on_event(e: Dictionary) -> void:
 			var col := C_RED if int(u.side) == 0 else (C_GOLD if bool(e.crit) else Color.WHITE)
 			_float(("%d!" if bool(e.crit) else "%d") % int(e.dmg), at, col, 30 if bool(e.crit) else 24)
 			_flashes.append({"pos": iso(u.pos) + Vector2(0, -float(u.r) * 1.6), "t": 0.22, "big": bool(e.crit)})
+		"heal":
+			var uh: Dictionary = battle.units[int(e.who)]
+			_float("+%d" % int(e.amount), iso(uh.pos) + Vector2(0, -80), Color("#8ef09a"), 24)
+		"blast":
+			_blasts.append({"pos": iso(e.pos) + Vector2(0, -20), "t": 0.35})
 		"slack":
 			var u2: Dictionary = battle.units[int(e.who)]
 			_float(tr("V_B_SLACK"), iso(u2.pos) + Vector2(0, -70), Color("#bfe4ff"), 22)
@@ -322,6 +333,12 @@ func _draw_fx() -> void:
 		else:
 			_fx.draw_circle(p, 6.0, Color(0.7, 1, 0.8))
 		i += 1
+	var boom := _load(FX_DIR + "fx_explosion.png")
+	for f in _blasts:
+		var k2 := 1.0 - float(f.t) / 0.35
+		if boom != null:
+			var s3 := Vector2(boom.get_width(), boom.get_height()) * (0.2 + 0.25 * k2)
+			_fx.draw_texture_rect(boom, Rect2(f.pos - s3 / 2.0, s3), false, Color(1, 1, 1, 1.0 - k2))
 	var spark := _load(FX_DIR + "fx_hit_spark.png")
 	for f in _flashes:
 		var k := float(f.t) / 0.22
@@ -349,6 +366,8 @@ func _build_ui() -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(v)
 	_title = village._label(tr(String(mission.name_key)), 16)
+	if String(mission.get("id", "")) == "raid":
+		_title.add_theme_color_override("font_color", C_RED)
 	v.add_child(_title)
 	_wave_lbl = village._label(tr("V_B_READY"), 12, Color("#8a7458"))
 	v.add_child(_wave_lbl)
@@ -431,7 +450,7 @@ func _skip() -> void:
 
 
 func _finish() -> void:
-	_result = sim.finish_battle(battle)
+	_result = finisher.call(battle) if finisher.is_valid() else sim.finish_battle(battle)
 	_end_card = ColorRect.new()
 	(_end_card as ColorRect).color = Color(0.05, 0.03, 0.02, 0.55)
 	_end_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -447,18 +466,28 @@ func _finish() -> void:
 	box.add_theme_constant_override("separation", 8)
 	card.add_child(box)
 	var win := bool(_result.get("win", false))
-	var t: Label = village._label(tr("V_B_WIN") if win else tr("V_B_LOSE"), 24, C_JADE if win else C_RED)
+	var raid := bool(_result.get("raid", false))
+	var title := (tr("V_B_RAID_WIN") if win else tr("V_B_RAID_LOSE")) if raid else (tr("V_B_WIN") if win else tr("V_B_LOSE"))
+	var t: Label = village._label(title, 24, C_JADE if win else C_RED)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	var lines: Array = [tr("V_B_GOT_STONES").format({"n": int(_result.get("stones", 0))})]
+	var lines: Array = []
+	if int(_result.get("stones", 0)) >= 0:
+		lines.append(tr("V_B_GOT_STONES").format({"n": int(_result.get("stones", 0))}))
+	else:
+		lines.append(tr("V_B_LOST_STONES").format({"n": -int(_result.stones)}))
+	if int(_result.get("insight", 0)) > 0:
+		lines.append(tr("V_B_GOT_INSIGHT").format({"n": int(_result.insight)}))
 	for k in _result.get("items", {}):
 		lines.append(tr("V_B_GOT_ITEM").format({"item": tr("V_ITEM_" + String(k).to_upper()), "n": int(_result.items[k])}))
 	if int(_result.get("pop", 0)) > 0:
 		lines.append(tr("V_B_GOT_POP").format({"n": int(_result.pop)}))
+	elif int(_result.get("pop", 0)) < 0:
+		lines.append(tr("V_B_LOST_POP").format({"n": -int(_result.pop)}))
 	lines.append(tr("V_B_GOT_EXP").format({"n": int(_result.get("exp", 0))}))
 	for l in _result.get("lvups", []):
 		lines.append(tr("V_B_LVUP").format({"name": l.name, "lv": int(l.lv)}))
-	if not win:
+	if not win and not raid:
 		lines.append(tr("V_B_LOSE_NOTE"))
 	for l in lines:
 		var lb: Label = village._label(String(l), 15)

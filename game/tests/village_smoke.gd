@@ -79,6 +79,7 @@ func _init() -> void:
 	_check(not v.remove(int(v._of_type("hall")[0].id)), "議事大廳不能拆")
 
 	_mission_checks()
+	_v5_checks()
 
 	if failures.is_empty():
 		print("PASS village_smoke")
@@ -144,6 +145,86 @@ func _mission_checks() -> void:
 		_check(_csv_has(String(v.cfg.monsters[m].name_key)), "缺翻譯 %s" % v.cfg.monsters[m].name_key)
 	for m in v.cfg.missions:
 		_check(_csv_has(String(m.name_key)) and _csv_has(String(m.desc_key)), "缺翻譯 %s" % m.name_key)
+
+
+## 第 ⑤ 步：轉職、法器、丹藥、參悟、小目標、排行榜、攻山門。
+func _v5_checks() -> void:
+	var v := VillageSim.new(9)
+	var d: Dictionary = v.disciples[0]
+	_check(v.class_block_reason(d) == "V_ERR_LV", "Lv1 不能轉職")
+	d.lv = 5
+	v.stones = 1000
+	var hp_before := v.max_hp(d)
+	_check(v.change_class(int(d.id), "body"), "Lv5 轉體修")
+	_check(v.max_hp(d) > hp_before * 1.5, "體修血量變多")
+	_check(v.class_block_reason(d) == "V_ERR_HAS_CLASS", "轉過職不能再轉")
+	_check(v.is_melee(d), "體修是近戰")
+	var atk0 := v.attack(d)
+	_check(v.weapon_block_reason(d) == "V_ERR_NO_WEAPON", "沒法器不能打造")
+	v.stock.weapon = 10.0
+	_check(v.upgrade_weapon(int(d.id)) and v.attack(d) > atk0, "打造法器加攻擊")
+	d.hp = 10.0
+	v.stock.pill = 1.0
+	_check(v.give_pill(int(d.id)) and float(d.hp) > 10.0, "服丹藥回血")
+	# 參悟
+	_check(v.insight_block_reason("well") == "V_ERR_LOCKED", "還沒開放參悟")
+	v.unlocked.append("insight")
+	_check(v.insight_block_reason("well") == "V_ERR_INSIGHT", "參悟點不夠")
+	v.insight = 100.0
+	_check(v.insight_block_reason("pond") == "V_ERR_NEED", "蓮池要先參悟古井")
+	_check(v.learn_insight("well") and v.is_unlocked("well"), "參悟古井就能蓋古井")
+	_check(v.learn_insight("disciple_hp") and v.max_hp(d) > hp_before * 1.7, "參悟弟子血量")
+	_check(not v.mission_open(v.mission_cfg("snake_cave")), "萬蛇窟要參悟地圖")
+	for it in v.cfg.insights.list:
+		_check(_csv_has(String(it.name_key)) and _csv_has(String(it.name_key) + "_D"), "缺翻譯 %s" % it.name_key)
+	for g in v.cfg.goals:
+		_check(_csv_has(String(g.name_key)), "缺翻譯 %s" % g.name_key)
+	for c in v.cfg.classes.list:
+		_check(_csv_has(String(v.cfg.classes.list[c].name_key)) and _csv_has(String(v.cfg.classes.list[c].desc_key)), "缺翻譯職業 %s" % c)
+	for rv in v.cfg.ranking.rivals:
+		_check(_csv_has(String(rv.name_key)), "缺翻譯 %s" % rv.name_key)
+	# 小目標：蓋 3 塊靈田
+	v.unlocked.append("field")
+	var got_goal := false
+	for i in 3:
+		v.place("field", 5 + (i % 2) * 2, 9 + (i / 2) * 2)
+	for e in v.tick(0.01):
+		if e.type == "goal" and e.id == "fields3":
+			got_goal = true
+	_check(got_goal, "蓋 3 塊靈田達成小目標")
+	# 攻山門與排行榜：開放任務後跑一年
+	v.unlocked.append("missions")
+	var raids := 0
+	var ranking := {}
+	var warned := false
+	for i in 400 * 20:
+		for e in v.tick(0.05):
+			match String(e.type):
+				"raid_warn": warned = true
+				"raid_ready":
+					raids += 1
+					v.resolve_raid()
+				"ranking": ranking = e
+		if not ranking.is_empty():
+			break
+	_check(warned and raids >= 2, "一年內至少兩次攻山門且有警告（%d）" % raids)
+	_check(not ranking.is_empty() and int(ranking.rank) >= 1, "年底要有排行榜")
+	print("第一年排行：第 %d 名，本宗 %d 分" % [int(ranking.get("rank", 0)), v.sect_score()])
+	# 職業戰鬥：丹修補血、符修範圍
+	var m: Dictionary = v.mission_cfg("bamboo_grove")
+	var team: Array = []
+	for cls in ["body", "healer", "talisman"]:
+		var dd := {"lv": 3, "class": cls, "look": "hat"}
+		team.append({"id": team.size(), "name": cls, "look": "hat", "hp": v.max_hp(dd), "max_hp": v.max_hp(dd), "atk": v.attack(dd),
+			"melee": v.is_melee(dd), "cls": cls, "cd_mult": 1.0, "taunt": cls == "body", "heal": 1.6 if cls == "healer" else 0.0, "splash": 45.0 if cls == "talisman" else 0.0})
+	var b := BattleSim.new(team, m, v.cfg, 3)
+	var heals := 0
+	var blasts := 0
+	while not b.over:
+		for e in b.step():
+			if e.t == "heal": heals += 1
+			if e.t == "blast": blasts += 1
+	_check(heals > 0 and blasts > 0, "丹修會補血、符修會爆炸（%d／%d）" % [heals, blasts])
 
 
 ## 自動策略：照開放順序蓋，每種蓋一座，蓋在議事大廳附近的空位；裝飾放在店旁邊。

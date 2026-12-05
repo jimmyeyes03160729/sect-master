@@ -149,6 +149,75 @@ func _run() -> void:
 	bv.closed.emit(bv._result)
 	await _frames()
 	_check(v._battle == null and v.sim.expedition.get("state", "") == "return", "回宗門後隊伍在回程")
+	# 第 ⑤ 步：弟子卡、轉職、參悟、小目標、排行榜、攻山門
+	for i in 400:  # 等出任務的人回來
+		if v.sim.expedition.is_empty():
+			break
+		for e in v.sim.tick(0.05):
+			v._on_event(e)
+	while v._modal.visible:
+		v._next_modal()
+	var d0: Dictionary = v.sim.disciples[0]
+	d0.lv = 5
+	v.sim.stones += 500
+	v.sim.stock.weapon = 5.0
+	v._show_disciple_card(int(d0.id))
+	await _frames()
+	await _shot("12_card")
+	v._show_class_picker(int(d0.id))
+	await _frames()
+	await _shot("13_class")
+	_check(v.sim.change_class(int(d0.id), "sword"), "轉職劍修")
+	v.sim.unlocked.append("insight")
+	v.sim.insight = 60.0
+	v._rebuild_dock()
+	await _frames()
+	_check(v._dock.get_child_count() == 4, "開放參悟後下方四顆按鈕")
+	v._show_insights()
+	await _frames()
+	await _shot("14_insight")
+	v.sim.stage = v.sim.cfg.stages.size()
+	v._refresh_hud()
+	v._show_goals()
+	await _frames()
+	await _shot("15_goals")
+	v._close_sheet()
+	v._queue_modal({"type": "ranking", "e": {"year": 1, "rows": v.sim.ranking_table(1), "rank": 3, "reward": v.sim.cfg.ranking.rewards[2]}})
+	await _frames()
+	await _shot("16_ranking")
+	while v._modal.visible:
+		v._next_modal()
+	v.sim.next_raid = v.sim.day() + 1
+	for i in 200:
+		for e in v.sim.tick(0.02):
+			v._on_event(e)
+		if v._battle != null:
+			break
+	_check(v._battle != null, "妖獸攻山門要開競技場")
+	if v._battle == null:
+		for f in failures:
+			print("FAIL ", f)
+		quit(1)
+		return
+	await _frames(3)
+	for i in 30:
+		v._battle._process(0.1)
+	await _frames(3)
+	await _shot("17_raid")
+	v._battle._skip()
+	v._battle._process(0.1)
+	await _frames(3)
+	await _shot("18_raid_result")
+	v._battle.closed.emit(v._battle._result)
+	await _frames()
+	_check(v._battle == null and v.sim.raid.is_empty(), "攻山門結束")
+	# 連續擺放
+	v._start_placing("flowerbed") if v.sim.is_unlocked("flowerbed") else v._start_placing("field")
+	var n0: int = v.sim.buildings.size()
+	v._confirm_place()
+	v._confirm_place()
+	_check(v.sim.buildings.size() == n0 + 2 and v._placing != "", "可以連續擺放")
+	v._stop_placing()
 	# 縮放
 	var z: float = v._zoom
 	v._zoom_at(Vector2(180, 320), 0.5)

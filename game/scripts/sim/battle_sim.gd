@@ -36,13 +36,14 @@ func _init(team: Array, mission_cfg: Dictionary, village_cfg: Dictionary, seed_v
 	var size := float(cfg.arena)
 	for i in team.size():
 		var d: Dictionary = team[i]
-		var melee: bool = String(d.look) in cfg.melee_looks
+		var melee: bool = bool(d.melee) if d.has("melee") else String(d.look) in cfg.melee_looks
 		var c: Dictionary = cfg.melee if melee else cfg.caster
 		units.append({"side": 0, "kind": "disciple", "id": int(d.id), "name": String(d.name), "look": String(d.look),
 			"pos": Vector2(size * (0.5 + (i - (team.size() - 1) / 2.0) * 0.16), size * 0.8),
 			"hp": float(d.hp), "max_hp": float(d.max_hp), "atk": float(d.atk) * float(c.mult),
-			"cd": 0.5 + rng.randf() * 0.5, "cd_max": float(c.cd), "range": float(c.range), "speed": float(c.speed),
-			"ranged": not melee, "r": 11.0, "boss": false, "ko": float(d.hp) <= 0.0, "gone": false, "act": "", "act_t": 0.0, "slack_t": 0.0})
+			"cd": 0.5 + rng.randf() * 0.5, "cd_max": float(c.cd) * float(d.get("cd_mult", 1.0)), "range": float(c.range), "speed": float(c.speed),
+			"ranged": not melee, "r": 11.0, "boss": false, "ko": float(d.hp) <= 0.0, "gone": false, "act": "", "act_t": 0.0, "slack_t": 0.0,
+			"cls": String(d.get("cls", "")), "taunt": bool(d.get("taunt", false)), "heal": float(d.get("heal", 0.0)), "splash": float(d.get("splash", 0.0))})
 	_pause = 0.6
 
 
@@ -102,14 +103,24 @@ func _spawn_wave(ev: Array[Dictionary]) -> void:
 		units.append({"side": 1, "kind": String(ids[i]), "id": -1, "name": String(m.name_key), "look": String(m.get("look", "")),
 			"shape": String(m.shape), "color": String(m.get("color", "#ffffff")), "tint": String(m.get("tint", "")),
 			"pos": Vector2(size * (0.5 + (i - (ids.size() - 1) / 2.0) * 0.2), size * (0.2 + rng.randf() * 0.05)),
-			"hp": float(m.hp), "max_hp": float(m.hp), "atk": float(m.atk), "cd": 0.8 + rng.randf() * 0.6, "cd_max": float(m.cd),
+			"hp": float(m.hp) * float(mission.get("hp_mult", 1.0)), "max_hp": float(m.hp) * float(mission.get("hp_mult", 1.0)), "atk": float(m.atk), "cd": 0.8 + rng.randf() * 0.6, "cd_max": float(m.cd),
 			"range": float(cfg.caster.range) if bool(m.get("ranged", false)) else float(cfg.melee.range) + float(m.r) - 11.0,
 			"speed": float(m.speed), "ranged": bool(m.get("ranged", false)), "r": float(m.r), "boss": bool(m.get("boss", false)),
-			"ko": false, "gone": false, "act": "", "act_t": 0.0, "slack_t": 0.0})
+			"ko": false, "gone": false, "act": "", "act_t": 0.0, "slack_t": 0.0, "taunt": false, "heal": 0.0, "splash": 0.0})
 	ev.append({"t": "wave", "n": wave + 1, "boss": wave >= mission.waves.size()})
 
 
 func _act(u: Dictionary, dt: float, ev: Array[Dictionary]) -> void:
+	if float(u.heal) > 0.0 and float(u.cd) - dt <= 0.0:
+		var hurt := _most_hurt(int(u.side))
+		if not hurt.is_empty():  # 丹修：隊友血少時補血
+			u.cd = float(u.cd_max)
+			u.act = "cast"
+			u.act_t = 0.35
+			var amount := float(u.atk) * float(u.heal)
+			hurt.hp = minf(float(hurt.hp) + amount, float(hurt.max_hp))
+			ev.append({"t": "heal", "who": units.find(hurt), "by": units.find(u), "amount": int(round(amount))})
+			return
 	var target := _nearest(u)
 	if target.is_empty():
 		return
@@ -134,7 +145,8 @@ func _act(u: Dictionary, dt: float, ev: Array[Dictionary]) -> void:
 	if u.ranged:
 		u.act = "cast"
 		u.act_t = 0.35
-		bolts.append({"pos": u.pos, "target": units.find(target), "dmg": dmg, "crit": crit, "speed": float(cfg.caster.bolt_speed), "side": int(u.side)})
+		bolts.append({"pos": u.pos, "target": units.find(target), "dmg": dmg, "crit": crit, "speed": float(cfg.caster.bolt_speed), "side": int(u.side),
+			"splash": float(u.splash), "cls": String(u.get("cls", ""))})
 		ev.append({"t": "cast", "who": units.find(u)})
 	else:
 		u.act = "slash"
@@ -154,6 +166,11 @@ func _tick_bolts(dt: float, ev: Array[Dictionary]) -> void:
 		if to.length() <= mv + float(t.r):
 			bolts.erase(b)
 			_damage(t, float(b.dmg), bool(b.crit), ev)
+			if float(b.get("splash", 0.0)) > 0.0:  # 符修：符咒爆炸，旁邊的怪也挨一半
+				ev.append({"t": "blast", "pos": t.pos})
+				for o in units:
+					if o != t and int(o.side) == int(t.side) and not o.ko and not o.gone and (o.pos - t.pos).length() <= float(b.splash):
+						_damage(o, float(b.dmg) * 0.5, false, ev)
 		else:
 			b.pos = b.pos + to.normalized() * mv
 
@@ -173,7 +190,25 @@ func _damage(t: Dictionary, dmg: float, crit: bool, ev: Array[Dictionary]) -> vo
 			exp_gained += int(monsters[t.kind].exp)
 
 
+## 血量低於六成、最需要補的隊友。
+func _most_hurt(side: int) -> Dictionary:
+	var best := {}
+	var low := 0.6
+	for o in units:
+		if int(o.side) != side or o.ko or o.gone:
+			continue
+		var r := float(o.hp) / float(o.max_hp)
+		if r < low:
+			low = r
+			best = o
+	return best
+
+
 func _nearest(u: Dictionary) -> Dictionary:
+	if int(u.side) == 1:  # 怪物優先打體修
+		for o in units:
+			if int(o.side) == 0 and bool(o.get("taunt", false)) and not o.ko and not o.gone:
+				return o
 	var best := {}
 	var bd := INF
 	for o in units:
