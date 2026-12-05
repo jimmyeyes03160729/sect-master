@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parent.parent
 KNEEL_SHEETS = [
     ("duel_kneel_gemini.webp", ["disciple_celadon_m", "disciple_apricot_f", "disciple_indigo_m", "disciple_rose_f", "sect_master"]),
     ("duel_kneel2_gemini.webp", ["disciple_bun", "disciple_twinbun", "disciple_amber_m", "disciple_ponytail", "disciple_lavender_f"]),
+    # 職司服裝（舊存檔沒有外觀的弟子才會用到）
+    ("duel_kneel3_gemini.webp", ["elder_enforcer", "disciple_outer", "disciple_inner", "disciple_inner_f", "alchemist"]),
+    ("duel_kneel4_gemini.webp", ["alchemist_f"]),
 ]
 ROWS = {"cast": 0, "slash": 1, "hit": 2, "kneel": 3}
 CELL = pa.CHAR_CELL * pa.CHAR_PPU  # 96

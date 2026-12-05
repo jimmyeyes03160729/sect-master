@@ -116,7 +116,7 @@ Isolated on a clean flat warm cream (#F5F2EB) background with soft ground shadow
 
 **2026-12-05 已交圖、已套用**：9-A 五套出招姿勢（`disciple_celadon_m`／`apricot_f`／`indigo_m`／`rose_f`／`sect_master`）、9-B 法術第二張、9-C 跪姿、9-D 擂台 1／2／4 級。切圖：`python3 tools/process_duel_poses.py`（姿勢與跪姿 → `chars/poses_<身體>.png`，並寫 `art.json` 的 `duel_poses`，含換髮型時頭部要跟著移的 `head_shift`）、`python3 tools/process_duel_fx.py`（第二張 → `duel/fx_orb_*`、`fx_talisman`、`fx_explosion`、`fx_shield`〔洋紅底上的半透明光罩會改成金色〕、`fx_drain`、`fx_hit_spark`）。擂台直接縮成 1024 存 `duel/arena_lv<N>.jpeg`。
 
-**2026-12-05 補齊**：另外 5 種弟子外觀（`disciple_bun`、`disciple_twinbun`、`disciple_amber_m`、`disciple_ponytail`、`disciple_lavender_f`）的出招姿勢與跪姿（`art_src/duel_kneel2_gemini.webp`）也已套用，9 種弟子外觀＋掌門都有比武姿勢。之後新增外觀時：生一張 9-A 姿勢表＋跪姿，把外觀加進 `process_duel_poses.py` 的 `KNEEL_SHEETS` 再跑一次。
+**2026-12-05 補齊**：另外 5 種弟子外觀（`disciple_bun`、`disciple_twinbun`、`disciple_amber_m`、`disciple_ponytail`、`disciple_lavender_f`）的出招姿勢與跪姿（`art_src/duel_kneel2_gemini.webp`）也已套用，9 種弟子外觀＋掌門都有比武姿勢。職司服裝（`disciple_outer`、`disciple_inner`、`disciple_inner_f`、`alchemist`、`alchemist_f`、`elder_enforcer`）也有了（跪姿在 `duel_kneel3`／`duel_kneel4`），只給舊存檔沒有外觀的弟子用。之後新增外觀時：生一張 9-A 姿勢表＋跪姿，把外觀加進 `process_duel_poses.py` 的 `KNEEL_SHEETS` 再跑一次。
 
 原本的盤點：
 
