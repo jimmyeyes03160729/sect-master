@@ -16,7 +16,6 @@ var _start := Vector2.ZERO
 
 func _ready() -> void:
 	_start = position
-	z_index = 50
 
 
 func _process(delta: float) -> void:

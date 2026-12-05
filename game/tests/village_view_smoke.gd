@@ -111,6 +111,44 @@ func _run() -> void:
 	await _frames()
 	await _shot("6_disciples")
 	v._close_sheet()
+	# 出任務：任務榜 → 挑人 → 出發 → 到了自動開競技場 → 跳到結果 → 回宗門
+	if not v.sim.is_unlocked("missions"):
+		v.sim.unlocked.append("missions")
+	v._rebuild_dock()
+	await _frames()
+	_check(v._dock.get_child_count() == 3, "開放任務後下方多一顆任務按鈕")
+	v._show_missions()
+	await _frames()
+	await _shot("8_missions")
+	v._picked = []
+	for d in v.sim.disciples.slice(0, 3):
+		v._picked.append(int(d.id))
+	v._show_team_picker("herb_slope")
+	await _frames()
+	await _shot("9_team")
+	_check(v.sim.start_mission("herb_slope", v._picked), "出發")
+	for i in 400:
+		for e in v.sim.tick(0.02):
+			v._on_event(e)
+		if v._battle != null:
+			break
+	_check(v._battle != null, "到了要自動開競技場")
+	await _frames(3)
+	var bv = v._battle
+	for i in 60:
+		bv._process(0.1)
+		if bv.battle.wave >= 0 and bv.battle.alive(1).size() > 0 and i > 25:
+			break
+	await _frames(5)
+	await _shot("10_battle")
+	bv._skip()
+	bv._process(0.1)
+	await _frames(5)
+	_check(bv._end_card != null, "跳到結果要出結算卡")
+	await _shot("11_result")
+	bv.closed.emit(bv._result)
+	await _frames()
+	_check(v._battle == null and v.sim.expedition.get("state", "") == "return", "回宗門後隊伍在回程")
 	# 縮放
 	var z: float = v._zoom
 	v._zoom_at(Vector2(180, 320), 0.5)

@@ -117,3 +117,24 @@ Character: ______
 - 掌門：the sect master: an old man with a long white beard and white hair bun, white-and-gold robe, kindly but tired smile／the sect master: a young handsome man with long black hair half tied up, black-and-gold robe, confident／the sect master: a young elegant woman with long black hair and a jade hairpin, white-and-jade robe, calm smile
 - 已有散修的動作圖：the sword cultivator／the bamboo-hat wanderer／the herb-basket girl／the bare-chested body cultivator in the attached sheet
 
+
+## 第十三批：任務怪物（2026-12-05，競技場自動戰鬥用）
+
+出任務在斜 45 度等角的競技場打怪（GDD「出任務」）。目前怪物是程式畫的替代圖（`game/scripts/view/monster_sprite.gd`），交圖後換上。每種怪物一張動作圖：**面向左下（3/4 前側）**，4 欄 × 1 列：站著、移動、攻擊、被打中；面向右下時程式左右翻轉。跟第十二批角色同風格同大小（附一張第十二批角色圖當參考），頭目約大 1.5 倍。米白 #F5F2EB 底，存成 `art_src/monsters/<id>_gemini.png`。
+
+```
+Using the attached chibi character sheet as the EXACT art-style reference (same clean thick dark-brown outlines, bright flat cel shading, cute rounded proportions), draw a monster for a cozy xianxia game as an action sheet facing lower-left (3/4 front view for a 45-degree isometric map). 4 columns x 1 row: idle, moving, attacking, getting hit (flinching with eyes squeezed shut). Same size as the reference character, feet on the same baseline. Flat warm cream (#F5F2EB) background, generous space between cells, no text.
+Monster: ______
+```
+
+怪物描述（英文）：
+1. slime — a round green jelly slime with big cute eyes
+2. boar — a stubby brown wild boar with small tusks
+3. boar_king — a huge dark-brown boar king with big tusks, spiky mane and a scar (boss, 1.5x)
+4. wolf — a grey wolf with a fluffy tail, mischievous look
+5. fox — an orange fox spirit with one tail and a floating blue flame
+6. fox_queen — a white nine-tailed fox demon with pink markings and blue foxfire (boss, 1.5x)
+7. bandit — a chubby mountain bandit with a headscarf, holding a wooden club
+8. bandit_chief — a burly bandit chief with an eye patch and a big saber (boss, 1.5x)
+9. snake — a green snake coiled up, tongue out
+10. python_king — a giant purple-scaled python with a golden horn crown (boss, 1.5x)

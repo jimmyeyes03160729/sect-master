@@ -7,7 +7,7 @@ extends RefCounted
 ## 座標：格子 (x, y)，等角畫面上 +x 往右下、+y 往左下；角色位置是浮點格座標。
 
 const SAVE_FIELDS := ["time", "stones", "popularity", "stage", "unlocked", "area", "buildings", "next_id",
-	"stock", "visitors", "disciples", "master_look", "stats", "active_combos", "pending_recruit", "rng_state", "names_used"]
+	"stock", "visitors", "disciples", "master_look", "stats", "active_combos", "pending_recruit", "rng_state", "names_used", "expedition"]
 
 var data: Dictionary
 var cfg: Dictionary
@@ -30,6 +30,7 @@ var active_combos: Array = []
 var pending_recruit: Dictionary = {}   ## 想拜師的散修（等玩家決定）
 var rng_state := 0
 var names_used: Array = []
+var expedition: Dictionary = {} ## 出任務中：{mission, team:[弟子 id], state("travel"／"battle"／"return"), at(到達或回來的時間), seed, result}
 
 var _astar := AStarGrid2D.new()
 var _occupied: Dictionary = {}  ## Vector2i -> building id
@@ -70,6 +71,7 @@ func tick(dt: float) -> Array[Dictionary]:
 		_new_day()
 	_tick_visitors(dt)
 	_tick_disciples(dt)
+	_tick_expedition()
 	_check_stage()
 	rng_state = rng.state
 	var out := _events.duplicate()
@@ -84,6 +86,9 @@ func _new_day() -> void:
 	for i in n:
 		if visitors.size() < int(v.max_on_map):
 			_spawn_visitor()
+	for d in disciples:  # 受傷的弟子每天回血
+		if not is_away(d):
+			d.hp = minf(float(d.get("hp", max_hp(d))) + max_hp(d) * float(cfg.combat.regen_per_day), max_hp(d))
 	if day() % 30 == 0:
 		var pay := disciples.size() * int(cfg.disciples.salary)
 		stones -= pay
@@ -464,7 +469,9 @@ func accept_recruit(yes: bool) -> void:
 
 func _add_disciple(look: String, name: String) -> Dictionary:
 	var h := door_of(_of_type("hall")[0]) if not _of_type("hall").is_empty() else gate()
-	var d := {"id": next_id, "name": name, "look": look, "pos": [float(h.x), float(h.y)], "path": [], "state": "idle", "timer": 0.0, "target": -1}
+	var d := {"id": next_id, "name": name, "look": look, "pos": [float(h.x), float(h.y)], "path": [], "state": "idle", "timer": 0.0, "target": -1,
+		"lv": 1, "exp": 0}
+	d.hp = max_hp(d)
 	next_id += 1
 	disciples.append(d)
 	return d
@@ -474,6 +481,8 @@ func _add_disciple(look: String, name: String) -> Dictionary:
 func _tick_disciples(dt: float) -> void:
 	var c: Dictionary = cfg.disciples
 	for d in disciples:
+		if is_away(d):
+			continue
 		if d.state in ["walk_work", "walk_idle"]:
 			if _move_along(d, float(c.speed) * dt):
 				d.state = "work" if d.state == "walk_work" else "slack"
@@ -542,6 +551,150 @@ func _produce(d: Dictionary, dt: float) -> void:
 		acc -= 1.0
 		_events.append({"type": "fx", "fx": "gain", "who": "disciple", "id": int(d.id), "item": p, "n": 1})
 	_acc[key] = acc
+
+
+# ───────────────────────── 出任務（GDD「出任務：競技場自動戰鬥」）─────────────────────────
+
+func max_hp(d: Dictionary) -> float:
+	var c: Dictionary = cfg.combat
+	return float(c.hp_base) + float(c.hp_per_lv) * (int(d.get("lv", 1)) - 1)
+
+
+func attack(d: Dictionary) -> float:
+	var c: Dictionary = cfg.combat
+	return float(c.atk_base) + float(c.atk_per_lv) * (int(d.get("lv", 1)) - 1)
+
+
+func exp_to_next(d: Dictionary) -> int:
+	return int(cfg.combat.exp_per_lv) * int(d.get("lv", 1))
+
+
+func is_away(d: Dictionary) -> bool:
+	return String(d.state) == "away"
+
+
+func get_disciple(id: int) -> Dictionary:
+	for d in disciples:
+		if int(d.id) == id:
+			return d
+	return {}
+
+
+func mission_cfg(mid: String) -> Dictionary:
+	for m in cfg.missions:
+		if String(m.id) == mid:
+			return m
+	return {}
+
+
+func mission_open(m: Dictionary) -> bool:
+	return popularity_level() >= int(m.need_pop)
+
+
+## 能不能派這些弟子出這個任務：回傳 "" 或原因的翻譯 key。
+func mission_block_reason(mid: String, ids: Array) -> String:
+	var m := mission_cfg(mid)
+	if m.is_empty() or not is_unlocked("missions") or not mission_open(m):
+		return "V_ERR_LOCKED"
+	if not expedition.is_empty():
+		return "V_ERR_BUSY"
+	if ids.is_empty() or ids.size() > 4:
+		return "V_ERR_TEAM"
+	for id in ids:
+		var d := get_disciple(int(id))
+		if d.is_empty() or is_away(d):
+			return "V_ERR_TEAM"
+		if float(d.get("hp", 1)) < max_hp(d) * 0.3:
+			return "V_ERR_HURT"
+	return ""
+
+
+func start_mission(mid: String, ids: Array) -> bool:
+	if mission_block_reason(mid, ids) != "":
+		return false
+	for id in ids:
+		var d := get_disciple(int(id))
+		d.state = "away"
+		d.path = []
+		d.pos = [float(gate().x), float(gate().y)]
+	expedition = {"mission": mid, "team": ids.duplicate(), "state": "travel", "at": time + float(mission_cfg(mid).travel), "seed": rng.randi()}
+	_events.append({"type": "mission_start", "mission": mid})
+	return true
+
+
+func _tick_expedition() -> void:
+	if expedition.is_empty():
+		return
+	if expedition.state == "travel" and time >= float(expedition.at):
+		expedition.state = "battle"  # 到了：等畫面開競技場（或測試直接 resolve）
+		_events.append({"type": "battle_ready", "mission": expedition.mission})
+	elif expedition.state == "return" and time >= float(expedition.at):
+		for id in expedition.team:
+			var d := get_disciple(int(id))
+			if not d.is_empty():
+				d.state = "idle"
+				d.timer = 0.0
+				d.pos = [float(gate().x), float(gate().y)]
+		_events.append({"type": "mission_back", "mission": expedition.mission})
+		expedition = {}
+
+
+## 出戰名單（給 BattleSim）：弟子 id、名字、外觀、目前血量、最大血量、攻擊。
+func battle_team() -> Array:
+	var out: Array = []
+	for id in expedition.get("team", []):
+		var d := get_disciple(int(id))
+		if not d.is_empty():
+			out.append({"id": int(d.id), "name": d.name, "look": d.look, "hp": float(d.get("hp", max_hp(d))), "max_hp": max_hp(d), "atk": attack(d)})
+	return out
+
+
+func make_battle() -> BattleSim:
+	return BattleSim.new(battle_team(), mission_cfg(String(expedition.mission)), cfg, int(expedition.seed))
+
+
+## 戰鬥打完：結算獎勵、經驗、血量，弟子踏上歸途。回傳結算內容（給結算卡顯示）。
+func finish_battle(b: BattleSim) -> Dictionary:
+	if expedition.is_empty() or expedition.state != "battle":
+		return {}
+	var m := mission_cfg(String(expedition.mission))
+	var res := {"mission": m.id, "win": b.win, "stones": 0, "items": {}, "exp": 0, "pop": 0, "lvups": []}
+	var share := 1.0 if b.win else float(cfg.combat.lose_stone_share)
+	res.stones = int(round(int(m.reward.get("stones", 0)) * share))
+	stones += res.stones
+	if b.win:
+		for k in m.reward:
+			if k != "stones":
+				stock[k] = float(stock.get(k, 0.0)) + float(m.reward[k])
+				res.items[k] = m.reward[k]
+		res.pop = int(m.pop)
+		_add_popularity(float(m.pop))
+	res.exp = b.exp_gained + (int(m.exp) if b.win else 0)
+	var hp := b.team_hp()
+	for id in expedition.team:
+		var d := get_disciple(int(id))
+		if d.is_empty():
+			continue
+		d.hp = maxf(float(hp.get(int(id), 0.0)), 1.0)
+		d.exp = int(d.get("exp", 0)) + res.exp
+		while int(d.exp) >= exp_to_next(d):
+			d.exp = int(d.exp) - exp_to_next(d)
+			d.lv = int(d.get("lv", 1)) + 1
+			d.hp = minf(float(d.hp) + float(cfg.combat.hp_per_lv), max_hp(d))
+			res.lvups.append({"name": d.name, "lv": d.lv})
+	stats.missions_won = int(stats.get("missions_won", 0)) + (1 if b.win else 0)
+	expedition.state = "return"
+	expedition.at = time + float(m.travel) * 0.5
+	expedition.result = res
+	_events.append({"type": "mission_done", "result": res})
+	return res
+
+
+## 無畫面時直接打完（測試、或畫面選擇「回宗門」）。
+func resolve_battle() -> Dictionary:
+	var b := make_battle()
+	b.run_to_end()
+	return finish_battle(b)
 
 
 # ───────────────────────── 走路 ─────────────────────────
@@ -644,6 +797,12 @@ func load_save(d: Dictionary) -> void:
 		if d.has(f):
 			set(f, d[f])
 	rng.state = rng_state
+	for dd in disciples:  # 舊存檔沒有等級與血量
+		if not dd.has("lv"):
+			dd.lv = 1
+			dd.exp = 0
+		if not dd.has("hp"):
+			dd.hp = max_hp(dd)
 	_rebuild_grid()
 	_update_combos()
 	_events.clear()

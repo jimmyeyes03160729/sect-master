@@ -72,6 +72,8 @@ var _modal_queue: Array = []
 var _build_tab := "building"
 var _restart_armed := false
 var _month_seen := 0
+var _battle: Control              ## 出任務的競技場畫面（開著時宗門時間暫停）
+var _picked: Array = []           ## 任務榜挑的出戰弟子 id
 
 
 func _ready() -> void:
@@ -100,6 +102,8 @@ func _ready() -> void:
 		audio.play_music("sect")
 	if sim.stage == 0 and sim.time < 0.01:
 		_queue_modal({"type": "intro"})
+	if not sim.expedition.is_empty() and sim.expedition.state == "battle":
+		_open_battle.call_deferred()  # 上次離開時正要開打
 
 
 # ───────────────────────── 存檔 ─────────────────────────
@@ -149,7 +153,7 @@ func _process(delta: float) -> void:
 		_toast.modulate.a = clampf(_toast_time / 0.4, 0.0, 1.0)
 		if _toast_time <= 0.0:
 			_toast.hide()
-	if speed == 0 or _modal.visible:
+	if speed == 0 or _modal.visible or _battle != null:
 		return
 	var dt := minf(delta, 0.1) / DAY_SECONDS * speed
 	for e in sim.tick(dt):
@@ -180,6 +184,7 @@ func _on_event(e: Dictionary) -> void:
 			_show_toast(tr("V_POP_UP").format({"n": e.level}))
 		"stage":
 			_queue_modal({"type": "tip", "tip": e.tip, "unlock": e.unlock})
+			_rebuild_dock()
 			_save_game()
 		"recruit":
 			_queue_modal({"type": "recruit"})
@@ -190,6 +195,13 @@ func _on_event(e: Dictionary) -> void:
 			_show_toast(tr("V_MONTH").format({"n": e.salary}))
 		"built", "expand":
 			_rebuild_objects()
+		"battle_ready":
+			_open_battle()
+		"mission_back":
+			_show_toast(tr("V_MS_BACK"))
+			_save_game()
+		"mission_start":
+			_save_game()
 
 
 # ───────────────────────── 地圖 ─────────────────────────
@@ -219,15 +231,14 @@ func _build_world() -> void:
 	_objs = Node2D.new()
 	_objs.y_sort_enabled = true
 	_world.add_child(_objs)
-	_fx = Node2D.new()
-	_fx.z_index = 20
-	_world.add_child(_fx)
+	# 擺放預覽與跳字放在最後加入，畫在建築與角色上面（不用 z_index，否則會蓋過下方面板）
 	_ghost = Sprite2D.new()
 	_ghost.centered = false
 	_ghost.modulate = Color(1, 1, 1, 0.72)
-	_ghost.z_index = 10
 	_ghost.hide()
 	_world.add_child(_ghost)
+	_fx = Node2D.new()
+	_world.add_child(_fx)
 	var catcher := Control.new()
 	catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
 	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -408,7 +419,7 @@ func _sync_one(key: String, who: Dictionary, visitor: bool) -> void:
 			ch.dir = "down_left" if mv.y >= 0 else "up_left"
 	ch.position = np
 	var st := String(who.state)
-	ch.visible = st != "inside"
+	ch.visible = st != "inside" and st != "away"
 	match st:
 		"walk", "leave", "walk_work", "walk_idle":
 			ch.state = "walk" if not who.path.is_empty() else "stand"
@@ -745,8 +756,7 @@ func _build_ui() -> void:
 	_dock.offset_bottom = -10
 	_dock.add_theme_constant_override("separation", 10)
 	add_child(_dock)
-	_dock.add_child(_dock_button(tr("V_UI_BUILD"), "res://assets/art/hand/icons/res_wood.png", _show_build_menu))
-	_dock.add_child(_dock_button(tr("V_UI_DISCIPLES"), "res://assets/art/hand/icons/dock_disciples.png", _show_disciples))
+	_rebuild_dock()
 
 	# 擺放中的下方列
 	_place_bar = PanelContainer.new()
@@ -807,6 +817,16 @@ func _build_ui() -> void:
 	_modal_box = VBoxContainer.new()
 	_modal_box.add_theme_constant_override("separation", 10)
 	card.add_child(_modal_box)
+
+
+## 下方按鈕跟著引導開放：一開始只有建造、弟子；收第一位弟子後多「任務」。
+func _rebuild_dock() -> void:
+	for c in _dock.get_children():
+		c.queue_free()
+	_dock.add_child(_dock_button(tr("V_UI_BUILD"), "res://assets/art/hand/icons/res_wood.png", _show_build_menu))
+	_dock.add_child(_dock_button(tr("V_UI_DISCIPLES"), "res://assets/art/hand/icons/dock_disciples.png", _show_disciples))
+	if sim.is_unlocked("missions"):
+		_dock.add_child(_dock_button(tr("V_UI_MISSIONS"), "res://assets/art/hand/icons/res_fortune.png", _show_missions))
 
 
 func _dock_button(text: String, icon: String, cb: Callable) -> Button:
@@ -1023,11 +1043,14 @@ func _show_disciples() -> void:
 		var h := HBoxContainer.new()
 		r.add_child(h)
 		h.add_child(_portrait(String(d.look), 46))
-		var nm := _label(String(d.name), 16)
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(nm)
+		var nv := VBoxContainer.new()
+		nv.add_theme_constant_override("separation", 0)
+		nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nv.add_child(_label(String(d.name), 16))
+		nv.add_child(_label(tr("V_UI_LV_HP").format({"lv": int(d.get("lv", 1)), "hp": int(d.get("hp", 0)), "max": int(sim.max_hp(d))}), 12, C_MUTED))
+		h.add_child(nv)
 		var st := String(d.state)
-		var key: String = {"work": "V_ST_WORK", "slack": "V_ST_SLACK", "sleep": "V_ST_SLEEP", "walk_work": "V_ST_WALK", "walk_idle": "V_ST_WALK"}.get(st, "V_ST_IDLE")
+		var key: String = {"work": "V_ST_WORK", "slack": "V_ST_SLACK", "sleep": "V_ST_SLEEP", "walk_work": "V_ST_WALK", "walk_idle": "V_ST_WALK", "away": "V_ST_AWAY"}.get(st, "V_ST_IDLE")
 		var where := ""
 		if st in ["work", "walk_work"]:
 			var b := sim.get_building(int(d.target))
@@ -1068,6 +1091,147 @@ func _show_menu() -> void:
 		delete_save()
 		get_tree().reload_current_scene())
 	_sheet_box.add_child(rs)
+
+
+# ───────────────────────── 任務榜與競技場 ─────────────────────────
+
+func _show_missions() -> void:
+	_open_sheet(tr("V_UI_MISSIONS"), 420)
+	var ex := sim.expedition
+	if not ex.is_empty():
+		var m := sim.mission_cfg(String(ex.mission))
+		var key := "V_MS_TRAVEL" if ex.state == "travel" else ("V_MS_RETURN" if ex.state == "return" else "V_MS_FIGHTING")
+		var l := _label(tr(key).format({"name": tr(String(m.name_key)), "d": maxi(int(ceil(float(ex.at) - sim.time)), 0)}), 15, C_JADE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_sheet_box.add_child(l)
+		if ex.state == "battle":
+			_sheet_box.add_child(_button(tr("V_MS_WATCH"), _open_battle, "btn_green"))
+		return
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sheet_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	for m in sim.cfg.missions:
+		list.add_child(_mission_row(m))
+
+
+func _mission_row(m: Dictionary) -> Control:
+	var r := PanelContainer.new()
+	r.add_theme_stylebox_override("panel", _styles.card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	r.add_child(v)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	var nm := _label(tr(String(m.name_key)), 16)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(nm)
+	h.add_child(_label(tr("V_MS_REC").format({"lv": int(m.rec_lv)}), 12, C_MUTED))
+	if not sim.mission_open(m):
+		v.add_child(_label(tr("V_MS_LOCKED").format({"n": int(m.need_pop)}), 13, C_RED))
+		r.modulate = Color(1, 1, 1, 0.6)
+		return r
+	var d := _label(tr(String(m.desc_key)), 12, C_INK)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(d)
+	var rw: Array = [tr("V_INFO_COST").format({"n": int(m.reward.get("stones", 0))})]
+	for k in m.reward:
+		if k != "stones":
+			rw.append("%s ×%d" % [tr("V_ITEM_" + String(k).to_upper()), int(m.reward[k])])
+	v.add_child(_label(tr("V_MS_REWARD").format({"list": "、".join(rw), "d": int(m.travel)}), 12, C_JADE))
+	var go := _button(tr("V_MS_PICK"), func() -> void: _show_team_picker(String(m.id)), "btn_yellow", 14)
+	go.custom_minimum_size = Vector2(0, 36)
+	v.add_child(go)
+	return r
+
+
+func _show_team_picker(mid: String) -> void:
+	var m := sim.mission_cfg(mid)
+	_open_sheet(tr(String(m.name_key)), 430)
+	var hint := _label(tr("V_MS_TEAM_HINT"), 13, C_MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(200, 0)
+	_sheet_box.add_child(hint)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sheet_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	_picked = _picked.filter(func(id) -> bool: return not sim.get_disciple(int(id)).is_empty())
+	for d in sim.disciples:
+		var on := int(d.id) in _picked
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 56)
+		b.add_theme_stylebox_override("normal", _flat(Color("#cfe8c8") if on else Color(1, 0.98, 0.9, 0.55), 10))
+		b.add_theme_stylebox_override("hover", _flat(Color("#cfe8c8") if on else Color(1, 1, 1, 0.8), 10))
+		b.add_theme_stylebox_override("pressed", _styles.card_hover)
+		b.pressed.connect(func() -> void:
+			if int(d.id) in _picked:
+				_picked.erase(int(d.id))
+			elif _picked.size() < 4:
+				_picked.append(int(d.id))
+			_show_team_picker(mid))
+		var h := HBoxContainer.new()
+		h.set_anchors_preset(Control.PRESET_FULL_RECT)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(h)
+		h.add_child(_portrait(String(d.look), 46))
+		var nv := VBoxContainer.new()
+		nv.add_theme_constant_override("separation", 0)
+		nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nv.add_child(_label(("✔ " if on else "") + String(d.name), 15))
+		var style := tr("V_STYLE_MELEE") if String(d.look) in sim.cfg.combat.melee_looks else tr("V_STYLE_CASTER")
+		nv.add_child(_label("%s・%s" % [style, tr("V_UI_LV_HP").format({"lv": int(d.get("lv", 1)), "hp": int(d.get("hp", 0)), "max": int(sim.max_hp(d))})], 12, C_MUTED))
+		h.add_child(nv)
+		list.add_child(b)
+	var reason := sim.mission_block_reason(mid, _picked)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var back := _button(tr("V_UI_CANCEL"), _show_missions, "btn_red")
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(back)
+	var go := _button(tr("V_MS_GO").format({"n": _picked.size()}) if reason == "" else tr(reason), func() -> void:
+		if sim.start_mission(mid, _picked):
+			_picked = []
+			for e in sim.tick(0.0):
+				_on_event(e)
+			_sync_chars()
+			_close_sheet()
+			_show_toast(tr("V_MS_LEFT").format({"name": tr(String(m.name_key))})), "btn_green")
+	go.disabled = reason != ""
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(go)
+	_sheet_box.add_child(row)
+
+
+func _open_battle() -> void:
+	if _battle != null or sim.expedition.is_empty() or sim.expedition.state != "battle":
+		return
+	_close_sheet()
+	_stop_placing()
+	var bv := preload("res://scripts/view/battle_view.gd").new()
+	bv.setup(self, sim, sim.make_battle())
+	bv.closed.connect(_close_battle)
+	_battle = bv
+	add_child(bv)
+
+
+func _close_battle(_result: Dictionary) -> void:
+	if _battle != null:
+		_battle.queue_free()
+		_battle = null
+	for e in sim.tick(0.0):
+		_on_event(e)
+	_sync_chars()
+	_refresh_hud()
+	_save_game()
 
 
 # ───────────────────────── 置中卡片 ─────────────────────────

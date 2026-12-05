@@ -16,7 +16,7 @@
   - 等角地圖（整片草地與石板路貼圖、浮島邊緣）、拖曳與縮放、建造選單與擺放預覽、拆除、開墾。
   - 散修上山消費與滿意度、宗門人氣、收散修為弟子、弟子上工產出／摸魚／睡覺、月俸、組合、引導式開放（5 步）、頭上跳字、自動存檔。
 - 網頁試玩版：https://jimmyeyes.com/sect-master-web/ （公開 repo `sect-master-web` 只放匯出結果）
-- 接下來（見 GDD 實作順序）：④ 橫條冒險任務 → ⑤ 弟子轉職與裝備、參悟解鎖、小目標、年度排行榜、妖獸攻山門 → ⑥ 依需要重做舊系統（先問使用者要哪些）。
+- 已完成 ④ 出任務（競技場自動戰鬥，等角視角）。接下來：⑤ 弟子轉職與裝備、參悟解鎖、小目標、年度排行榜、妖獸攻山門 → ⑥ 依需要重做舊系統（先問使用者要哪些）。
 
 ## 怎麼跑
 
@@ -32,9 +32,10 @@
 ## 程式架構
 
 - `game/scripts/sim/village_sim.gd`（`VillageSim`）：模擬層。格子佔用、AStarGrid2D 尋路、散修、弟子、人氣、組合、引導式開放、`to_save()／load_save()`（新增欄位要加進 `SAVE_FIELDS`）。不碰畫面節點，`tick(dt)`（單位：天）回傳事件陣列。
-- `game/scripts/view/`：`main.gd`（入口：開場三頁 → 修仙村）、`start_screen.gd`（開場三頁）、`village.gd`（修仙村主畫面：等角地圖、相機、建造、面板、提示卡、存檔 `user://village_save.dat`）、`village_char.gd`（角色）、`float_text.gd`（頭上跳字）、`nine_style.gd`（手繪 UI 九宮格）。
+- `game/scripts/sim/battle_sim.gd`（`BattleSim`）：出任務的競技場自動戰鬥，固定步長、可無畫面跑完。
+- `game/scripts/view/`：`battle_view.gd`（等角競技場畫面）、`monster_sprite.gd`（怪物替代圖）、`main.gd`（入口：開場三頁 → 修仙村）、`start_screen.gd`（開場三頁）、`village.gd`（修仙村主畫面：等角地圖、相機、建造、面板、提示卡、存檔 `user://village_save.dat`）、`village_char.gd`（角色）、`float_text.gd`（頭上跳字）、`nine_style.gd`（手繪 UI 九宮格）。
 - `game/scripts/core/`：`game_data.gd`（讀 `data/names.json`、`data/village.json`）、`sect_audio.gd`（音樂與音效，autoload `SectAudio`）。
-- 平衡數值全部在 `game/data/village.json`（建築、裝飾、組合、引導步驟、散修、人氣、弟子）；`names.json` 姓名；`art.json` 美術索引（`iso` 建築與裝飾、`looks` 角色外觀）。
+- 平衡數值全部在 `game/data/village.json`（建築、裝飾、組合、引導步驟、散修、人氣、弟子、戰鬥 combat、怪物 monsters、任務地點 missions）；`names.json` 姓名；`art.json` 美術索引（`iso` 建築與裝飾、`looks` 角色外觀）。
 - 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key（第 2 版用 `V_` 開頭），不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
 - 美術：Gemini 原圖放 `art_src/`（`iso/`、`chars_v2/`、`brand/`、`ui/`）；`tools/process_iso.py`（建築與裝飾）、`tools/process_chars_v2.py`（角色）切圖到 `game/assets/art/hand/`；地面貼圖由 `tools/make_ground.py` 產生。規格見 `docs/ART_SPEC.md`。
 - 字型：`game/assets/fonts/jf-openhuninn-2.1.ttf`（jf open 粉圓，SIL OFL 1.1，可商用）；標題毛筆字子集 `sect-title-brush.ttf`。
@@ -44,7 +45,7 @@
 - 引擎 Godot 4 + GDScript；手機固定豎屏；單機買斷、無課金。
 - 模擬層與表現層分離：模擬層不依賴畫面，要能無畫面高速跑。
 - 數值、姓名等一律放資料檔，不寫死在程式碼；所有顯示文字走翻譯表（繁中為主，預留簡中、英文）。
-- 第 2 版是「修仙村物語」：照《冒險村物語》的玩法（散修上山消費、收為弟子、自由擺放地圖與組合、橫條自動冒險任務、一個月約 1 分鐘），見 GDD。
+- 第 2 版是「修仙村物語」：照《冒險村物語》的玩法（散修上山消費、收為弟子、自由擺放地圖與組合、出任務進競技場自動戰鬥、一個月約 1 分鐘），見 GDD。
 - 美術：軟萌厚線 2D 手繪風、斜 45 度等角視角；地面用整片貼圖，不用一格一格的地塊（使用者覺得像鱗片）。
 - 開局是引導式：一開始只有「建造」「弟子」，完成小目標才逐步開放。
 - 有「宗門人氣」；所有角色都沒有壽命限制。
@@ -123,3 +124,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-05 Claude：第十二批 26 張新風格角色圖已收進 `art_src/chars_v2/`（散修走路圖從 `art_src/iso/` 複製一份統一命名），`tools/process_chars_v2.py` 切成 15 種外觀（散修／弟子 12 種、掌門 3 種）的 `chars_v2/<外觀>_walk.png`（4 方向 × 3 幀）與 `<外觀>_act.png`（摸魚、睡覺、打坐、幹活、施法、揮砍、被打中、跪地），每格 128 像素、腳底對齊，登記在 `art.json` 的 `looks`，外觀名稱 `LOOK_*`。遊戲還沒改用（下一步等角地圖一起接）。
 - 2026-12-05 Claude：第 2 版第 ② 步第一版「修仙村物語」（GDD「第 2 版」實作順序下補了一段，本地與線上版都改）：新模擬層 `scripts/sim/village_sim.gd`（`VillageSim`，格子佔用、AStarGrid2D 尋路、散修上山消費與滿意度、宗門人氣、收散修為弟子、弟子上工產出與摸魚睡覺、組合、引導式開放、`to_save／load_save`），數值在 `data/village.json`（散修外觀清單也在這，模擬層不讀 art.json）；新主畫面 `scenes/village.tscn`＋`scripts/view/village.gd`（等角地塊、y 排序的建築／裝飾／角色、拖曳與縮放、建造選單＋擺放預覽、建築資訊與拆除、弟子名冊、引導提示卡、拜師卡、頭上跳字，存檔 `user://village_save.dat` 跟舊宗門分開）＋`village_char.gd`（第十二批角色圖）。`tools/process_iso.py` 切第十一批等角素材到 `assets/art/hand/iso/`、`art.json` 的 `iso`。標題頁新增「修仙村物語（新版試玩）」按鈕（`StartScreen.village_requested`），舊的繼續／新的宗門照舊。翻譯 `V_*`。新測試 `village_smoke`（自動策略玩一年、存讀檔一致）、`village_view_smoke`（app 名稱要 sect-village- 開頭，有輸出參數時順便截圖）已加進 `run_tests.sh`。
 - 2026-12-05 Claude：使用者決定「舊的全刪除」：刪掉整個第 1 版（SectSim 與所有舊系統、main_* 主畫面、SectMap、DuelView、ArtLibrary、SaveGame、Settings、舊資料檔 23 個、舊美術〔正面俯視建築、紙娃娃、比武、事件插圖、等角地塊〕、舊原圖、舊工具、舊測試 25 個、舊截圖），刪除前最後一版是 ff236ba。`main.tscn` 改成入口：開場三頁 → 修仙村（「創立宗門」在已有存檔時要按兩次），主標題插圖改用等角議事大廳與新風格角色；`GameData` 只讀 names／village；`art.json` 只留 iso 與 looks；翻譯表 1590 行 → 約 170 行；`run_tests.sh` 只剩 village_smoke、village_view_smoke、start_screen_smoke。地面改成整片連續貼圖（`tools/make_ground.py` 產生草地與石板路，使用者說等角地塊像鱗片），地圖邊緣是浮島土層，格線只在擺放時淡淡出現；靈田、煉器坊、蓮池這類平面建築縮到剛好等於佔地寬、底角對齊（使用者說靈田跟格子不平行），其他建築圖底對齊佔地底角。GDD 改成 v0.2 只描述修仙村物語，ART_SPEC 改成 v0.3 只留第十～十二批。
+- 2026-12-05 Claude：第 2 版第 ④ 步「出任務」（使用者先選橫條冒險，後改成「跟舊版一樣進競技場」以免太像開羅，並要求視角跟宗門一樣斜 45 度；GDD「出任務：競技場自動戰鬥」，本地與線上版都改）。模擬層 `scripts/sim/battle_sim.gd`（`BattleSim`，圓形場地平面座標、固定 0.1 秒一步、近戰衝上去砍／法術保持距離放靈氣彈、怪物衝最近的人、爆擊、戰鬥中摸魚、三波含頭目、可 `run_to_end()`）；`VillageSim` 新增弟子等級／經驗／血量（`max_hp`、`attack`、每天回血）、`expedition`（在 SAVE_FIELDS）、`start_mission`／`mission_block_reason`／`make_battle`／`finish_battle`／`resolve_battle`，出任務的弟子 state `away` 不在地圖上。數值在 `village.json` 的 `combat`（含地點場景 `scenes`）、`monsters`（10 種）、`missions`（4 個地點，依人氣開放）；引導第 4 步（收第一位弟子）開放「任務」。畫面：下方多「任務」按鈕（`_rebuild_dock`）、任務榜與挑人面板、到達後自動開 `scripts/view/battle_view.gd`（全螢幕、等角圓形浮島與石圈、場邊等角裝飾、我方 VillageChar 出招姿勢＋頭上血條、怪物 `scripts/view/monster_sprite.gd` 程式畫替代圖、靈氣彈與命中火花沿用第 1 版比武特效圖 `assets/art/hand/battle/`、傷害數字、波次大字、1x／2x、跳到結果、結算卡），看戰鬥時宗門時間暫停。修正：`FloatText` 與地圖跳字層不再用 z_index（會蓋過下方面板）。測試：`village_smoke` 加出任務流程與各地點勝率（建議等級 3 人隊約 100%、2 人隊多半撤退），`village_view_smoke` 加任務榜→挑人→開打→結算截圖。ART_SPEC 新增第十三批（怪物提示詞）。

@@ -45,7 +45,7 @@
     {"goal": {"build": "field"},       "unlock": ["restaurant", "inn"],                                   "tip": "V_TIP_1"},
     {"goal": {"visitors_paid": 1},     "unlock": ["tea_house", "alchemy", "pill_shop", "flowerbed", "bench", "lantern"], "tip": "V_TIP_2"},
     {"goal": {"stones_earned": 300},   "unlock": ["dorm", "peach_tree", "pine", "signpost"],              "tip": "V_TIP_3"},
-    {"goal": {"recruits": 1},          "unlock": ["training", "weapon_shop", "rock", "bamboo", "well"],   "tip": "V_TIP_4"},
+    {"goal": {"recruits": 1},          "unlock": ["missions", "training", "weapon_shop", "rock", "bamboo", "well"],   "tip": "V_TIP_4"},
     {"goal": {"popularity_level": 3},  "unlock": ["meditation", "library", "incense", "pond", "lantern_pole", "expand"], "tip": "V_TIP_5"}
   ],
   "start_unlocked": ["field"],
@@ -57,5 +57,38 @@
     "looks": ["sword", "hat", "herbgirl", "body", "bun", "twinbun", "chubby", "ponytail", "lavender", "scholar", "bob", "headband"]
   },
   "popularity": {"levels": [0, 40, 120, 280, 520, 900, 1400], "per_coin": 0.04, "per_sat": 0.02},
-  "disciples": {"speed": 2.2, "salary": 3, "slack_chance": 0.25, "sleep_hours": [0.85, 1.0]}
+  "disciples": {"speed": 2.2, "salary": 3, "slack_chance": 0.25, "sleep_hours": [0.85, 1.0]},
+  "combat": {
+    "_說明": "出任務的競技場自動戰鬥（GDD「出任務」）。場地是直徑 arena 單位的圓（畫面上用等角視角壓扁成橢圓），step 秒一步；弟子血量／攻擊依等級；melee_looks 是近戰外觀，其他外觀放靈氣彈。",
+    "arena": 300, "step": 0.1, "time_limit": 150, "wave_pause": 1.6,
+    "hp_base": 70, "hp_per_lv": 16, "atk_base": 9, "atk_per_lv": 2.6,
+    "melee": {"cd": 0.9, "range": 26, "mult": 1.1, "speed": 75},
+    "caster": {"cd": 1.4, "range": 120, "mult": 1.25, "speed": 60, "bolt_speed": 170},
+    "crit_chance": 0.1, "crit_mult": 1.8, "slack_chance": 0.04, "slack_time": 1.2,
+    "melee_looks": ["sword", "body", "chubby", "headband", "ponytail"],
+    "exp_per_lv": 40,
+    "scenes": {"meadow": {"ground": "#a2c072", "decor": ["peach_tree", "flowerbed", "rock", "pine"]}, "bamboo": {"ground": "#8fae6a", "decor": ["bamboo", "bamboo", "rock", "pine"]}, "camp": {"ground": "#b8a47a", "decor": ["lantern_pole", "rock", "signpost", "pine"]}, "cave": {"ground": "#8c9a80", "decor": ["rock", "rock", "pine", "incense"]}}, "regen_per_day": 0.25, "lose_stone_share": 0.3
+  },
+  "monsters": {
+    "slime":        {"name_key": "V_M_SLIME",        "shape": "slime", "color": "#8fd47a", "hp": 26,  "atk": 4,  "cd": 1.2, "speed": 45, "r": 11, "exp": 5},
+    "boar":         {"name_key": "V_M_BOAR",         "shape": "boar",  "color": "#9a6b45", "hp": 45,  "atk": 7,  "cd": 1.3, "speed": 60, "r": 13, "exp": 8},
+    "boar_king":    {"name_key": "V_M_BOAR_KING",    "shape": "boar",  "color": "#6e4630", "hp": 150, "atk": 11, "cd": 1.4, "speed": 55, "r": 22, "exp": 30, "boss": true},
+    "wolf":         {"name_key": "V_M_WOLF",         "shape": "wolf",  "color": "#8c95a3", "hp": 40,  "atk": 8,  "cd": 1.0, "speed": 85, "r": 12, "exp": 9},
+    "fox":          {"name_key": "V_M_FOX",          "shape": "fox",   "color": "#f0a050", "hp": 50,  "atk": 9,  "cd": 1.6, "speed": 55, "r": 12, "exp": 12, "ranged": true},
+    "fox_queen":    {"name_key": "V_M_FOX_QUEEN",    "shape": "fox",   "color": "#f4f0ff", "hp": 260, "atk": 14, "cd": 1.6, "speed": 55, "r": 20, "exp": 60, "ranged": true, "boss": true},
+    "bandit":       {"name_key": "V_M_BANDIT",       "shape": "human", "look": "chubby", "tint": "#c88a7a", "hp": 60,  "atk": 10, "cd": 1.3, "speed": 65, "r": 12, "exp": 16},
+    "bandit_chief": {"name_key": "V_M_BANDIT_CHIEF", "shape": "human", "look": "body",   "tint": "#e07060", "hp": 340, "atk": 18, "cd": 1.4, "speed": 60, "r": 18, "exp": 90, "boss": true},
+    "snake":        {"name_key": "V_M_SNAKE",        "shape": "snake", "color": "#7aa86a", "hp": 90,  "atk": 14, "cd": 1.3, "speed": 55, "r": 12, "exp": 22},
+    "python_king":  {"name_key": "V_M_PYTHON_KING",  "shape": "snake", "color": "#8a5aa8", "hp": 600, "atk": 24, "cd": 1.6, "speed": 50, "r": 24, "exp": 150, "boss": true}
+  },
+  "missions": [
+    {"id": "herb_slope",   "name_key": "V_MS_HERB_SLOPE",   "desc_key": "V_MS_HERB_SLOPE_D",   "need_pop": 1, "rec_lv": 1, "travel": 2, "scene": "meadow",
+     "waves": [["slime", "slime"], ["slime", "slime", "boar"]], "boss": ["boar_king"], "reward": {"stones": 80, "herb": 8}, "exp": 30, "pop": 15},
+    {"id": "bamboo_grove", "name_key": "V_MS_BAMBOO_GROVE", "desc_key": "V_MS_BAMBOO_GROVE_D", "need_pop": 2, "rec_lv": 3, "travel": 3, "scene": "bamboo",
+     "waves": [["wolf", "wolf"], ["fox", "wolf", "wolf"]], "boss": ["fox_queen"], "reward": {"stones": 150, "pill": 4}, "exp": 60, "pop": 30},
+    {"id": "bandit_camp",  "name_key": "V_MS_BANDIT_CAMP",  "desc_key": "V_MS_BANDIT_CAMP_D",  "need_pop": 3, "rec_lv": 5, "travel": 3, "scene": "camp",
+     "waves": [["bandit", "bandit"], ["bandit", "bandit", "bandit"]], "boss": ["bandit_chief", "bandit"], "reward": {"stones": 260, "weapon": 3}, "exp": 100, "pop": 50},
+    {"id": "snake_cave",   "name_key": "V_MS_SNAKE_CAVE",   "desc_key": "V_MS_SNAKE_CAVE_D",   "need_pop": 4, "rec_lv": 7, "travel": 4, "scene": "cave",
+     "waves": [["snake", "slime", "slime"], ["snake", "snake"]], "boss": ["python_king"], "reward": {"stones": 420, "pill": 8}, "exp": 160, "pop": 80}
+  ]
 }

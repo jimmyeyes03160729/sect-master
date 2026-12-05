@@ -78,6 +78,8 @@ func _init() -> void:
 	_check(v.stones == before + cost / 2, "拆除要退一半造價")
 	_check(not v.remove(int(v._of_type("hall")[0].id)), "議事大廳不能拆")
 
+	_mission_checks()
+
 	if failures.is_empty():
 		print("PASS village_smoke")
 		quit(0)
@@ -85,6 +87,63 @@ func _init() -> void:
 		for f in failures:
 			print("FAIL ", f)
 		quit(1)
+
+
+## 出任務：派人、走路、開打、結算、回家；並印出各地點用建議等級隊伍的勝率。
+func _mission_checks() -> void:
+	var v := VillageSim.new(5)
+	_check(v.mission_block_reason("herb_slope", [int(v.disciples[0].id)]) == "V_ERR_LOCKED", "還沒開放任務不能出")
+	v.unlocked.append("missions")
+	var ids := [int(v.disciples[0].id), int(v.disciples[1].id)]
+	_check(v.mission_block_reason("bamboo_grove", ids) == "V_ERR_LOCKED", "人氣不夠的地點不能去")
+	_check(v.mission_block_reason("herb_slope", []) == "V_ERR_TEAM", "沒選人不能出發")
+	_check(v.start_mission("herb_slope", ids), "派兩人去山腳草坡")
+	_check(v.disciples[0].state == "away", "出任務的弟子離開宗門")
+	_check(v.mission_block_reason("herb_slope", ids) == "V_ERR_BUSY", "一次只能一隊")
+	var ready := false
+	for i in 200:
+		for e in v.tick(0.05):
+			if e.type == "battle_ready":
+				ready = true
+		if ready:
+			break
+	_check(ready, "走到目的地要開打")
+	var stones_before := v.stones
+	var res := v.resolve_battle()
+	_check(res.has("win"), "戰鬥要有結果")
+	_check(v.stones > stones_before, "打完要拿到靈石（輸也有一點）")
+	var back := false
+	for i in 200:
+		for e in v.tick(0.05):
+			if e.type == "mission_back":
+				back = true
+		if back:
+			break
+	_check(back and v.expedition.is_empty() and v.disciples[0].state != "away", "隊伍要回宗門")
+	# 存讀檔：出任務途中存檔
+	v.start_mission("herb_slope", ids) if v.mission_block_reason("herb_slope", ids) == "" else null
+	var w := VillageSim.new(1)
+	w.load_save(v.to_save().duplicate(true))
+	_check(w.expedition.get("mission", "") == v.expedition.get("mission", ""), "出任務狀態要存進存檔")
+	# 平衡：每個地點用建議等級的 2／3 人隊伍打 40 場
+	for m in v.cfg.missions:
+		for n in [2, 3]:
+			var wins := 0
+			for k in 40:
+				var team: Array = []
+				for j in n:
+					var d := {"lv": int(m.rec_lv)}
+					team.append({"id": j, "name": "t%d" % j, "look": ["sword", "hat", "body", "herbgirl"][j], "hp": v.max_hp(d), "max_hp": v.max_hp(d), "atk": v.attack(d)})
+				var b := BattleSim.new(team, m, v.cfg, k * 7 + n)
+				b.run_to_end()
+				wins += 1 if b.win else 0
+			print("任務 %s：Lv%d × %d 人，勝率 %d%%" % [m.id, int(m.rec_lv), n, wins * 100 / 40])
+			if n == 3:
+				_check(wins >= 24, "%s 建議等級 3 人隊勝率太低：%d/40" % [m.id, wins])
+	for m in v.cfg.monsters:
+		_check(_csv_has(String(v.cfg.monsters[m].name_key)), "缺翻譯 %s" % v.cfg.monsters[m].name_key)
+	for m in v.cfg.missions:
+		_check(_csv_has(String(m.name_key)) and _csv_has(String(m.desc_key)), "缺翻譯 %s" % m.name_key)
 
 
 ## 自動策略：照開放順序蓋，每種蓋一座，蓋在議事大廳附近的空位；裝飾放在店旁邊。
