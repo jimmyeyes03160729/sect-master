@@ -2421,5 +2421,787 @@
         ]
       ]
     }
+  },
+  "looks": {
+    "sword": {
+      "kind": "visitor",
+      "name_key": "LOOK_SWORD",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/sword_walk.png",
+      "act": "res://assets/art/hand/chars_v2/sword_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "hat": {
+      "kind": "visitor",
+      "name_key": "LOOK_HAT",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/hat_walk.png",
+      "act": "res://assets/art/hand/chars_v2/hat_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "herbgirl": {
+      "kind": "visitor",
+      "name_key": "LOOK_HERBGIRL",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/herbgirl_walk.png",
+      "act": "res://assets/art/hand/chars_v2/herbgirl_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "body": {
+      "kind": "visitor",
+      "name_key": "LOOK_BODY",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/body_walk.png",
+      "act": "res://assets/art/hand/chars_v2/body_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "bun": {
+      "kind": "visitor",
+      "name_key": "LOOK_BUN",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/bun_walk.png",
+      "act": "res://assets/art/hand/chars_v2/bun_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "twinbun": {
+      "kind": "visitor",
+      "name_key": "LOOK_TWINBUN",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/twinbun_walk.png",
+      "act": "res://assets/art/hand/chars_v2/twinbun_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "chubby": {
+      "kind": "visitor",
+      "name_key": "LOOK_CHUBBY",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/chubby_walk.png",
+      "act": "res://assets/art/hand/chars_v2/chubby_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "ponytail": {
+      "kind": "visitor",
+      "name_key": "LOOK_PONYTAIL",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/ponytail_walk.png",
+      "act": "res://assets/art/hand/chars_v2/ponytail_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "lavender": {
+      "kind": "visitor",
+      "name_key": "LOOK_LAVENDER",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/lavender_walk.png",
+      "act": "res://assets/art/hand/chars_v2/lavender_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "scholar": {
+      "kind": "visitor",
+      "name_key": "LOOK_SCHOLAR",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/scholar_walk.png",
+      "act": "res://assets/art/hand/chars_v2/scholar_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "bob": {
+      "kind": "visitor",
+      "name_key": "LOOK_BOB",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/bob_walk.png",
+      "act": "res://assets/art/hand/chars_v2/bob_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "headband": {
+      "kind": "visitor",
+      "name_key": "LOOK_HEADBAND",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/headband_walk.png",
+      "act": "res://assets/art/hand/chars_v2/headband_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "master_old": {
+      "kind": "master",
+      "name_key": "LOOK_MASTER_OLD",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/master_old_walk.png",
+      "act": "res://assets/art/hand/chars_v2/master_old_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "master_m": {
+      "kind": "master",
+      "name_key": "LOOK_MASTER_M",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/master_m_walk.png",
+      "act": "res://assets/art/hand/chars_v2/master_m_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    },
+    "master_f": {
+      "kind": "master",
+      "name_key": "LOOK_MASTER_F",
+      "cell": 128,
+      "walk": "res://assets/art/hand/chars_v2/master_f_walk.png",
+      "act": "res://assets/art/hand/chars_v2/master_f_act.png",
+      "walk_dirs": {
+        "down_left": 0,
+        "down_right": 1,
+        "up_left": 2,
+        "up_right": 3
+      },
+      "walk_rows": {
+        "walk1": 0,
+        "stand": 1,
+        "walk2": 2
+      },
+      "acts": {
+        "slack": [
+          0,
+          0
+        ],
+        "sleep": [
+          1,
+          0
+        ],
+        "meditate": [
+          2,
+          0
+        ],
+        "work": [
+          3,
+          0
+        ],
+        "cast": [
+          0,
+          1
+        ],
+        "slash": [
+          1,
+          1
+        ],
+        "hit": [
+          2,
+          1
+        ],
+        "kneel": [
+          3,
+          1
+        ]
+      }
+    }
   }
 }

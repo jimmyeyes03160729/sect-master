@@ -1478,3 +1478,18 @@ FX_GAIN_STONES,+{n} 靈石,+{n} 灵石,+{n} stones
 FX_GAIN_ITEM,+{n} {item},+{n} {item},+{n} {item}
 FX_CULT,修為↑,修为↑,Qi↑
 FX_BREAK,突破！,突破！,Breakthrough!
+LOOK_SWORD,背劍少年,背剑少年,
+LOOK_HAT,斗笠散修,斗笠散修,
+LOOK_HERBGIRL,背簍藥女,背篓药女,
+LOOK_BODY,赤膊體修,赤膊体修,
+LOOK_BUN,髮髻懶漢,发髻懒汉,
+LOOK_TWINBUN,丸子頭少女,丸子头少女,
+LOOK_CHUBBY,圓臉胖哥,圆脸胖哥,
+LOOK_PONYTAIL,冷面馬尾,冷面马尾,
+LOOK_LAVENDER,紫衣長辮,紫衣长辫,
+LOOK_SCHOLAR,摺扇書生,折扇书生,
+LOOK_BOB,短髮少女,短发少女,
+LOOK_HEADBAND,頭帶少俠,头带少侠,
+LOOK_MASTER_OLD,白鬚老掌門,白须老掌门,
+LOOK_MASTER_M,青年掌門,青年掌门,
+LOOK_MASTER_F,女掌門,女掌门,
