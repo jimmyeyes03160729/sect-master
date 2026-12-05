@@ -221,3 +221,38 @@ No text, no letters, no logo, no watermark, no UI.
 ```
 Chinese calligraphy logo of exactly these five characters: 摸魚掌門人. Bold expressive black ink brush strokes with dry-brush texture, slightly playful, horizontally laid out in one line, on a plain flat warm cream (#F5F2EB) background, with one small red square seal stamp at the lower right. Matching the attached "摸魚修仙傳" logo style. No other text, no border, no shadow.
 ```
+
+## 第十一批：等角地圖（修仙村物語，2026-12-05）
+
+第 2 版地圖改成《冒險村物語》的斜 45 度等角視角（菱形格子，寬:高 = 2:1）。一格地塊菱形是 128×64 像素；建築佔 2×2 或 3×3 格，裝飾佔 1×1 格。每張圖都用 **米白 #F5F2EB 底**（程式去背），物件之間留大空白。風格照舊：軟萌厚線（深褐圓潤外框）、平塗上色、溫暖柔和的修仙配色，跟附上的參考圖一致（請附一張現有的建築或角色圖給 Gemini 當風格參考）。
+
+存檔名：`art_src/iso_<編號>_gemini.png`。
+
+**11-A 地塊（一張 4×3）：**
+```
+Isometric 2:1 dimetric game tiles for a cozy xianxia village builder, viewed from a 45-degree angle like Kairosoft's "Dungeon Village". Each tile is a flat diamond (rhombus) exactly twice as wide as it is tall, seen from above, no thickness except where noted. Same art style as the attached reference: smooth thick dark-brown rounded outlines, flat cel shading, warm soft palette.
+Arrange 12 separate diamond tiles in a 4 columns by 3 rows layout on a flat warm cream (#F5F2EB) background with generous space between them, no grid lines, no text:
+Row 1: lush grass, grass with tiny flowers, grass with small pebbles, packed dirt.
+Row 2: grey stone-slab path, stone path with moss, wooden plank floor, clear pond water with a lotus.
+Row 3: misty cliff-edge grass tile (front edge shows a short rocky side), bamboo grove ground, spirit-field soil with neat furrows, glowing jade spirit-vein tile.
+```
+
+**11-B 建築（每張 3×2，一棟一格；先畫第 1 級）：**
+```
+Isometric 2:1 dimetric buildings for a cozy xianxia village builder, 45-degree view like Kairosoft's "Dungeon Village", each building sitting on a 2x2 diamond footprint (the main hall on 3x3), entrance facing the lower-left. Same art style as the attached reference: smooth thick dark-brown rounded outlines, flat cel shading, chunky cute proportions, warm palette. Each building on its own, centered in its cell, on a flat warm cream (#F5F2EB) background with lots of empty space, no ground tiles under them except a small soft shadow, no text, no signs with letters.
+Sheet 1 (3 columns x 2 rows): sect main hall (3x3, grand red pillars and golden roof), inn with a hanging lantern, noodle and dumpling restaurant with steam, pill shop with herb jars, weapon shop with swords on a rack, tea house with an open balcony.
+Sheet 2 (3 columns x 2 rows): alchemy workshop with a big bronze cauldron, disciples' dormitory, quiet meditation pavilion, scripture library with bookshelves, small martial-arts training yard with wooden dummies, spirit-herb field plot with a tiny fence.
+```
+
+**11-C 裝飾（一張 4×3，每個佔 1×1 格）：**
+```
+Isometric 2:1 dimetric decorations for a cozy xianxia village builder, 45-degree view like Kairosoft's "Dungeon Village", each item fitting on a single diamond tile. Same art style as the attached reference. 12 separate items in a 4 columns by 3 rows layout on a flat warm cream (#F5F2EB) background, generous space, no text:
+stone lantern, blooming peach tree, twisted pine, decorative rock garden stone, bronze incense burner with a wisp of smoke, stone bench, bamboo clump, flower bed, small koi pond (2x2), wooden signpost (no letters), wishing well, red paper lantern pole.
+```
+
+**11-D 散修（每種一張，4 欄 × 3 列）：**
+```
+Using the attached chibi character sheet as the exact art-style reference, draw a new wandering cultivator character as an isometric walking sprite sheet: 4 columns = facing lower-left, lower-right, upper-left, upper-right (diagonal directions for a 45-degree isometric map), 3 rows = walk frame 1, standing, walk frame 2. Squishy 2-head-tall chibi, smooth thick dark-brown rounded outlines, flat cel shading. Flat warm cream (#F5F2EB) background, generous space between cells, no text.
+Character: [例如：背著長劍的年輕劍修，藍白道袍／戴斗笠的中年散修，灰袍拄杖／背藥簍的女丹修，綠衣／肌肉壯碩的體修，赤膊纏布帶]
+```
+
