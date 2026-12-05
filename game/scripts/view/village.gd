@@ -103,7 +103,11 @@ func _ready() -> void:
 	if sim.stage == 0 and sim.time < 0.01:
 		_queue_modal({"type": "master"})
 		_queue_modal({"type": "intro"})
-	if not sim.raid.is_empty():
+	if not sim.pending_event.is_empty():
+		_queue_modal({"type": "event"})  # 上次離開時事件卡還沒選
+	if not sim.overlord.is_empty() and not sim.overlord.get("battle", {}).is_empty():
+		_open_battle_with.call_deferred(sim.make_overlord_battle(), sim.finish_overlord_battle)
+	elif not sim.raid.is_empty():
 		_open_battle.call_deferred(true)  # 上次離開時妖獸正在攻山門
 	elif not sim.expedition.is_empty() and sim.expedition.state == "battle":
 		_open_battle.call_deferred()  # 上次離開時正要開打
@@ -205,6 +209,24 @@ func _on_event(e: Dictionary) -> void:
 				_show_toast(tr("V_UPGRADED").format({"name": tr(String(sim.item_cfg(String(ub.type)).name_key)), "lv": int(e.lv)}))
 		"battle_ready":
 			_open_battle()
+		"event_card":
+			_queue_modal({"type": "event"})
+		"overlord_arrive":
+			_queue_modal({"type": "overlord_arrive"})
+			_save_game()
+		"overlord_war_warn":
+			_show_toast(tr("V_OV_WAR_WARN").format({"d": int(e.days)}))
+		"overlord_war_ready":
+			_open_battle_with(sim.make_overlord_battle(), sim.finish_overlord_battle)
+		"overlord_war_done":
+			if _battle == null:
+				_show_toast(tr("V_OV_WAR_LOSE"))
+		"tribute":
+			_show_toast(tr("V_OV_PAID").format({"n": int(e.n)}))
+		"tribute_unpaid":
+			_show_toast(tr("V_OV_UNPAID").format({"n": int(e.n)}))
+		"independent":
+			_show_toast(tr("V_OV_FREE"))
 		"raid_ready":
 			_open_battle(true)
 		"raid_warn":
@@ -1192,8 +1214,34 @@ func _show_menu() -> void:
 
 # ───────────────────────── 任務榜與競技場 ─────────────────────────
 
+var _mission_tab := "missions"
+
+
+func _mission_tabs() -> void:
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	var list := [["missions", "V_UI_TAB_MISSIONS"], ["duel", "V_UI_TAB_DUEL"]]
+	if not sim.overlord.is_empty():
+		list.append(["overlord", "V_UI_TAB_OVERLORD"])
+	for t in list:
+		var b := _button(tr(String(t[1])), func() -> void:
+			_mission_tab = String(t[0])
+			_show_missions(), "btn_green" if _mission_tab == t[0] else "btn_yellow", 14)
+		b.custom_minimum_size = Vector2(0, 34)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(b)
+	_sheet_box.add_child(tabs)
+
+
 func _show_missions() -> void:
-	_open_sheet(tr("V_UI_MISSIONS"), 420)
+	_open_sheet(tr("V_UI_MISSIONS"), 440)
+	_mission_tabs()
+	if _mission_tab == "duel":
+		_fill_duel()
+		return
+	if _mission_tab == "overlord" and not sim.overlord.is_empty():
+		_fill_overlord()
+		return
 	var ex := sim.expedition
 	if not ex.is_empty():
 		var m := sim.mission_cfg(String(ex.mission))
@@ -1325,6 +1373,24 @@ func _open_battle(is_raid := false) -> void:
 	else:
 		bv.setup(self, sim, sim.make_battle())
 	bv.closed.connect(_close_battle)
+	_battle = bv
+	add_child(bv)
+
+
+## 開任意一場競技場戰鬥（上級宗門、切磋、比武大會）；finisher 打完時被呼叫並回傳結算。
+func _open_battle_with(b: BattleSim, finisher: Callable, after := Callable()) -> void:
+	if _battle != null:
+		return
+	_close_sheet()
+	if _placing != "":
+		_stop_placing()
+	var bv := preload("res://scripts/view/battle_view.gd").new()
+	bv.setup(self, sim, b)
+	bv.finisher = finisher
+	bv.closed.connect(func(res: Dictionary) -> void:
+		_close_battle(res)
+		if after.is_valid():
+			after.call(res))
 	_battle = bv
 	add_child(bv)
 
@@ -1506,6 +1572,137 @@ func _show_goals() -> void:
 		v.add_child(_label(tr("V_UI_GOAL_REWARD").format({"s": int(g.reward.get("stones", 0)), "i": int(g.reward.get("insight", 0))}), 12, C_MUTED))
 
 
+# ───────────────────────── 比武與上級宗門 ─────────────────────────
+
+var _duel_pick: Array = []
+
+
+func _fill_duel() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sheet_box.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 4)
+	scroll.add_child(box)
+	# 比武大會
+	var season := sim.tourney_season()
+	var open := season >= 0 and season > sim.tourney_done
+	var tl := _label(tr("V_DUEL_TOURNEY_OPEN") if open else tr("V_DUEL_TOURNEY_CLOSED").format({"d": _days_to_next_tourney()}), 14, C_JADE if open else C_MUTED)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(200, 0)
+	box.add_child(tl)
+	box.add_child(_label(tr("V_DUEL_HINT"), 12, C_MUTED))
+	_duel_pick = _duel_pick.filter(func(id) -> bool: return not sim.get_disciple(int(id)).is_empty())
+	for d in sim.disciples:
+		var on := int(d.id) in _duel_pick
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 50)
+		b.add_theme_stylebox_override("normal", _flat(Color("#cfe8c8") if on else Color(1, 0.98, 0.9, 0.55), 10))
+		b.add_theme_stylebox_override("hover", _flat(Color("#cfe8c8") if on else Color(1, 1, 1, 0.8), 10))
+		b.add_theme_stylebox_override("pressed", _styles.card_hover)
+		b.pressed.connect(func() -> void:
+			if int(d.id) in _duel_pick:
+				_duel_pick.erase(int(d.id))
+			elif _duel_pick.size() < 2:
+				_duel_pick.append(int(d.id))
+			_show_missions())
+		var h := HBoxContainer.new()
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(h)
+		h.add_child(_portrait(String(d.look), 40))
+		var nv := VBoxContainer.new()
+		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nv.add_theme_constant_override("separation", 0)
+		nv.add_child(_label(("✔ " if on else "") + "%s・%s" % [String(d.name), _class_name(d)], 14))
+		nv.add_child(_label(tr("V_UI_LV_HP").format({"lv": int(d.get("lv", 1)), "hp": int(d.get("hp", 0)), "max": int(sim.max_hp(d))}), 11, C_MUTED))
+		h.add_child(nv)
+		box.add_child(b)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	_sheet_box.add_child(row)
+	var a := sim.get_disciple(int(_duel_pick[0])) if _duel_pick.size() > 0 else {}
+	var o := sim.get_disciple(int(_duel_pick[1])) if _duel_pick.size() > 1 else {}
+	var sr := sim.spar_block_reason(a, o)
+	var sb := _button(tr("V_DUEL_SPAR_GO") if sr == "" else tr(sr), func() -> void:
+		var ai := int(_duel_pick[0])
+		var oi := int(_duel_pick[1])
+		_duel_pick = []
+		_open_battle_with(sim.make_spar_battle(ai, oi), func(bt: BattleSim) -> Dictionary: return sim.finish_spar(bt, ai, oi)), "btn_green", 14)
+	sb.disabled = sr != ""
+	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sb)
+	var tr_reason := sim.tourney_block_reason(a if _duel_pick.size() == 1 else {})
+	var tb := _button(tr("V_DUEL_TOURNEY_GO") if tr_reason == "" else tr(tr_reason), func() -> void:
+		var ti := int(_duel_pick[0])
+		_duel_pick = []
+		if sim.start_tourney(ti):
+			_tourney_round(), "btn_yellow", 14)
+	tb.disabled = tr_reason != ""
+	tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(tb)
+
+
+func _days_to_next_tourney() -> int:
+	var dc: Dictionary = sim.cfg.duel
+	var nxt := int(dc.tourney_first) + (maxi(sim.tourney_season(), sim.tourney_done) + 1) * int(dc.tourney_every)
+	if sim.tourney_season() < 0:
+		nxt = int(dc.tourney_first)
+	return maxi(nxt - sim.day(), 0)
+
+
+## 比武大會一場一場打：結算卡按「下一場」接著開下一場。
+func _tourney_round() -> void:
+	if sim.tourney.is_empty():
+		return
+	_open_battle_with(sim.make_tourney_battle(), sim.finish_tourney_round, func(res: Dictionary) -> void:
+		if bool(res.get("more", false)):
+			_tourney_round.call_deferred())
+
+
+func _fill_overlord() -> void:
+	var ov := sim.overlord
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_sheet_box.add_child(box)
+	if not sim.is_vassal():
+		var fl := _label(tr("V_OV_STATUS_FREE"), 15, C_JADE)
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fl.custom_minimum_size = Vector2(200, 0)
+		box.add_child(fl)
+		return
+	var st := _label(tr("V_OV_STATUS").format({"t": sim.tribute_now(), "debt": int(ov.debt)}), 14)
+	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st.custom_minimum_size = Vector2(200, 0)
+	box.add_child(st)
+	box.add_child(_label(tr("V_OV_DISPLEASURE").format({"n": int(ov.displeasure)}), 14, C_RED if int(ov.displeasure) >= 60 else C_INK))
+	var bar := ProgressBar.new()
+	bar.max_value = 100
+	bar.value = int(ov.displeasure)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 10)
+	box.add_child(bar)
+	if int(ov.war_day) >= 0:
+		box.add_child(_label(tr("V_OV_WAR_WARN").format({"d": maxi(int(ov.war_day) - sim.day(), 0)}), 14, C_RED))
+	var acts := [
+		[tr("V_OV_GIFT").format({"n": sim.gift_cost()}), sim.stones >= sim.gift_cost(), sim.overlord_gift],
+		[tr("V_OV_PAY_DEBT").format({"n": int(ov.debt)}), int(ov.debt) > 0 and sim.stones >= int(ov.debt), sim.overlord_pay_debt],
+		[tr("V_OV_RANSOM").format({"n": sim.ransom_cost()}) + ("" if sim.ransom_block_reason() == "" else "（%s）" % tr(sim.ransom_block_reason())), sim.ransom_block_reason() == "", sim.overlord_ransom],
+		[tr("V_OV_DEFY"), int(ov.war_day) < 0, sim.overlord_defy]]
+	for a in acts:
+		var b := _button(String(a[0]), func() -> void:
+			if a[2].call():
+				for e in sim.tick(0.0):
+					_on_event(e)
+				_save_game()
+				_refresh_hud()
+			_show_missions(), "btn_red" if a[2] == sim.overlord_defy else "btn_yellow", 14)
+		b.disabled = not bool(a[1])
+		box.add_child(b)
+
+
 # ───────────────────────── 置中卡片 ─────────────────────────
 
 func _queue_modal(m: Dictionary) -> void:
@@ -1531,7 +1728,7 @@ func _next_modal() -> void:
 			_modal_box.add_child(row)
 			for look in sim.cfg.start.master_looks:
 				var b := Button.new()
-				b.custom_minimum_size = Vector2(88, 110)
+				b.custom_minimum_size = Vector2(90, 150)
 				b.add_theme_stylebox_override("normal", _styles.card)
 				b.add_theme_stylebox_override("hover", _styles.card_hover)
 				b.add_theme_stylebox_override("pressed", _styles.card_hover)
@@ -1550,6 +1747,11 @@ func _next_modal() -> void:
 				var l := _label(tr(String(_looks.get(look, {}).get("name_key", ""))), 12)
 				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				v.add_child(l)
+				var sk: Dictionary = sim.cfg.master.skills.get(look, {})
+				if not sk.is_empty():
+					var sl := _label("%s\n%s" % [tr(String(sk.name_key)), tr(String(sk.desc_key))], 11, C_JADE)
+					sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					v.add_child(sl)
 				row.add_child(b)
 		"intro":
 			_modal_card(tr("V_INTRO_T"), tr("V_INTRO_B"), "")
@@ -1562,6 +1764,34 @@ func _next_modal() -> void:
 				else:
 					names.append(tr(String(sim.item_cfg(String(u)).name_key)))
 			_modal_card(tr(String(m.tip) + "_T"), tr(String(m.tip) + "_B"), tr("V_UNLOCK").format({"list": "、".join(names)}))
+			_modal_box.add_child(_button(tr("V_UI_OK"), _next_modal, "btn_green"))
+		"event":
+			if sim.pending_event.is_empty():
+				_next_modal()
+				return
+			var ev := sim.event_cfg(String(sim.pending_event.id))
+			var who := sim.get_disciple(int(sim.pending_event.target))
+			var nm := String(who.get("name", ""))
+			_modal_card(tr(String(ev.title)), tr(String(ev.body)).format({"name": nm}), "")
+			for i in ev.options.size():
+				var o: Dictionary = ev.options[i]
+				var ob := _button(tr(String(o.text)).format({"name": nm}) + ("（%d%%）" % int(float(o.chance) * 100) if o.has("chance") else ""), func() -> void:
+					var res := sim.resolve_event(i)
+					for e2 in sim.tick(0.0):
+						_on_event(e2)
+					_sync_chars()
+					_rebuild_objects()
+					_refresh_hud()
+					_save_game()
+					_modal_queue.push_front({"type": "event_result", "res": res})
+					_next_modal(), "btn_green" if i == 0 else "btn_yellow", 15)
+				_modal_box.add_child(ob)
+		"event_result":
+			var r: Dictionary = m.res
+			_modal_card(tr("V_EV_RESULT_T") if bool(r.ok) else tr("V_EV_FAIL_T"), tr(String(r.text)).format({"name": r.name}), "\n".join(_effect_lines(r)))
+			_modal_box.add_child(_button(tr("V_UI_OK"), _next_modal, "btn_green"))
+		"overlord_arrive":
+			_modal_card(tr("V_OV_ARRIVE_T"), tr("V_OV_ARRIVE_B").format({"t": sim.tribute_now()}), "")
 			_modal_box.add_child(_button(tr("V_UI_OK"), _next_modal, "btn_green"))
 		"ranking":
 			var e: Dictionary = m.e
@@ -1600,6 +1830,36 @@ func _next_modal() -> void:
 			yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(yes)
 			_modal_box.add_child(h)
+
+
+## 事件結果列成「靈石 -350」「全體弟子 +1 級」這種清單。
+func _effect_lines(r: Dictionary) -> Array:
+	var out: Array = []
+	if int(r.stones) != 0:
+		out.append(tr("V_FX_STONES").format({"n": "%+d" % int(r.stones)}))
+	if int(r.pop) != 0:
+		out.append(tr("V_FX_POP").format({"n": "%+d" % int(r.pop)}))
+	if int(r.insight) != 0:
+		out.append(tr("V_FX_INSIGHT").format({"n": "%+d" % int(r.insight)}))
+	for k in r.stock:
+		out.append(tr("V_B_GOT_ITEM").format({"item": tr("V_ITEM_" + String(k).to_upper()), "n": int(r.stock[k])}))
+	for l in r.lv:
+		out.append(tr("V_FX_LV_ALL").format({"n": int(l.n)}) if String(l.name) == "*" else tr("V_FX_LV").format({"name": l.name, "n": int(l.n)}))
+	for n in r.recruit:
+		out.append(tr("V_JOINED").format({"name": n}))
+	if String(r.lost) != "":
+		out.append(tr("V_FX_LOST").format({"name": r.lost}))
+	for k in r.upgraded:
+		out.append(tr("V_FX_UPGRADED").format({"name": tr(String(k))}))
+	if float(r.hurt) >= 0.0:
+		out.append(tr("V_FX_HURT").format({"n": int(float(r.hurt) * 100)}))
+	if bool(r.healed):
+		out.append(tr("V_FX_HEALED"))
+	if not r.buff.is_empty():
+		out.append(tr("V_FX_BUFF_" + String(r.buff.key).to_upper()).format({"n": int(round(float(r.buff.mult) * 100)), "d": int(r.buff.days)}))
+	if int(r.displeasure) != 0:
+		out.append(tr("V_FX_DISPLEASURE").format({"n": "%+d" % int(r.displeasure)}))
+	return out
 
 
 func _modal_card(title: String, body: String, extra: String) -> void:

@@ -8,7 +8,8 @@ extends RefCounted
 
 const SAVE_FIELDS := ["time", "stones", "popularity", "stage", "unlocked", "area", "buildings", "next_id",
 	"stock", "visitors", "disciples", "master_look", "stats", "active_combos", "pending_recruit", "rng_state", "names_used", "expedition",
-	"insight", "insights_done", "goals_done", "combos_seen", "next_raid", "raid", "master"]
+	"insight", "insights_done", "goals_done", "combos_seen", "next_raid", "raid", "master",
+	"events_seen", "last_event_day", "pending_event", "buffs", "overlord", "tourney", "tourney_done"]
 
 var data: Dictionary
 var cfg: Dictionary
@@ -38,6 +39,13 @@ var combos_seen: Array = []      ## 觸發過的組合（第一次觸發給參�
 var next_raid := -1              ## 下一次妖獸攻山門是第幾天（-1 = 還沒排）
 var raid: Dictionary = {}        ## 攻山門進行中：{state:"battle", team, seed, tier, hp_mult}
 var master: Dictionary = {}     ## 掌門在地圖上：{pos, path, state, timer}（沒有數值，只是晃來晃去摸魚）
+var events_seen: Array = []      ## 出現過的事件卡（一局只出一次）
+var last_event_day := 0
+var pending_event: Dictionary = {}  ## 等玩家選的事件卡：{id, target(弟子 id)}
+var buffs: Array = []            ## 暫時效果：[{key("visitors"/"produce"), mult, until(天)}]
+var overlord: Dictionary = {}    ## 上級宗門：{vassal, independent, displeasure, debt, mult, war_day, battle}
+var tourney: Dictionary = {}     ## 比武大會進行中：{id(弟子), round, season, seed}
+var tourney_done := -1           ## 已參加過第幾季的比武大會
 var expedition: Dictionary = {} ## 出任務中：{mission, team:[弟子 id], state("travel"／"battle"／"return"), at(到達或回來的時間), seed, result}
 
 var _astar := AStarGrid2D.new()
@@ -93,7 +101,7 @@ func tick(dt: float) -> Array[Dictionary]:
 
 func _new_day() -> void:
 	var v: Dictionary = cfg.visitors
-	var expect := (float(v.per_day_base) + float(v.per_day_per_level) * popularity_level() + total_appeal() * float(v.per_appeal)) * (1.0 + float(insight_bonus("visitors")))
+	var expect := (float(v.per_day_base) + float(v.per_day_per_level) * popularity_level() + total_appeal() * float(v.per_appeal)) * (1.0 + float(insight_bonus("visitors"))) * buff_mult("visitors")
 	var n := int(floor(expect)) + (1 if rng.randf() < expect - floor(expect) else 0)
 	for i in n:
 		if visitors.size() < int(v.max_on_map):
@@ -102,12 +110,16 @@ func _new_day() -> void:
 		if not is_away(d):
 			d.hp = minf(float(d.get("hp", max_hp(d))) + max_hp(d) * float(cfg.combat.regen_per_day), max_hp(d))
 	_check_raid()
+	_check_overlord()
+	_maybe_event()
+	buffs = buffs.filter(func(b: Dictionary) -> bool: return float(b.until) > time)
 	if day() % 360 == 0 and day() > 0:
 		_year_ranking()
 	if day() % 30 == 0:
 		var pay := disciples.size() * int(cfg.disciples.salary)
 		stones -= pay
 		_events.append({"type": "month", "salary": pay})
+		_overlord_month()
 
 
 # ───────────────────────── 建造 ─────────────────────────
@@ -467,7 +479,7 @@ func _visitor_arrives(vis: Dictionary) -> void:
 		_next_visitor_goal(vis)
 		return
 	var c := item_cfg(String(b.type))
-	var price := int(round(int(c.price) * (1.0 + combo_bonus("price") + float(insight_bonus("price")) + lv_bonus(b, "price"))))
+	var price := int(round(int(c.price) * (1.0 + combo_bonus("price") + float(insight_bonus("price")) + lv_bonus(b, "price") + master_bonus("price"))))
 	if c.has("stock"):
 		if float(stock.get(String(c.stock), 0.0)) < 1.0:
 			_next_visitor_goal(vis)
@@ -597,7 +609,8 @@ func _produce(d: Dictionary, dt: float) -> void:
 	if b.is_empty():
 		return
 	var c := item_cfg(String(b.type))
-	var amount := float(c.rate) * dt * (1.0 + combo_bonus("produce") + float((insight_bonus("produce") as Dictionary).get(String(b.type), 0.0)) + lv_bonus(b, "produce"))
+	var amount := float(c.rate) * dt * (1.0 + combo_bonus("produce") + float((insight_bonus("produce") as Dictionary).get(String(b.type), 0.0)) + lv_bonus(b, "produce") + master_bonus("produce"))
+	amount *= buff_mult("produce")
 	if String(c.product) == "insight":
 		amount *= 1.0 + combo_bonus("train")  # 靜心問道：靜室＋藏經閣
 	if c.has("uses"):
@@ -907,6 +920,8 @@ func _apply_raid_result(win: bool, exp_gain: int, hp: Dictionary) -> Dictionary:
 
 ## 戰後：血量、經驗、升級（出任務與攻山門共用）。
 func _apply_team_result(ids: Array, hp: Dictionary, exp_gain: int, res: Dictionary) -> void:
+	exp_gain = int(round(exp_gain * (1.0 + master_bonus("exp"))))
+	res.exp = exp_gain
 	for id in ids:
 		var d := get_disciple(int(id))
 		if d.is_empty():
@@ -1056,7 +1071,496 @@ func resolve_battle() -> Dictionary:
 	return finish_battle(b)
 
 
+# ───────────────────────── 事件卡（GDD「事件卡」）─────────────────────────
+
+func buff_mult(key: String) -> float:
+	var m := 1.0
+	for b in buffs:
+		if String(b.key) == key and float(b.until) > time:
+			m *= float(b.mult)
+	return m
+
+
+func event_cfg(eid: String) -> Dictionary:
+	for e in cfg.events.list:
+		if String(e.id) == eid:
+			return e
+	return {}
+
+
+func _event_ok(e: Dictionary) -> bool:
+	if String(e.id) in events_seen:
+		return false
+	var n: Dictionary = e.need
+	if n.has("min_day") and day() < int(n.min_day):
+		return false
+	if n.has("unlocked") and not is_unlocked(String(n.unlocked)):
+		return false
+	if n.has("building") and _of_type(String(n.building)).is_empty():
+		return false
+	if n.has("disciples_min") and _home_disciples().size() < int(n.disciples_min):
+		return false
+	if n.has("vassal") and bool(n.vassal) != is_vassal():
+		return false
+	return not _home_disciples().is_empty()
+
+
+func _home_disciples() -> Array:
+	return disciples.filter(func(d: Dictionary) -> bool: return not is_away(d))
+
+
+## 每天低機率跳一張事件卡（距離上一張至少 min_gap 天，每張一局只出一次）。
+func _maybe_event() -> void:
+	var ec: Dictionary = cfg.events
+	if not pending_event.is_empty() or stage < int(ec.start_stage) or day() - last_event_day < int(ec.min_gap):
+		return
+	if rng.randf() >= float(ec.daily_chance):
+		return
+	var pool: Array = cfg.events.list.filter(func(e: Dictionary) -> bool: return _event_ok(e))
+	if pool.is_empty():
+		return
+	var e: Dictionary = pool[rng.randi() % pool.size()]
+	trigger_event(String(e.id))
+
+
+## 直接觸發某張事件卡（測試用，或之後由其他系統觸發）。
+func trigger_event(eid: String) -> bool:
+	var e := event_cfg(eid)
+	var home := _home_disciples()
+	if e.is_empty() or home.is_empty():
+		return false
+	var target: Dictionary = home[rng.randi() % home.size()]
+	pending_event = {"id": eid, "target": int(target.id)}
+	last_event_day = day()
+	_events.append({"type": "event_card", "id": eid})
+	return true
+
+
+## 玩家選了第 idx 個選項：套用效果，回傳結算（給畫面顯示）。
+func resolve_event(idx: int) -> Dictionary:
+	if pending_event.is_empty():
+		return {}
+	var e := event_cfg(String(pending_event.id))
+	var opt: Dictionary = e.options[clampi(idx, 0, e.options.size() - 1)]
+	var ok := true
+	if opt.has("chance"):
+		ok = rng.randf() < float(opt.chance)
+	var eff: Dictionary = opt.effects if ok else opt.fail
+	var target := get_disciple(int(pending_event.target))
+	var res := apply_effects(eff, target)
+	res.text = String(opt.result) if ok else String(opt.fail_result)
+	res.ok = ok
+	events_seen.append(String(e.id))
+	pending_event = {}
+	_events.append({"type": "event_done", "result": res})
+	return res
+
+
+## 套用一組效果，回傳實際變化（畫面用來列出「靈石 -350」之類）。
+func apply_effects(eff: Dictionary, target: Dictionary) -> Dictionary:
+	var res := {"name": String(target.get("name", "")), "stones": 0, "pop": 0, "insight": 0, "stock": {}, "lv": [], "recruit": [],
+		"lost": "", "upgraded": [], "hurt": -1.0, "healed": false, "buff": {}, "displeasure": 0}
+	var before := stones
+	if eff.has("stones"):
+		stones += int(eff.stones)
+	if eff.has("stones_pct"):
+		stones += int(maxi(stones, 0) * float(eff.stones_pct))
+	res.stones = stones - before
+	if eff.has("pop"):
+		res.pop = int(eff.pop)
+		if res.pop >= 0:
+			_add_popularity(float(res.pop))
+		else:
+			popularity = maxf(popularity + res.pop, 0.0)
+	if eff.has("insight"):
+		res.insight = int(eff.insight)
+		insight += res.insight
+	if eff.has("stock"):
+		for k in eff.stock:
+			stock[k] = float(stock.get(k, 0.0)) + float(eff.stock[k])
+			res.stock[k] = int(eff.stock[k])
+	if eff.has("lv_all"):
+		for d in disciples:
+			_level_up(d, int(eff.lv_all))
+		res.lv.append({"name": "*", "n": int(eff.lv_all)})
+	if eff.has("lv_one") and not target.is_empty():
+		_level_up(target, int(eff.lv_one))
+		res.lv.append({"name": target.name, "n": int(eff.lv_one)})
+	if eff.has("lv_top"):
+		var top := {}
+		for d in _home_disciples():
+			if top.is_empty() or int(d.get("lv", 1)) > int(top.get("lv", 1)):
+				top = d
+		if not top.is_empty():
+			_level_up(top, int(eff.lv_top))
+			res.name = top.name
+			res.lv.append({"name": top.name, "n": int(eff.lv_top)})
+	if eff.has("recruit"):
+		for i in int(eff.recruit):
+			var nd := _add_disciple(_random_look(), _new_name())
+			res.recruit.append(nd.name)
+		stats.recruits = int(stats.recruits) + int(eff.recruit)
+	if eff.has("lose_one") and not target.is_empty() and disciples.size() > 1:
+		res.lost = target.name
+		disciples.erase(target)
+	if eff.has("upgrade"):
+		var cand: Array = buildings.filter(func(b: Dictionary) -> bool: return String(b.cat) != "decor" and building_lv(b) < int(cfg.upgrade.max))
+		for i in mini(int(eff.upgrade), cand.size()):
+			var b: Dictionary = cand.pop_at(rng.randi() % cand.size())
+			b.lv = building_lv(b) + 1
+			res.upgraded.append(String(item_cfg(String(b.type)).name_key))
+		_events.append({"type": "upgraded", "id": -1, "lv": 0})
+	if eff.has("hurt_all"):
+		for d in _home_disciples():
+			d.hp = minf(float(d.get("hp", max_hp(d))), max_hp(d) * float(eff.hurt_all))
+		res.hurt = float(eff.hurt_all)
+	if eff.has("heal_all"):
+		for d in disciples:
+			d.hp = max_hp(d)
+		res.healed = true
+	if eff.has("buff"):
+		for k in eff.buff:
+			if k != "days":
+				buffs.append({"key": k, "mult": float(eff.buff[k]), "until": time + float(eff.buff.days)})
+				res.buff = {"key": k, "mult": float(eff.buff[k]), "days": int(eff.buff.days)}
+	if eff.has("displeasure") and is_vassal():
+		overlord.displeasure = clampi(int(overlord.displeasure) + int(eff.displeasure), 0, 100)
+		res.displeasure = int(eff.displeasure)
+	return res
+
+
+func _level_up(d: Dictionary, n: int) -> void:
+	var ratio := float(d.get("hp", max_hp(d))) / max_hp(d)
+	d.lv = int(d.get("lv", 1)) + n
+	d.hp = max_hp(d) * ratio
+
+
+# ───────────────────────── 上級宗門（GDD「上級宗門」）─────────────────────────
+
+func is_vassal() -> bool:
+	return bool(overlord.get("vassal", false))
+
+
+func tribute_now() -> int:
+	var oc: Dictionary = cfg.overlord
+	return int((int(oc.tribute_base) + int(oc.tribute_per_pop) * popularity_level()) * float(overlord.get("mult", 1.0)))
+
+
+func _check_overlord() -> void:
+	var oc: Dictionary = cfg.overlord
+	if overlord.is_empty():
+		if popularity_level() >= int(oc.appear_pop):
+			overlord = {"vassal": true, "independent": false, "displeasure": 0, "debt": 0, "mult": 1.0, "war_day": -1, "battle": {}}
+			_events.append({"type": "overlord_arrive"})
+		return
+	if not is_vassal():
+		return
+	if int(overlord.war_day) >= 0 and day() >= int(overlord.war_day) and overlord.battle.is_empty():
+		var pool := _home_disciples()
+		pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("lv", 1)) > int(b.get("lv", 1)))
+		var ids: Array = []
+		for d in pool.slice(0, 4):
+			d.hp = maxf(float(d.get("hp", 0)), max_hp(d) * 0.3)
+			ids.append(int(d.id))
+		overlord.battle = {"team": ids, "seed": rng.randi()}
+		if ids.is_empty():
+			_overlord_result(false, 0, {})
+		else:
+			_events.append({"type": "overlord_war_ready"})
+
+
+func _overlord_month() -> void:
+	if not is_vassal():
+		return
+	var oc: Dictionary = cfg.overlord
+	var t := tribute_now()
+	if stones >= t:
+		stones -= t
+		_events.append({"type": "tribute", "n": t})
+	else:
+		overlord.debt = int(overlord.debt) + t
+		_add_displeasure(int(oc.unpaid))
+		_events.append({"type": "tribute_unpaid", "n": t})
+	_add_displeasure(int(oc.monthly))
+
+
+func _add_displeasure(n: int) -> void:
+	var oc: Dictionary = cfg.overlord
+	overlord.displeasure = clampi(int(overlord.displeasure) + n, 0, 100)
+	if int(overlord.displeasure) >= int(oc.war_at) and int(overlord.war_day) < 0:
+		overlord.war_day = day() + int(oc.war_delay)
+		_events.append({"type": "overlord_war_warn", "days": int(oc.war_delay)})
+
+
+func gift_cost() -> int:
+	return tribute_now() * int(cfg.overlord.gift_mult)
+
+
+func ransom_cost() -> int:
+	return tribute_now() * int(cfg.overlord.ransom_mult) + int(overlord.get("debt", 0))
+
+
+func overlord_gift() -> bool:
+	if not is_vassal() or stones < gift_cost():
+		return false
+	stones -= gift_cost()
+	overlord.displeasure = maxi(int(overlord.displeasure) - int(cfg.overlord.gift_relief), 0)
+	if int(overlord.displeasure) < int(cfg.overlord.war_at) and overlord.battle.is_empty():
+		overlord.war_day = -1  # 送禮能把還沒打起來的戰事壓下來
+	return true
+
+
+func overlord_pay_debt() -> bool:
+	if not is_vassal() or int(overlord.debt) <= 0 or stones < int(overlord.debt):
+		return false
+	stones -= int(overlord.debt)
+	overlord.debt = 0
+	return true
+
+
+func ransom_block_reason() -> String:
+	if not is_vassal():
+		return "V_ERR_LOCKED"
+	if int(overlord.displeasure) >= int(cfg.overlord.ransom_max):
+		return "V_ERR_ANGRY"
+	if stones < ransom_cost():
+		return "V_ERR_STONES"
+	return ""
+
+
+func overlord_ransom() -> bool:
+	if ransom_block_reason() != "":
+		return false
+	stones -= ransom_cost()
+	overlord.vassal = false
+	overlord.independent = true
+	overlord.debt = 0
+	overlord.war_day = -1
+	_events.append({"type": "independent", "how": "ransom"})
+	return true
+
+
+func overlord_defy() -> bool:
+	if not is_vassal() or int(overlord.war_day) >= 0:
+		return false
+	overlord.displeasure = 100
+	overlord.war_day = day() + int(cfg.overlord.war_delay)
+	_events.append({"type": "overlord_war_warn", "days": int(cfg.overlord.war_delay)})
+	return true
+
+
+func overlord_mission() -> Dictionary:
+	var a: Dictionary = cfg.overlord.army
+	var year := day() / 360 + 1
+	var rr := RandomNumberGenerator.new()
+	rr.seed = int(overlord.battle.get("seed", 1))
+	var waves: Array = []
+	for w in int(a.waves_n):
+		var people: Array = []
+		for i in (3 if w == int(a.waves_n) - 1 else 2):
+			people.append(_rival_fighter(int(a.base_lv) + int(a.lv_per_year) * (year - 1) + w, rr, a.team_looks, "V_OV_NAME"))
+		waves.append(people)
+	return {"id": "overlord", "name_key": "V_OV_WAR", "scene": "gate", "enemy_waves": waves}
+
+
+func make_overlord_battle() -> BattleSim:
+	return BattleSim.new(team_of(overlord.battle.team), overlord_mission(), cfg, int(overlord.battle.seed))
+
+
+func finish_overlord_battle(b: BattleSim) -> Dictionary:
+	if overlord.get("battle", {}).is_empty():
+		return {}
+	return _overlord_result(b.win, b.exp_gained, b.team_hp())
+
+
+func resolve_overlord_battle() -> Dictionary:
+	var b := make_overlord_battle()
+	b.run_to_end()
+	return finish_overlord_battle(b)
+
+
+func _overlord_result(win: bool, exp_gain: int, hp: Dictionary) -> Dictionary:
+	var oc: Dictionary = cfg.overlord
+	var res := {"mission": "overlord", "overlord": true, "win": win, "stones": 0, "items": {}, "exp": exp_gain, "pop": 0, "insight": 0, "lvups": []}
+	var team: Array = overlord.battle.get("team", [])
+	if win:
+		res.stones = int(oc.win.stones)
+		res.pop = int(oc.win.pop)
+		res.insight = int(oc.win.insight)
+		stones += res.stones
+		insight += res.insight
+		_add_popularity(float(res.pop))
+		overlord.vassal = false
+		overlord.independent = true
+		overlord.debt = 0
+		_events.append({"type": "independent", "how": "war"})
+	else:
+		res.stones = -int(maxi(stones, 0) * float(oc.lose.stones_share))
+		stones += res.stones
+		overlord.mult = float(overlord.get("mult", 1.0)) * float(oc.lose.tribute_mult)
+		overlord.displeasure = int(oc.lose.displeasure)
+	overlord.war_day = -1
+	overlord.battle = {}
+	_apply_team_result(team, hp, exp_gain, res)
+	_events.append({"type": "overlord_war_done", "result": res})
+	return res
+
+
+## 對手宗門的人（上級宗門弟子、比武大會對手）：不吃本宗參悟加成。名字開頭是宗門名的翻譯 key，畫面用「|」拆開翻譯。
+func _rival_fighter(lv: int, rr: RandomNumberGenerator, looks: Array, sect_key: String) -> Dictionary:
+	var c: Dictionary = cfg.combat
+	var classes: Array = cfg.duel.opponent_classes
+	var cls := String(classes[rr.randi() % classes.size()]) if lv >= int(cfg.classes.class_lv) else ""
+	var cc: Dictionary = cfg.classes.list.get(cls, {})
+	var look := String(looks[rr.randi() % looks.size()])
+	var hp: float = round((float(c.hp_base) + float(c.hp_per_lv) * (lv - 1)) * float(cc.get("hp", 1.0)))
+	var atk: float = (float(c.atk_base) + float(c.atk_per_lv) * (lv - 1)) * float(cc.get("atk", 1.0)) * (1.0 + float(cfg.classes.weapon_atk) * mini(lv / 3, 5))
+	var nm := String(data.names.surnames[rr.randi() % data.names.surnames.size()]) + String(data.names.given[rr.randi() % data.names.given.size()])
+	var melee: bool = bool(cc.melee) if not cc.is_empty() else look in c.melee_looks
+	return {"id": -1, "name": "%s|%s Lv%d" % [sect_key, nm, lv], "look": look, "hp": hp, "max_hp": hp, "atk": atk,
+		"melee": melee, "cls": cls, "cd_mult": float(cc.get("cd", 1.0)),
+		"taunt": bool(cc.get("taunt", false)), "heal": float(cc.get("heal", 0.0)), "splash": float(cc.get("splash", 0.0)), "exp_value": lv * 6}
+
+
+# ───────────────────────── 比武（GDD「比武」）─────────────────────────
+
+func spar_block_reason(a: Dictionary, b: Dictionary) -> String:
+	var dc: Dictionary = cfg.duel
+	if not is_unlocked("missions"):
+		return "V_ERR_LOCKED"
+	if a.is_empty() or b.is_empty() or a == b:
+		return "V_ERR_PICK2"
+	for d in [a, b]:
+		if is_away(d):
+			return "V_ERR_AWAY"
+		if float(d.get("hp", 0)) < max_hp(d) * float(dc.spar_min_hp):
+			return "V_ERR_HURT"
+		if day() - int(d.get("spar_day", -999)) < int(dc.spar_cooldown):
+			return "V_ERR_SPAR_CD"
+	return ""
+
+
+func make_spar_battle(a_id: int, b_id: int) -> BattleSim:
+	var bt: Array = team_of([b_id])
+	bt[0].exp_value = 0
+	var m := {"id": "spar", "name_key": "V_DUEL_SPAR", "scene": "meadow", "enemy_waves": [bt]}
+	return BattleSim.new(team_of([a_id]), m, cfg, rng.randi())
+
+
+## 切磋結算：雙方拿經驗（贏的多），血量不會低於五成。
+func finish_spar(b: BattleSim, a_id: int, b_id: int) -> Dictionary:
+	var dc: Dictionary = cfg.duel
+	var a := get_disciple(a_id)
+	var o := get_disciple(b_id)
+	var res := {"mission": "spar", "spar": true, "win": b.win, "stones": 0, "items": {}, "exp": 0, "pop": 0, "insight": 0, "lvups": [], "winner": ""}
+	var hp := {}
+	for u in b.units:
+		hp[int(u.side)] = float(u.hp)
+	for pair in [[a, 0], [o, 1]]:
+		var d: Dictionary = pair[0]
+		if d.is_empty():
+			continue
+		var won := (int(pair[1]) == 0) == b.win
+		if won:
+			res.winner = d.name
+		d.spar_day = day()
+		d.hp = maxf(float(hp.get(int(pair[1]), 0.0)), max_hp(d) * 0.5)
+		var gain := int(round((int(dc.spar_exp_win) if won else int(dc.spar_exp_lose)) * int(d.get("lv", 1)) * (1.0 + master_bonus("exp"))))
+		_give_exp(d, gain, res)
+	return res
+
+
+func _give_exp(d: Dictionary, gain: int, res: Dictionary) -> void:
+	d.exp = int(d.get("exp", 0)) + gain
+	while int(d.exp) >= exp_to_next(d):
+		d.exp = int(d.exp) - exp_to_next(d)
+		d.lv = int(d.get("lv", 1)) + 1
+		d.hp = minf(float(d.hp) + float(cfg.combat.hp_per_lv), max_hp(d))
+		res.lvups.append({"name": d.name, "lv": d.lv})
+	res.exp = maxi(int(res.exp), gain)
+
+
+## 第幾季（比武大會每 tourney_every 天一季）；還沒到第一季回傳 -1。
+func tourney_season() -> int:
+	var dc: Dictionary = cfg.duel
+	if day() < int(dc.tourney_first):
+		return -1
+	return (day() - int(dc.tourney_first)) / int(dc.tourney_every)
+
+
+func tourney_block_reason(d: Dictionary) -> String:
+	if not is_unlocked("missions"):
+		return "V_ERR_LOCKED"
+	if tourney_season() < 0 or tourney_season() <= tourney_done:
+		return "V_ERR_TOURNEY_CLOSED"
+	if not tourney.is_empty():
+		return "V_ERR_BUSY"
+	if d.is_empty() or is_away(d):
+		return "V_ERR_PICK1"
+	if float(d.get("hp", 0)) < max_hp(d) * 0.5:
+		return "V_ERR_HURT"
+	return ""
+
+
+func start_tourney(id: int) -> bool:
+	if tourney_block_reason(get_disciple(id)) != "":
+		return false
+	tourney = {"id": id, "round": 0, "season": tourney_season(), "seed": rng.randi()}
+	return true
+
+
+func tourney_opponent() -> Dictionary:
+	var dc: Dictionary = cfg.duel
+	var rr := RandomNumberGenerator.new()
+	rr.seed = int(tourney.seed) + int(tourney.round) * 101
+	var lv := int(dc.base_lv) + int(dc.lv_per_year) * (day() / 360) + int(dc.lv_per_round) * int(tourney.round)
+	var rivals: Array = cfg.ranking.rivals
+	return _rival_fighter(lv, rr, dc.opponent_looks, String(rivals[rr.randi() % rivals.size()].name_key))
+
+
+func make_tourney_battle() -> BattleSim:
+	var m := {"id": "tourney", "name_key": "V_DUEL_TOURNEY", "scene": "camp", "enemy_waves": [[tourney_opponent()]]}
+	return BattleSim.new(team_of([int(tourney.id)]), m, cfg, int(tourney.seed) + int(tourney.round))
+
+
+## 一場打完：贏了拿這場獎勵、回一半血、round+1；三連勝或輸了就結束。res.more = 還有下一場。
+func finish_tourney_round(b: BattleSim) -> Dictionary:
+	var dc: Dictionary = cfg.duel
+	var d := get_disciple(int(tourney.id))
+	var r := int(tourney.round)
+	var res := {"mission": "tourney", "tourney": true, "win": b.win, "round": r + 1, "stones": 0, "items": {}, "exp": 0, "pop": 0, "insight": 0, "lvups": [], "more": false, "champion": false}
+	if not d.is_empty():
+		d.hp = maxf(float(b.team_hp().get(int(d.id), 1.0)), 1.0)
+		_give_exp(d, int(round(b.exp_gained * (1.0 + master_bonus("exp")))), res)
+	if b.win:
+		var rw: Dictionary = dc.round_rewards[r]
+		res.stones = int(rw.stones)
+		res.pop = int(rw.pop)
+		stones += res.stones
+		_add_popularity(float(res.pop))
+		tourney.round = r + 1
+		if int(tourney.round) >= int(dc.rounds):
+			res.champion = true
+			res.insight = int(dc.champion.insight)
+			insight += res.insight
+			_add_popularity(float(dc.champion.pop))
+			res.pop += int(dc.champion.pop)
+			stats.tourney_wins = int(stats.get("tourney_wins", 0)) + 1
+		elif not d.is_empty():
+			d.hp = minf(float(d.hp) + max_hp(d) * 0.5, max_hp(d))
+			res.more = true
+	if not res.more:
+		tourney_done = int(tourney.season)
+		tourney = {}
+	return res
+
+
 # ───────────────────────── 掌門 ─────────────────────────
+
+## 掌門技能加成（exp／price／produce）。
+func master_bonus(key: String) -> float:
+	return float(cfg.master.skills.get(master_look, {}).get("effect", {}).get(key, 0.0))
+
 
 func choose_master(look: String) -> void:
 	if look in cfg.start.master_looks:

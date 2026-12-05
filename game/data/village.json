@@ -1217,6 +1217,610 @@
    "V_MASTER_L3",
    "V_MASTER_L4",
    "V_MASTER_L5"
+  ],
+  "skills": {
+   "master_old": {
+    "name_key": "V_MS_SKILL_OLD",
+    "desc_key": "V_MS_SKILL_OLD_D",
+    "effect": {
+     "exp": 0.5
+    }
+   },
+   "master_m": {
+    "name_key": "V_MS_SKILL_M",
+    "desc_key": "V_MS_SKILL_M_D",
+    "effect": {
+     "price": 0.2
+    }
+   },
+   "master_f": {
+    "name_key": "V_MS_SKILL_F",
+    "desc_key": "V_MS_SKILL_F_D",
+    "effect": {
+     "produce": 0.25
+    }
+   }
+  }
+ },
+ "events": {
+  "_說明": "事件卡（GDD「事件卡」）：每天 daily_chance 機率、距離上一張至少 min_gap 天、每張一局只出一次。原稿在 tools/events_src.py，改文案請改原稿再執行。效果：stones／stones_pct／pop／insight／stock／lv_all／lv_one／lv_top／recruit／lose_one／upgrade／hurt_all／heal_all／buff{visitors|produce: 倍率, days}／displeasure。",
+  "daily_chance": 0.02,
+  "min_gap": 40,
+  "start_stage": 2,
+  "list": [
+   {
+    "id": "old_master",
+    "title": "V_EV_OLD_MASTER_T",
+    "body": "V_EV_OLD_MASTER_B",
+    "need": {},
+    "options": [
+     {
+      "text": "V_EV_OLD_MASTER_O1",
+      "result": "V_EV_OLD_MASTER_R1",
+      "effects": {
+       "stones": -100,
+       "lv_all": 1
+      }
+     },
+     {
+      "text": "V_EV_OLD_MASTER_O2",
+      "result": "V_EV_OLD_MASTER_R2",
+      "effects": {
+       "insight": 40,
+       "buff": {
+        "visitors": 0.5,
+        "days": 30
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "caravan",
+    "title": "V_EV_CARAVAN_T",
+    "body": "V_EV_CARAVAN_B",
+    "need": {},
+    "options": [
+     {
+      "text": "V_EV_CARAVAN_O1",
+      "result": "V_EV_CARAVAN_R1",
+      "effects": {
+       "stones": -150,
+       "stock": {
+        "pill": 15,
+        "weapon": 8
+       }
+      }
+     },
+     {
+      "text": "V_EV_CARAVAN_O2",
+      "result": "V_EV_CARAVAN_R2",
+      "effects": {
+       "buff": {
+        "visitors": 2.0,
+        "days": 30
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "spirit_spring",
+    "title": "V_EV_SPIRIT_SPRING_T",
+    "body": "V_EV_SPIRIT_SPRING_B",
+    "need": {
+     "min_day": 60
+    },
+    "options": [
+     {
+      "text": "V_EV_SPIRIT_SPRING_O1",
+      "result": "V_EV_SPIRIT_SPRING_R1",
+      "effects": {
+       "heal_all": true,
+       "insight": 30
+      }
+     },
+     {
+      "text": "V_EV_SPIRIT_SPRING_O2",
+      "result": "V_EV_SPIRIT_SPRING_R2",
+      "effects": {
+       "pop": 150
+      }
+     }
+    ]
+   },
+   {
+    "id": "kitchen_fire",
+    "title": "V_EV_KITCHEN_FIRE_T",
+    "body": "V_EV_KITCHEN_FIRE_B",
+    "need": {
+     "building": "restaurant"
+    },
+    "options": [
+     {
+      "text": "V_EV_KITCHEN_FIRE_O1",
+      "result": "V_EV_KITCHEN_FIRE_R1",
+      "effects": {
+       "hurt_all": 0.3
+      }
+     },
+     {
+      "text": "V_EV_KITCHEN_FIRE_O2",
+      "result": "V_EV_KITCHEN_FIRE_R2",
+      "effects": {
+       "stones_pct": -0.35
+      }
+     }
+    ]
+   },
+   {
+    "id": "famous_guest",
+    "title": "V_EV_FAMOUS_GUEST_T",
+    "body": "V_EV_FAMOUS_GUEST_B",
+    "need": {},
+    "options": [
+     {
+      "text": "V_EV_FAMOUS_GUEST_O1",
+      "result": "V_EV_FAMOUS_GUEST_R1",
+      "effects": {
+       "stones": -120,
+       "pop": 200
+      }
+     },
+     {
+      "text": "V_EV_FAMOUS_GUEST_O2",
+      "result": "V_EV_FAMOUS_GUEST_R2",
+      "effects": {
+       "lv_one": 3,
+       "stones_pct": -0.2
+      }
+     }
+    ]
+   },
+   {
+    "id": "orphan_twins",
+    "title": "V_EV_ORPHAN_TWINS_T",
+    "body": "V_EV_ORPHAN_TWINS_B",
+    "need": {},
+    "options": [
+     {
+      "text": "V_EV_ORPHAN_TWINS_O1",
+      "result": "V_EV_ORPHAN_TWINS_R1",
+      "effects": {
+       "recruit": 2
+      }
+     },
+     {
+      "text": "V_EV_ORPHAN_TWINS_O2",
+      "result": "V_EV_ORPHAN_TWINS_R2",
+      "effects": {
+       "stones": -50,
+       "pop": 80
+      }
+     }
+    ]
+   },
+   {
+    "id": "treasure_map",
+    "title": "V_EV_TREASURE_MAP_T",
+    "body": "V_EV_TREASURE_MAP_B",
+    "need": {
+     "min_day": 30
+    },
+    "options": [
+     {
+      "text": "V_EV_TREASURE_MAP_O1",
+      "result": "V_EV_TREASURE_MAP_R1",
+      "chance": 0.5,
+      "fail": {
+       "hurt_all": 0.3
+      },
+      "fail_result": "V_EV_TREASURE_MAP_F1",
+      "effects": {
+       "stones": 600
+      }
+     },
+     {
+      "text": "V_EV_TREASURE_MAP_O2",
+      "result": "V_EV_TREASURE_MAP_R2",
+      "effects": {
+       "stones": 200
+      }
+     }
+    ]
+   },
+   {
+    "id": "night_thief",
+    "title": "V_EV_NIGHT_THIEF_T",
+    "body": "V_EV_NIGHT_THIEF_B",
+    "need": {
+     "min_day": 30
+    },
+    "options": [
+     {
+      "text": "V_EV_NIGHT_THIEF_O1",
+      "result": "V_EV_NIGHT_THIEF_R1",
+      "chance": 0.6,
+      "fail": {
+       "stones_pct": -0.25
+      },
+      "fail_result": "V_EV_NIGHT_THIEF_F1",
+      "effects": {
+       "pop": 100
+      }
+     },
+     {
+      "text": "V_EV_NIGHT_THIEF_O2",
+      "result": "V_EV_NIGHT_THIEF_R2",
+      "effects": {
+       "stones": -100,
+       "insight": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "heaven_thunder",
+    "title": "V_EV_HEAVEN_THUNDER_T",
+    "body": "V_EV_HEAVEN_THUNDER_B",
+    "need": {
+     "min_day": 90
+    },
+    "options": [
+     {
+      "text": "V_EV_HEAVEN_THUNDER_O1",
+      "result": "V_EV_HEAVEN_THUNDER_R1",
+      "effects": {
+       "lv_top": 4,
+       "hurt_all": 0.4
+      }
+     },
+     {
+      "text": "V_EV_HEAVEN_THUNDER_O2",
+      "result": "V_EV_HEAVEN_THUNDER_R2",
+      "effects": {
+       "stock": {
+        "weapon": 15
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "rival_challenge",
+    "title": "V_EV_RIVAL_CHALLENGE_T",
+    "body": "V_EV_RIVAL_CHALLENGE_B",
+    "need": {
+     "unlocked": "missions"
+    },
+    "options": [
+     {
+      "text": "V_EV_RIVAL_CHALLENGE_O1",
+      "result": "V_EV_RIVAL_CHALLENGE_R1",
+      "chance": 0.6,
+      "fail": {
+       "pop": -120
+      },
+      "fail_result": "V_EV_RIVAL_CHALLENGE_F1",
+      "effects": {
+       "pop": 250
+      }
+     },
+     {
+      "text": "V_EV_RIVAL_CHALLENGE_O2",
+      "result": "V_EV_RIVAL_CHALLENGE_R2",
+      "effects": {
+       "pop": -80,
+       "insight": 25
+      }
+     }
+    ]
+   },
+   {
+    "id": "ancient_recipe",
+    "title": "V_EV_ANCIENT_RECIPE_T",
+    "body": "V_EV_ANCIENT_RECIPE_B",
+    "need": {
+     "building": "alchemy"
+    },
+    "options": [
+     {
+      "text": "V_EV_ANCIENT_RECIPE_O1",
+      "result": "V_EV_ANCIENT_RECIPE_R1",
+      "effects": {
+       "stock": {
+        "pill": 25
+       }
+      }
+     },
+     {
+      "text": "V_EV_ANCIENT_RECIPE_O2",
+      "result": "V_EV_ANCIENT_RECIPE_R2",
+      "effects": {
+       "stones": 350
+      }
+     }
+    ]
+   },
+   {
+    "id": "beggar",
+    "title": "V_EV_BEGGAR_T",
+    "body": "V_EV_BEGGAR_B",
+    "need": {},
+    "options": [
+     {
+      "text": "V_EV_BEGGAR_O1",
+      "result": "V_EV_BEGGAR_R1",
+      "effects": {
+       "insight": 50
+      }
+     },
+     {
+      "text": "V_EV_BEGGAR_O2",
+      "result": "V_EV_BEGGAR_R2",
+      "effects": {
+       "buff": {
+        "produce": 0.6,
+        "days": 30
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "auspicious_cloud",
+    "title": "V_EV_AUSPICIOUS_CLOUD_T",
+    "body": "V_EV_AUSPICIOUS_CLOUD_B",
+    "need": {
+     "min_day": 45
+    },
+    "options": [
+     {
+      "text": "V_EV_AUSPICIOUS_CLOUD_O1",
+      "result": "V_EV_AUSPICIOUS_CLOUD_R1",
+      "effects": {
+       "stones": -100,
+       "upgrade": 2
+      }
+     },
+     {
+      "text": "V_EV_AUSPICIOUS_CLOUD_O2",
+      "result": "V_EV_AUSPICIOUS_CLOUD_R2",
+      "effects": {
+       "pop": 150
+      }
+     }
+    ]
+   },
+   {
+    "id": "elopement",
+    "title": "V_EV_ELOPEMENT_T",
+    "body": "V_EV_ELOPEMENT_B",
+    "need": {
+     "disciples_min": 4
+    },
+    "options": [
+     {
+      "text": "V_EV_ELOPEMENT_O1",
+      "result": "V_EV_ELOPEMENT_R1",
+      "effects": {
+       "lose_one": true,
+       "pop": 120
+      }
+     },
+     {
+      "text": "V_EV_ELOPEMENT_O2",
+      "result": "V_EV_ELOPEMENT_R2",
+      "effects": {
+       "lv_one": 2,
+       "buff": {
+        "produce": 0.8,
+        "days": 30
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "golden_boar",
+    "title": "V_EV_GOLDEN_BOAR_T",
+    "body": "V_EV_GOLDEN_BOAR_B",
+    "need": {
+     "min_day": 120
+    },
+    "options": [
+     {
+      "text": "V_EV_GOLDEN_BOAR_O1",
+      "result": "V_EV_GOLDEN_BOAR_R1",
+      "chance": 0.7,
+      "fail": {
+       "hurt_all": 0.3
+      },
+      "fail_result": "V_EV_GOLDEN_BOAR_F1",
+      "effects": {
+       "stones": 500
+      }
+     },
+     {
+      "text": "V_EV_GOLDEN_BOAR_O2",
+      "result": "V_EV_GOLDEN_BOAR_R2",
+      "effects": {
+       "pop": 180
+      }
+     }
+    ]
+   },
+   {
+    "id": "meteor",
+    "title": "V_EV_METEOR_T",
+    "body": "V_EV_METEOR_B",
+    "need": {
+     "min_day": 60
+    },
+    "options": [
+     {
+      "text": "V_EV_METEOR_O1",
+      "result": "V_EV_METEOR_R1",
+      "effects": {
+       "stock": {
+        "weapon": 20
+       }
+      }
+     },
+     {
+      "text": "V_EV_METEOR_O2",
+      "result": "V_EV_METEOR_R2",
+      "effects": {
+       "stones": 400
+      }
+     }
+    ]
+   },
+   {
+    "id": "overlord_inspection",
+    "title": "V_EV_OVERLORD_INSPECTION_T",
+    "body": "V_EV_OVERLORD_INSPECTION_B",
+    "need": {
+     "vassal": true
+    },
+    "options": [
+     {
+      "text": "V_EV_OVERLORD_INSPECTION_O1",
+      "result": "V_EV_OVERLORD_INSPECTION_R1",
+      "effects": {
+       "stones": -200,
+       "displeasure": -40
+      }
+     },
+     {
+      "text": "V_EV_OVERLORD_INSPECTION_O2",
+      "result": "V_EV_OVERLORD_INSPECTION_R2",
+      "effects": {
+       "displeasure": 40
+      }
+     }
+    ]
+   },
+   {
+    "id": "overlord_levy",
+    "title": "V_EV_OVERLORD_LEVY_T",
+    "body": "V_EV_OVERLORD_LEVY_B",
+    "need": {
+     "vassal": true,
+     "disciples_min": 3
+    },
+    "options": [
+     {
+      "text": "V_EV_OVERLORD_LEVY_O1",
+      "result": "V_EV_OVERLORD_LEVY_R1",
+      "effects": {
+       "lose_one": true,
+       "displeasure": -50
+      }
+     },
+     {
+      "text": "V_EV_OVERLORD_LEVY_O2",
+      "result": "V_EV_OVERLORD_LEVY_R2",
+      "effects": {
+       "displeasure": 50
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "overlord": {
+  "_說明": "上級宗門（GDD「上級宗門」）：人氣 appear_pop 級來函變附庸；每月貢金 tribute_base + tribute_per_pop × 人氣等級（× 加重倍率）；繳不出記欠款、不滿 +unpaid；每月自然 +monthly；送禮 = 貢金 × gift_mult、不滿 -gift_relief；贖身 = 貢金 × ransom_mult + 欠款，不滿要低於 ransom_max；不滿 war_at 或翻臉 → war_delay 天後開戰。敵方 team：等級 = base_lv + lv_per_year × (年-1)。",
+  "name_key": "V_OV_NAME",
+  "appear_pop": 4,
+  "tribute_base": 40,
+  "tribute_per_pop": 20,
+  "unpaid": 25,
+  "monthly": 3,
+  "gift_mult": 2,
+  "gift_relief": 30,
+  "ransom_mult": 15,
+  "ransom_max": 60,
+  "war_at": 100,
+  "war_delay": 5,
+  "army": {
+   "waves": [
+    [
+     "bandit",
+     "bandit"
+    ]
+   ],
+   "team_looks": [
+    "sword",
+    "headband",
+    "scholar",
+    "lavender"
+   ],
+   "base_lv": 5,
+   "lv_per_year": 2,
+   "waves_n": 2
+  },
+  "win": {
+   "stones": 800,
+   "pop": 300,
+   "insight": 40
+  },
+  "lose": {
+   "stones_share": 0.3,
+   "tribute_mult": 1.5,
+   "displeasure": 30
+  }
+ },
+ "duel": {
+  "_說明": "比武（GDD「比武」）：切磋雙方拿經驗（贏 spar_exp_win、輸 spar_exp_lose，× 等級），同一人 spar_cooldown 天一次、血要 spar_min_hp 以上；比武大會每 tourney_every 天開一次，3 場，對手等級 = base_lv + lv_per_year ×(年-1) + 場次 × lv_per_round；每贏一場 round_rewards，三連勝 champion 額外獎。",
+  "spar_exp_win": 12,
+  "spar_exp_lose": 6,
+  "spar_cooldown": 10,
+  "spar_min_hp": 0.5,
+  "tourney_every": 90,
+  "tourney_first": 45,
+  "rounds": 3,
+  "base_lv": 2,
+  "lv_per_year": 3,
+  "lv_per_round": 1,
+  "round_rewards": [
+   {
+    "stones": 80,
+    "pop": 30
+   },
+   {
+    "stones": 150,
+    "pop": 50
+   },
+   {
+    "stones": 250,
+    "pop": 80
+   }
+  ],
+  "champion": {
+   "insight": 30,
+   "pop": 100
+  },
+  "opponent_looks": [
+   "sword",
+   "hat",
+   "herbgirl",
+   "body",
+   "bun",
+   "twinbun",
+   "chubby",
+   "ponytail",
+   "lavender",
+   "scholar",
+   "bob",
+   "headband"
+  ],
+  "opponent_classes": [
+   "sword",
+   "body",
+   "mage",
+   "talisman",
+   "healer"
   ]
  }
 }

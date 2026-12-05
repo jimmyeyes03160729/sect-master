@@ -80,6 +80,7 @@ func _init() -> void:
 
 	_mission_checks()
 	_v5_checks()
+	_v6_checks()
 
 	if failures.is_empty():
 		print("PASS village_smoke")
@@ -245,6 +246,113 @@ func _v5_checks() -> void:
 			if e.t == "heal": heals += 1
 			if e.t == "blast": blasts += 1
 	_check(heals > 0 and blasts > 0, "丹修會補血、符修會爆炸（%d／%d）" % [heals, blasts])
+
+
+## 第 ⑥ 步：事件卡、上級宗門、比武、掌門技能。
+func _v6_checks() -> void:
+	# 每張事件的每個選項都要有實質變化
+	for ev in VillageSim.new(1).cfg.events.list:
+		_check(_csv_has(String(ev.title)) and _csv_has(String(ev.body)), "缺翻譯 %s" % ev.title)
+		for i in ev.options.size():
+			var o: Dictionary = ev.options[i]
+			_check(_csv_has(String(o.text)) and _csv_has(String(o.result)), "缺翻譯 %s" % o.text)
+			for eff in [o.effects, o.get("fail", {})]:
+				if eff.is_empty():
+					continue
+				var w := VillageSim.new(30 + i)
+				w.stones = 1000
+				w.unlocked.append("missions")
+				for k in 4:
+					w._add_disciple("sword", "測試%d" % k)
+				w.overlord = {"vassal": true, "independent": false, "displeasure": 50, "debt": 0, "mult": 1.0, "war_day": -1, "battle": {}}
+				w.place("field", 5, 9)
+				var r := w.apply_effects(eff, w.disciples[0])
+				var changed: bool = int(r.stones) != 0 or int(r.pop) != 0 or int(r.insight) != 0 or not r.stock.is_empty() or not r.lv.is_empty() \
+					or not r.recruit.is_empty() or String(r.lost) != "" or not r.upgraded.is_empty() or float(r.hurt) >= 0.0 or bool(r.healed) \
+					or not r.buff.is_empty() or int(r.displeasure) != 0
+				_check(changed, "事件 %s 選項 %d 沒有實質變化" % [ev.id, i])
+	# 低機率、不重複：跑兩年
+	var v := VillageSim.new(21)
+	v.stage = 5
+	v.unlocked.append("missions")
+	for k in 3:
+		v._add_disciple("hat", "甲%d" % k)
+	var seen := {}
+	var count := 0
+	for i in 720 * 10:
+		for e in v.tick(0.1):
+			if e.type == "event_card":
+				count += 1
+				_check(not seen.has(e.id), "事件 %s 重複出現" % e.id)
+				seen[e.id] = true
+				v.resolve_event(i % 2)
+			elif e.type == "raid_ready":
+				v.resolve_raid()
+			elif e.type == "overlord_war_ready":
+				v.resolve_overlord_battle()
+	print("兩年事件卡 %d 張" % count)
+	_check(count >= 4 and count <= 16, "兩年事件卡張數不合理：%d" % count)
+	# 上級宗門
+	var o := VillageSim.new(23)
+	o.popularity = 600.0
+	o.stones = 5000
+	var arrived := false
+	for e in o.tick(1.0):
+		if e.type == "overlord_arrive":
+			arrived = true
+	_check(arrived and o.is_vassal(), "人氣 4 級上級宗門來函")
+	var st := o.stones
+	o.time = 29.9
+	o.tick(0.2)
+	_check(o.stones < st, "月底要繳貢金")
+	o.overlord.displeasure = 50
+	_check(o.overlord_gift() and int(o.overlord.displeasure) == 20, "送禮降不滿")
+	_check(o.ransom_block_reason() == "", "不滿低、錢夠可以贖身")
+	var w2 := VillageSim.new(1)
+	w2.load_save(o.to_save().duplicate(true))
+	_check(w2.is_vassal(), "上級宗門狀態要存檔")
+	_check(o.overlord_defy() and int(o.overlord.war_day) > 0, "翻臉要排開戰")
+	var war := false
+	for i in 200:
+		for e in o.tick(0.05):
+			if e.type == "overlord_war_ready":
+				war = true
+				var r := o.resolve_overlord_battle()
+				_check(r.has("win"), "上級宗門戰鬥有結果")
+		if war:
+			break
+	_check(war, "翻臉後要打上山門")
+	# 比武
+	var dv := VillageSim.new(24)
+	dv.unlocked.append("missions")
+	var a: Dictionary = dv.disciples[0]
+	var b: Dictionary = dv.disciples[1]
+	_check(dv.spar_block_reason(a, b) == "", "兩人可以切磋")
+	var sb := dv.make_spar_battle(int(a.id), int(b.id))
+	sb.run_to_end()
+	var sr := dv.finish_spar(sb, int(a.id), int(b.id))
+	_check(String(sr.winner) != "" and int(a.exp) + int(b.exp) > 0, "切磋雙方拿經驗")
+	_check(dv.spar_block_reason(a, b) == "V_ERR_SPAR_CD", "切磋有冷卻")
+	_check(dv.tourney_block_reason(a) == "V_ERR_TOURNEY_CLOSED", "比武大會還沒開")
+	dv.time = 46.0
+	a.lv = 6
+	a.hp = dv.max_hp(a)
+	_check(dv.start_tourney(int(a.id)), "報名比武大會")
+	var rounds := 0
+	while not dv.tourney.is_empty() and rounds < 5:
+		var tb := dv.make_tourney_battle()
+		tb.run_to_end()
+		dv.finish_tourney_round(tb)
+		rounds += 1
+	_check(rounds >= 1 and dv.tourney.is_empty() and dv.tourney_block_reason(a) == "V_ERR_TOURNEY_CLOSED", "比武大會打完要等下一季")
+	# 掌門技能
+	var m1 := VillageSim.new(25)
+	m1.choose_master("master_f")
+	_check(m1.master_bonus("produce") > 0.0 and m1.master_bonus("price") == 0.0, "女掌門加產量")
+	m1.choose_master("master_m")
+	_check(m1.master_bonus("price") > 0.0, "青年掌門加售價")
+	m1.choose_master("master_old")
+	_check(m1.master_bonus("exp") > 0.0, "老掌門加經驗")
 
 
 ## 自動策略：照開放順序蓋，每種蓋一座，蓋在議事大廳附近的空位；裝飾放在店旁邊。

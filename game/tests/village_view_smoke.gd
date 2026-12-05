@@ -232,6 +232,51 @@ func _run() -> void:
 	v._battle.closed.emit(v._battle._result)
 	await _frames()
 	_check(v._battle == null and v.sim.raid.is_empty(), "攻山門結束")
+	# 事件卡
+	_check(v.sim.trigger_event("old_master"), "觸發事件卡")
+	for e in v.sim.tick(0.0):
+		v._on_event(e)
+	await _frames()
+	_check(v._modal.visible, "事件卡要跳出來")
+	await _shot("19_event")
+	var opts: Array = []
+	for b: Button in v._modal_box.find_children("*", "Button", true, false):
+		opts.append(b)
+	if opts.size() > 0:
+		opts[0].pressed.emit()
+	await _frames()
+	await _shot("20_event_result")
+	while v._modal.visible:
+		v._next_modal()
+	_check("old_master" in v.sim.events_seen, "事件卡選完記錄起來")
+	# 上級宗門分頁
+	v.sim.overlord = {"vassal": true, "independent": false, "displeasure": 45, "debt": 80, "mult": 1.0, "war_day": -1, "battle": {}}
+	v._mission_tab = "overlord"
+	v._show_missions()
+	await _frames()
+	await _shot("21_overlord")
+	# 比武分頁與切磋
+	for d in v.sim.disciples:
+		d.hp = v.sim.max_hp(d)
+	v._mission_tab = "duel"
+	v._duel_pick = [int(v.sim.disciples[0].id), int(v.sim.disciples[1].id)]
+	v._show_missions()
+	await _frames()
+	await _shot("22_duel")
+	var ai := int(v.sim.disciples[0].id)
+	var oi := int(v.sim.disciples[1].id)
+	v._open_battle_with(v.sim.make_spar_battle(ai, oi), func(bt: BattleSim) -> Dictionary: return v.sim.finish_spar(bt, ai, oi))
+	await _frames(3)
+	for i in 25:
+		v._battle._process(0.1)
+	await _frames(3)
+	await _shot("23_spar")
+	v._battle._skip()
+	v._battle._process(0.1)
+	await _frames(2)
+	v._battle.closed.emit(v._battle._result)
+	await _frames()
+	v._mission_tab = "missions"
 	# 連續擺放
 	v._start_placing("flowerbed") if v.sim.is_unlocked("flowerbed") else v._start_placing("field")
 	var n0: int = v.sim.buildings.size()

@@ -32,19 +32,24 @@ func _init(team: Array, mission_cfg: Dictionary, village_cfg: Dictionary, seed_v
 	monsters = village_cfg.monsters
 	mission = mission_cfg
 	rng.seed = seed_value
-	wave_count = mission.waves.size() + 1
+	wave_count = mission.enemy_waves.size() if mission.has("enemy_waves") else mission.waves.size() + 1
 	var size := float(cfg.arena)
 	for i in team.size():
-		var d: Dictionary = team[i]
-		var melee: bool = bool(d.melee) if d.has("melee") else String(d.look) in cfg.melee_looks
-		var c: Dictionary = cfg.melee if melee else cfg.caster
-		units.append({"side": 0, "kind": "disciple", "id": int(d.id), "name": String(d.name), "look": String(d.look),
-			"pos": Vector2(size * (0.5 + (i - (team.size() - 1) / 2.0) * 0.16), size * 0.8),
-			"hp": float(d.hp), "max_hp": float(d.max_hp), "atk": float(d.atk) * float(c.mult),
-			"cd": 0.5 + rng.randf() * 0.5, "cd_max": float(c.cd) * float(d.get("cd_mult", 1.0)), "range": float(c.range), "speed": float(c.speed),
-			"ranged": not melee, "r": 11.0, "boss": false, "ko": float(d.hp) <= 0.0, "gone": false, "act": "", "act_t": 0.0, "slack_t": 0.0,
-			"cls": String(d.get("cls", "")), "taunt": bool(d.get("taunt", false)), "heal": float(d.get("heal", 0.0)), "splash": float(d.get("splash", 0.0))})
+		units.append(_fighter(team[i], 0, Vector2(size * (0.5 + (i - (team.size() - 1) / 2.0) * 0.16), size * 0.8)))
 	_pause = 0.6
+
+
+## 人類鬥士（弟子或對手宗門的人）：d 是 VillageSim.team_of() 格式的字典。
+func _fighter(d: Dictionary, side: int, pos: Vector2) -> Dictionary:
+	var melee: bool = bool(d.melee) if d.has("melee") else String(d.look) in cfg.melee_looks
+	var c: Dictionary = cfg.melee if melee else cfg.caster
+	return {"side": side, "kind": "disciple" if side == 0 else "rival", "id": int(d.get("id", -1)), "name": String(d.name), "look": String(d.look),
+		"shape": "human", "color": "#ffffff", "tint": "", "named": true, "pos": pos,
+		"hp": float(d.hp), "max_hp": float(d.max_hp), "atk": float(d.atk) * float(c.mult),
+		"cd": 0.5 + rng.randf() * 0.5, "cd_max": float(c.cd) * float(d.get("cd_mult", 1.0)), "range": float(c.range), "speed": float(c.speed),
+		"ranged": not melee, "r": 11.0, "boss": false, "ko": float(d.hp) <= 0.0, "gone": false, "act": "", "act_t": 0.0, "slack_t": 0.0,
+		"cls": String(d.get("cls", "")), "taunt": bool(d.get("taunt", false)), "heal": float(d.get("heal", 0.0)), "splash": float(d.get("splash", 0.0)),
+		"exp": int(d.get("exp_value", 0))}
 
 
 func alive(side: int) -> Array:
@@ -96,6 +101,13 @@ func run_to_end() -> void:
 
 func _spawn_wave(ev: Array[Dictionary]) -> void:
 	wave += 1
+	if mission.has("enemy_waves"):  # 對手是人（上級宗門、比武）
+		var people: Array = mission.enemy_waves[wave]
+		var sz := float(cfg.arena)
+		for i in people.size():
+			units.append(_fighter(people[i], 1, Vector2(sz * (0.5 + (i - (people.size() - 1) / 2.0) * 0.18), sz * 0.22)))
+		ev.append({"t": "wave", "n": wave + 1, "boss": false})
+		return
 	var ids: Array = mission.waves[wave] if wave < mission.waves.size() else mission.boss
 	var size := float(cfg.arena)
 	for i in ids.size():
@@ -187,7 +199,7 @@ func _damage(t: Dictionary, dmg: float, crit: bool, ev: Array[Dictionary]) -> vo
 		ev.append({"t": "ko", "who": idx})
 		if int(t.side) == 1:
 			kills[t.kind] = int(kills.get(t.kind, 0)) + 1
-			exp_gained += int(monsters[t.kind].exp)
+			exp_gained += int(monsters[t.kind].exp) if monsters.has(t.kind) else int(t.get("exp", 0))
 
 
 ## 血量低於六成、最需要補的隊友。

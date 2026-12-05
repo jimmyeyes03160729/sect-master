@@ -187,10 +187,10 @@ func _sync_units() -> void:
 		if int(u.side) == 0 or String(u.get("shape", "")) == "human":
 			var ch := VillageChar.new()
 			ch.setup(String(u.look), village._looks)
-			ch.label = String(u.name) if int(u.side) == 0 else tr(String(u.name))
-			ch.show_label = int(u.side) == 0
-			ch.label_color = Color(0.8, 1, 0.9)
-			if int(u.side) == 1:
+			ch.label = unit_name(u)
+			ch.show_label = int(u.side) == 0 or bool(u.get("named", false))
+			ch.label_color = Color(0.8, 1, 0.9) if int(u.side) == 0 else Color(1, 0.8, 0.75)
+			if int(u.side) == 1 and not bool(u.get("named", false)):
 				ch.modulate = Color(String(u.tint)) if String(u.tint) != "" else Color(1, 0.8, 0.8)
 				if bool(u.boss):
 					ch.scale = Vector2.ONE * 1.35
@@ -243,6 +243,17 @@ func _sync_units() -> void:
 		if _team_bars.has(i):
 			var bar: ProgressBar = _team_bars[i]
 			bar.value = float(u.hp) / float(u.max_hp)
+
+
+## 單位名稱：怪物名是翻譯 key；對手宗門的人是「宗門 key|名字」。
+func unit_name(u: Dictionary) -> String:
+	var n := String(u.name)
+	if int(u.side) == 0:
+		return n
+	if "|" in n:
+		var parts := n.split("|")
+		return "%s・%s" % [tr(parts[0]), parts[1]]
+	return tr(n)
 
 
 func _target_of(u: Dictionary) -> Dictionary:
@@ -468,6 +479,12 @@ func _finish() -> void:
 	var win := bool(_result.get("win", false))
 	var raid := bool(_result.get("raid", false))
 	var title := (tr("V_B_RAID_WIN") if win else tr("V_B_RAID_LOSE")) if raid else (tr("V_B_WIN") if win else tr("V_B_LOSE"))
+	if bool(_result.get("overlord", false)):
+		title = tr("V_OV_WAR_WIN") if win else tr("V_OV_WAR_LOSE")
+	elif bool(_result.get("spar", false)):
+		title = tr("V_DUEL_SPAR_WIN").format({"name": _result.winner})
+	elif bool(_result.get("tourney", false)):
+		title = tr("V_DUEL_CHAMPION") if bool(_result.champion) else (tr("V_DUEL_ROUND_WIN").format({"n": int(_result.round)}) if win else tr("V_DUEL_ROUND_LOSE").format({"n": int(_result.round)}))
 	var t: Label = village._label(title, 24, C_JADE if win else C_RED)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
@@ -487,11 +504,13 @@ func _finish() -> void:
 	lines.append(tr("V_B_GOT_EXP").format({"n": int(_result.get("exp", 0))}))
 	for l in _result.get("lvups", []):
 		lines.append(tr("V_B_LVUP").format({"name": l.name, "lv": int(l.lv)}))
-	if not win and not raid:
+	if not win and not raid and String(_result.get("mission", "")) not in ["spar", "tourney", "overlord"]:
 		lines.append(tr("V_B_LOSE_NOTE"))
+	if bool(_result.get("overlord", false)):
+		lines.append(tr("V_OV_WAR_WIN_NOTE") if win else tr("V_OV_WAR_LOSE_NOTE"))
 	for l in lines:
 		var lb: Label = village._label(String(l), 15)
 		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lb.custom_minimum_size = Vector2(260, 0)
 		box.add_child(lb)
-	box.add_child(village._button(tr("V_B_BACK"), func() -> void: closed.emit(_result), "btn_green"))
+	box.add_child(village._button(tr("V_DUEL_NEXT") if bool(_result.get("more", false)) else tr("V_B_BACK"), func() -> void: closed.emit(_result), "btn_green"))
