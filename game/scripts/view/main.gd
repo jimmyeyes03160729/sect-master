@@ -2957,7 +2957,9 @@ func _open_duel(duel: DuelSim) -> void:
 	var watchers: Array = []
 	for d in sim.disciples:
 		if not used.has(d.id) and not d.is_away() and watchers.size() < 8:
-			watchers.append(ArtLibrary.skin_for_job(d.job, d.look_index()))
+			# 圍觀弟子用自己的外觀（跟地圖上、比武台上同一個樣子），舊存檔沒有外觀才退回職司服裝
+			var head := String(d.appearance.get("head", ""))
+			watchers.append(head if ArtLibrary.data().get("characters", {}).has(head) else ArtLibrary.skin_for_job(d.job, d.look_index()))
 	_duel_view.spectators = [] if duel.mode == "private" else watchers
 	_duel_view.set_meta("competition_title", _tournament_title() if _tournament_match_open else (tr("UI_GM_DUEL") if _gm_duel_active else ""))
 	_duel_view.floor_level = 3 if _gm_duel_active else maxi(sim.building_level("training"), 0)
