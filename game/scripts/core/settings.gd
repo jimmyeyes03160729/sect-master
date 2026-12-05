@@ -3,7 +3,7 @@ extends RefCounted
 ## 玩家的顯示設定（跟遊戲存檔分開，放棄宗門重開也不會清掉）。
 
 const PATH := "user://settings.cfg"
-const DEFAULTS := {"show_names": true}
+const DEFAULTS := {"show_names": true, "show_tips": true, "tips_seen": []}
 
 static var _cfg: ConfigFile
 

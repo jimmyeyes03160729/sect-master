@@ -206,6 +206,11 @@ func load_save(s: Dictionary) -> bool:
 			levels[loc] = int(data.buildings.plots[loc].start)
 		if int(levels[loc]) > 0 and is_free_plot(loc) and not plot_types.has(loc) and loc in allowed_plot_types(loc):
 			plot_types[loc] = loc
+	# 舊存檔剛好在施工：工地還是 0 級，上面也要補上要蓋的設施（舊版的工地就是蓋同名設施）
+	if not construction.is_empty():
+		var cloc := String(construction.get("loc", ""))
+		if is_free_plot(cloc) and not plot_types.has(cloc) and cloc in allowed_plot_types(cloc):
+			plot_types[cloc] = cloc
 	return true
 
 

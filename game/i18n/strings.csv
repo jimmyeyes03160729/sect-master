@@ -968,7 +968,7 @@ UI_START_TAP_AUDIO,輕觸開啟聲音,轻触开启声音,Tap to enable sound
 LOC_WORK_PLOT,工坊空地,工坊空地,Workshop Plot
 LOC_AGRO_PLOT,靈土空地,灵土空地,Spirit Plot
 BLD_FX_FREE_WORK,可自由建造多座煉丹房、煉器房、符籙堂或弟子房，同類建築可疊加產出與容量。,可自由建造多座炼丹房、炼器房、符箓堂或弟子房，同类建筑可叠加产出与容量。,Build extra Alchemy/Forge/Talisman/Dormitory plots; same-type buildings stack output.
-BLD_FX_FREE_AGRO,可自由開墾多塊藥園（靈田）、靈獸園或聚靈陣，同類設施可疊加產出。,可自由开垦多块药园（灵田）、灵兽园或聚灵阵，同类设施可叠加产出。,Build extra Spirit Fields, Beast Gardens, or Spirit Arrays; same-type buildings stack output.
+BLD_FX_FREE_AGRO,可自由開墾多塊藥園（靈田）、靈獸園或聚靈陣，同類設施可疊加產出。,可自由开垦多块药园（灵田）、灵兽园或聚灵阵，同类设施可叠加产出。,"Build extra Spirit Fields, Beast Gardens, or Spirit Arrays; same-type buildings stack output."
 UI_FREE_PLOT_PICK,選擇要在此地基建造的設施：,选择要在此地基建造的设施：,Choose a facility to build here:
 UI_BUILD_AS,建造{name}（{s} 靈石）,建造{name}（{s} 灵石）,Build {name} ({s} stones)
 UI_DEMOLISH,拆除改建（退 {s} 靈石）,拆除改建（退 {s} 灵石）,Demolish (refund {s})
@@ -976,7 +976,7 @@ UI_SAME_TYPE_STACK,同類設施共 {n} 座（總倍率 ×{m}）,同类设施共 
 UI_DEMOLISH_DORM_IN_USE,拆除後床位不足，無法拆除,拆除后床位不足，无法拆除,Not enough beds if demolished
 UI_VEIN_MAX,龍脈已達上限，無需再蓋聚靈陣,龙脉已达上限，无需再建聚灵阵,Spirit vein is already at max
 UI_WORK_SLOTS,工位：{used}／{cap}（單座 {own} 位）,工位：{used}／{cap}（单座 {own} 位）,Work slots: {used}/{cap} ({own} here)
-UI_WORK_SLOTS_CROWDED,工位擁擠：{used}／{cap}（效率 ×{m}，多蓋一座或升級可擴位）,工位拥挤：{used}／{cap}（效率 ×{m}，多盖一座或升级可扩位）,Crowded: {used}/{cap} (×{m}, build/upgrade for more slots)
+UI_WORK_SLOTS_CROWDED,工位擁擠：{used}／{cap}（效率 ×{m}，多蓋一座或升級可擴位）,工位拥挤：{used}／{cap}（效率 ×{m}，多盖一座或升级可扩位）,"Crowded: {used}/{cap} (×{m}, build/upgrade for more slots)"
 BLD_NAMED_SLOT,{name}・{idx},{name}・{idx},{name} {idx}
 NUM_1,甲,甲,#1
 NUM_2,乙,乙,#2
@@ -1012,15 +1012,15 @@ TQD_JUQI,養氣基本功：每層提高法力上限與回氣速度。,养气基�
 TQ_GUIXI,龜息功,龟息功,Turtle Breath
 TQD_GUIXI,閉氣養神：殘血時回氣翻倍，並增加生命。,闭气养神：残血时回气翻倍，并增加生命。,Doubles MP regen below 40% HP and adds HP.
 TQ_DUANGU,百脈鍛骨經,百脉锻骨经,Bone Forging Sutra
-TQD_DUANGU,進階煉體：大幅加生命與近戰傷害，緩速時間減半。,进阶炼体：大幅加生命与近战伤害，缓速时间减半。,Advanced body art: +HP, +melee damage, halves slow duration.
+TQD_DUANGU,進階煉體：大幅加生命與近戰傷害，緩速時間減半。,进阶炼体：大幅加生命与近战伤害，缓速时间减半。,"Advanced body art: +HP, +melee damage, halves slow duration."
 TQ_JICHU_JIAN,基礎劍術,基础剑术,Basic Swordsmanship
-TQD_JICHU_JIAN,劍修基本功：主動近戰，持劍傷害與攻速提升且命中額外回藍。,剑修基本功：主动近战，持剑伤害与攻速提升且命中额外回蓝。,Sword fundamental: aggressive melee, faster/stronger sword hits with bonus MP restore.
+TQD_JICHU_JIAN,劍修基本功：主動近戰，持劍傷害與攻速提升且命中額外回藍。,剑修基本功：主动近战，持剑伤害与攻速提升且命中额外回蓝。,"Sword fundamental: aggressive melee, faster/stronger sword hits with bonus MP restore."
 TQ_JICHU_DAO,基礎刀法,基础刀法,Basic Saber Art
-TQD_JICHU_DAO,刀客基本功：主動近戰，持刀增傷，每第 3 刀重劈 1.6 倍。,刀客基本功：主动近战，持刀增伤，每第 3 刀重劈 1.6 倍。,Saber fundamental: aggressive melee, +saber damage, every 3rd strike deals 1.6x.
+TQD_JICHU_DAO,刀客基本功：主動近戰，持刀增傷，每第 3 刀重劈 1.6 倍。,刀客基本功：主动近战，持刀增伤，每第 3 刀重劈 1.6 倍。,"Saber fundamental: aggressive melee, +saber damage, every 3rd strike deals 1.6x."
 TQ_JICHU_QIANG,基礎槍法,基础枪法,Basic Spear Art
-TQD_JICHU_QIANG,槍修基本功：主動近戰，持槍加射程並附帶擊退。,枪修基本功：主动近战，持枪加射程并附带击退。,Spear fundamental: aggressive melee, +reach and knockback on hit.
+TQD_JICHU_QIANG,槍修基本功：主動近戰，持槍加射程並附帶擊退。,枪修基本功：主动近战，持枪加射程并附带击退。,"Spear fundamental: aggressive melee, +reach and knockback on hit."
 TQ_JICHU_GUN,基礎棍法,基础棍法,Basic Staff Art
-TQD_JICHU_GUN,棍修基本功：主動近戰，持棍減傷 15% 並加生命。,棍修基本功：主动近战，持棍减伤 15% 并加生命。,Staff fundamental: aggressive melee, 15% damage block and +HP.
+TQD_JICHU_GUN,棍修基本功：主動近戰，持棍減傷 15% 並加生命。,棍修基本功：主动近战，持棍减伤 15% 并加生命。,"Staff fundamental: aggressive melee, 15% damage block and +HP."
 TQ_YUJIAN,御劍術,御剑术,Flying Sword Art
 TQD_YUJIAN,放出高速飛劍穿刺對手，威力同時吃佩劍傷害。,放出高速飞剑穿刺对手，威力同时吃佩剑伤害。,Launches a fast flying sword scaled by equipped weapon damage.
 TQ_BAWANGZHAN,霸王斬,霸王斩,Overlord Cleave
@@ -1038,10 +1038,10 @@ TQD_XUANBINGZHEN,天階冰法絕學：玄冰爆裂造成高傷並長時間深度
 TQ_ZHUANGSI,裝死秘笈,装死秘笈,Feign Death Manual
 TQD_ZHUANGSI,摸魚奇門：危急時自動躺平裝昏避開一擊並偷回血。,摸鱼奇门：危急时自动躺平装昏避开一击并偷回血。,Moyu art: fakes KO in danger to evade and sneak-heal.
 TQ_HUASHUIBU,滑水步,滑水步,Slackstep Glide
-TQD_HUASHUIBU,摸魚輕功：比武移速與閃避大增，但平常也更愛摸魚。,摸鱼轻功：比武移速与闪避大增，但平常也更爱摸鱼。,Moyu footwork: great speed and dodge, slight slack tendency.
+TQD_HUASHUIBU,摸魚輕功：比武移速與閃避大增，但平常也更愛摸魚。,摸鱼轻功：比武移速与闪避大增，但平常也更爱摸鱼。,"Moyu footwork: great speed and dodge, slight slack tendency."
 TQ_KEYAO,嗑藥心經,嗑药心经,Pill-Popper Sutra
 TQD_KEYAO,富修基本功：比武自動多帶 1 張符籙且符籙傷害 +20%。,富修基本功：比武自动多带 1 张符箓且符箓伤害 +20%。,Adds +1 free talisman in duels and +20% talisman damage.
-LOG_DEMOLISH,拆除了{loc}，收回 {s} 靈石。,拆除了{loc}，收回 {s} 灵石。,Demolished {loc}, refunded {s} stones.
+LOG_DEMOLISH,拆除了{loc}，收回 {s} 靈石。,拆除了{loc}，收回 {s} 灵石。,"Demolished {loc}, refunded {s} stones."
 WAR_OPENING_PUNISH_1,{overlord}的 {n} 名弟子殺到山門前，帶頭的長老說：「宗主讓我們來教教你們規矩。」,{overlord}的 {n} 名弟子杀到山门前，带头的长老说：「宗主让我们来教教你们规矩。」,
 WAR_OPENING_PUNISH_2,山下塵土飛揚，{overlord}來了 {n} 個人，說是來「討個說法」。,山下尘土飞扬，{overlord}来了 {n} 个人，说是来「讨个说法」。,
 WAR_OPENING_INDEPENDENCE_1,{overlord}傾巢而出，{n} 名弟子在山門外排開陣勢。這一戰，決定本門還是不是別人的附庸。,{overlord}倾巢而出，{n} 名弟子在山门外排开阵势。这一战，决定本门还是不是别人的附庸。,
@@ -1193,3 +1193,28 @@ EV_MASTER_CAPTURED_O3,讓{name}去當人質,让{name}去当人质,
 EV_MASTER_CAPTURED_R3,{name}含著淚下山，換回了掌門。,{name}含著泪下山，换回了掌门。,
 EV_MASTER_CAPTURED_O4,付不出來……,付不出来……,
 EV_MASTER_CAPTURED_R4,掌門在臣服書上按了手印才被放回來，往後貢金加五成。,掌门在臣服书上按了手印才被放回来，往后贡金加五成。,
+OV_HUD_WAR,！{overlord}的人馬 {n} 天後殺到,！{overlord}的人马 {n} 天后杀到,
+OV_HUD_ANGRY,！{overlord}{rel}（{d}／100）,！{overlord}{rel}（{d}／100）,
+OV_HUD_WITHHELD,暫緩納貢中，{overlord}越來越不滿,暂缓纳贡中，{overlord}越来越不满,
+TIP_WELCOME_T,掌門須知,掌门须知,
+TIP_WELCOME_B,你是剛開宗立派的掌門。弟子會自己走動、幹活，也會偷懶摸魚。先點地圖上的空地蓋房子，再到「弟子」頁替大家指派職司。時間會自己往前走，右上角的按鈕可以暫停或加速。,你是刚开宗立派的掌门。弟子会自己走动、干活，也会偷懒摸鱼。先点地图上的空地盖房子，再到「弟子」页替大家指派职司。时间会自己往前走，右上角的按钮可以暂停或加速。,
+TIP_FREE_PLOT_T,空地可以蓋什麼,空地可以盖什么,
+TIP_FREE_PLOT_B,空地可以自由選要蓋什麼：工坊空地適合煉丹房、煉器房、弟子房；靈土空地適合靈田、靈獸園、聚靈陣。同一種設施可以蓋好幾座，多蓋的主要好處是多出工位。一次只能蓋一棟，雜役會去施工。,空地可以自由选要盖什么：工坊空地适合炼丹房、炼器房、弟子房；灵土空地适合灵田、灵兽园、聚灵阵。同一种设施可以盖好几座，多盖的主要好处是多出工位。一次只能盖一栋，杂役会去施工。,
+TIP_JOBS_T,指派職司,指派职司,
+TIP_JOBS_B,在弟子卡上可以換職司。上班的建築還沒蓋好，就會先去打雜。按「盯著他」可以跟著看他在做什麼，抓到偷懶就知道該找執法長老了。,在弟子卡上可以换职司。上班的建筑还没盖好，就会先去打杂。按「盯著他」可以跟著看他在做什么，抓到偷懒就知道该找执法长老了。,
+TIP_EVENT_CARD_T,宗門大小事,宗门大小事,
+TIP_EVENT_CARD_B,宗門裡常會發生大小事。跳出事件卡時時間會暫停，選完才繼續。選項的結果會寫進日誌。,宗门里常会发生大小事。跳出事件卡时时间会暂停，选完才继续。选项的结果会写进日志。,
+TIP_BUSINESS_T,經營頁,经营页,
+TIP_BUSINESS_B,這裡可以看倉庫、把丹藥和靈草賣出去、派行商去城裡、接任務榜的委託。黑道委託賺得多，但宗門會往魔道偏，還可能結仇。,这里可以看仓库、把丹药和灵草卖出去、派行商去城里、接任务榜的委托。黑道委托赚得多，但宗门会往魔道偏，还可能结仇。,
+TIP_WORK_SLOTS_T,工位擠滿了,工位挤满了,
+TIP_WORK_SLOTS_B,有設施的人比工位多，擠進去的人會越來越沒效率。可以升級建築、再蓋一座，或把人調去別的職司。,有设施的人比工位多，挤进去的人会越来越没效率。可以升级建筑、再盖一座，或把人调去别的职司。,
+TIP_DORM_FULL_T,弟子房住滿了,弟子房住满了,
+TIP_DORM_FULL_B,弟子房的床位決定能收多少弟子。升級或再蓋一座弟子房，才能招更多人。,弟子房的床位决定能收多少弟子。升级或再盖一座弟子房，才能招更多人。,
+TIP_OVERLORD_T,上級宗門,上级宗门,
+TIP_OVERLORD_B,每個月要向上級宗門{overlord}納貢。繳不出來或拖欠，對方會越來越不滿，滿了就派兵來打。議事大廳卡片上的「上級宗門」可以查看關係、送禮；存夠錢可以贖身，實力夠了也能翻臉獨立。,每个月要向上级宗门{overlord}纳贡。缴不出来或拖欠，对方会越来越不满，满了就派兵来打。议事大厅卡片上的「上级宗门」可以查看关系、送礼；存够钱可以赎身，实力够了也能翻脸独立。,
+TIP_WAR_T,大敵當前,大敌当前,
+TIP_WAR_B,{overlord}要派兵來了！到之前可以招人、升級山門、做符籙。敵人到了會讓你選迎戰或投降賠款，掌門也可以親自上陣，但萬一倒下又打輸，會有後果。,{overlord}要派兵来了！到之前可以招人、升级山门、做符箓。敌人到了会让你选迎战或投降赔款，掌门也可以亲自上阵，但万一倒下又打输，会有后果。,
+UI_TIP_OK,知道了,知道了,
+UI_SHOW_TIPS,顯示新手提示,显示新手提示,
+UI_RESET_TIPS,重新顯示所有提示,重新显示所有提示,
+UI_TIPS_RESET_DONE,好，提示會重新出現。,好，提示会重新出现。,

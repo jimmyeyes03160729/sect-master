@@ -43,6 +43,10 @@ var _master_sprite: DiscipleSprite
 var _master_open := false
 var _master_last_loc := ""
 var _date_label: Label
+var _warn_btn: Button               ## 頂端警示：上級宗門震怒、戰事倒數、暫緩納貢
+var tips_enabled := DisplayServer.get_name() != "headless"  ## 新手提示卡；無畫面測試時自動關掉，截圖腳本也可以關
+var _tip_queue: Array = []          ## 新手提示卡：觸發時剛好有別的面板開著，就排隊等
+var _tip_showing := false
 var _speed_buttons: Array[Button] = []
 var _map_holder: Control
 var _map: SectMap
@@ -762,6 +766,23 @@ func _build_hud() -> void:
 	_speed_buttons.append(sp)
 	_set_speed(speed)
 
+	# 資源列下方的紅色警示條（平常隱藏），點了打開上級宗門面板
+	_warn_btn = Button.new()
+	_warn_btn.focus_mode = Control.FOCUS_NONE
+	_warn_btn.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_warn_btn.offset_left = -140
+	_warn_btn.offset_right = 140
+	_warn_btn.offset_top = 54
+	_warn_btn.offset_bottom = 82
+	_warn_btn.add_theme_font_size_override("font_size", 13)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		_warn_btn.add_theme_stylebox_override(st, _flat(Color(0.72, 0.26, 0.18, 0.93), 12))
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_warn_btn.add_theme_color_override(c, Color.WHITE)
+	_warn_btn.visible = false
+	_warn_btn.pressed.connect(_show_overlord_panel)
+	add_child(_warn_btn)
+
 
 ## 底部：最新一句日誌＋兩顆大按鈕。
 func _build_dock() -> void:
@@ -890,6 +911,20 @@ func _build_sheet() -> void:
 	names_toggle.add_theme_color_override("font_hover_pressed_color", C_INK)
 	names_toggle.toggled.connect(_on_show_names)
 	_settings_view.add_child(names_toggle)
+	var tips_toggle := CheckButton.new()
+	tips_toggle.text = tr("UI_SHOW_TIPS")
+	tips_toggle.button_pressed = Settings.get_value("show_tips")
+	tips_toggle.focus_mode = Control.FOCUS_NONE
+	tips_toggle.add_theme_font_size_override("font_size", 17)
+	for c in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+		tips_toggle.add_theme_color_override(c, C_INK)
+	tips_toggle.toggled.connect(func(on: bool) -> void: Settings.set_value("show_tips", on))
+	_settings_view.add_child(tips_toggle)
+	var reset_tips := _card_button(tr("UI_RESET_TIPS"), "btn_yellow", func() -> void:
+		Settings.set_value("tips_seen", [])
+		_show_toast(tr("UI_TIPS_RESET_DONE")))
+	reset_tips.custom_minimum_size = Vector2(0, 40)
+	_settings_view.add_child(reset_tips)
 	var gm_btn := _card_button(tr("UI_GM_DUEL"), "btn_yellow", func() -> void:
 		_set_tab(-1)
 		_show_gm_duel_setup(false)
@@ -1005,6 +1040,8 @@ func _refresh_all() -> void:
 	var a := sim.sect_alignment()
 	var akey := "ALIGN_RIGHTEOUS" if a >= 25 else ("ALIGN_DEMONIC" if a <= -25 else "ALIGN_NEUTRAL")
 	_date_label.text = "%s · %s" % [t("UI_DATE", {"y": sim.year, "m": sim.month, "d": sim.day}), tr(akey)]
+	_refresh_warning()
+	_check_tips()
 	for b in _list_box.get_children():
 		if b.has_meta("master"):
 			b.text = _master_title()
@@ -1108,6 +1145,7 @@ func _set_tab(i: int) -> void:
 	if i == 3:
 		_biz_sig = ""
 		_refresh_business()
+		_tip("business")
 	_restart_armed = false
 	_restart_btn.text = tr("UI_RESTART")
 
@@ -1358,6 +1396,7 @@ func _wrap_label(text: String, color: Color, font_size: int) -> Label:
 func _show_event_card() -> void:
 	if sim.pending_card.is_empty():
 		return
+	_tip("event_card")  # 排隊，等這張卡關掉再出現
 	_select(-1)
 	_set_tab(-1)
 	var card: Dictionary = sim.data.stories.events[sim.pending_card.id]
@@ -1527,6 +1566,8 @@ func _hide_event_panel() -> void:
 
 func _close_event_card() -> void:
 	_hide_event_panel()
+	if _flush_tips():
+		return
 	if sim.war_ready():
 		_show_war_prep()
 		return
@@ -2127,6 +2168,8 @@ func _refresh_building_card() -> void:
 	var lv := sim.building_level(loc)
 	var b: Dictionary = sim.data.buildings
 	var is_free := sim.is_free_plot(loc)
+	if is_free and sim.building_level(loc) <= 0:
+		_tip("free_plot")
 	var btype := sim.plot_type(loc)
 	var building_here: bool = String(sim.construction.get("loc", "")) == loc
 
@@ -3652,3 +3695,85 @@ func _close_war_report() -> void:
 	_hide_event_panel()
 	if not sim.pending_card.is_empty():
 		_show_event_card()  # 掌門被俘：接著跳贖金事件
+
+
+## 頂端警示條：戰事倒數最優先，其次上級震怒（不滿 60 以上），再來是暫緩納貢中。
+func _refresh_warning() -> void:
+	if _warn_btn == null:
+		return
+	var text := ""
+	var p := {"overlord": sim.overlord_name}
+	if sim.war_days_left() >= 0:
+		text = t("OV_HUD_WAR", p.merged({"n": sim.war_days_left()}))
+	elif sim.vassal and sim.displeasure >= 60.0:
+		text = t("OV_HUD_ANGRY", p.merged({"rel": tr(sim.overlord_relation_key()), "d": int(sim.displeasure)}))
+	elif sim.vassal and sim.tribute_withheld:
+		text = t("OV_HUD_WITHHELD", p)
+	_warn_btn.visible = text != ""
+	_warn_btn.text = text
+
+
+# ───────────────────────── 新手提示卡 ─────────────────────────
+# 每張只出現一次（看過的記在 Settings 的 tips_seen，不進存檔），設定頁可以關閉或重新顯示。
+# 提示 id 與順序在 data/tips.json；文字是翻譯表的 TIP_<ID>_T／TIP_<ID>_B。
+
+func _tip_seen(id: String) -> bool:
+	return id in (Settings.get_value("tips_seen") as Array)
+
+
+## 觸發一張提示：沒看過才出現；正在跳別的面板就先排隊。
+func _tip(id: String) -> void:
+	if not tips_enabled or not _gameplay_started or _choosing_founder or not bool(Settings.get_value("show_tips")):
+		return
+	if _tip_seen(id) or id in _tip_queue:
+		return
+	_tip_queue.append(id)
+	_flush_tips()
+
+
+## 每次畫面刷新時看一次條件（這些提示跟遊戲狀態有關，不是跟某個按鈕有關）。
+func _check_tips() -> void:
+	if not _gameplay_started or _choosing_founder:
+		return
+	_tip("welcome")
+	if sim.disciples.size() > 0 and _selected_id >= 0:
+		_tip("jobs")
+	if sim.vassal and sim.total_days >= 30:
+		_tip("overlord")
+	if sim.war_days_left() >= 0:
+		_tip("war")
+	if sim.total_days > 5 and sim.disciples.size() >= sim.capacity():
+		_tip("dorm_full")
+	for job in sim.data.jobs:
+		var loc := String(sim.data.jobs[job].get("location", ""))
+		if loc != "" and sim.uses_work_slots(loc) and sim.crowding_mult(loc) < 0.999:
+			_tip("work_slots")
+			break
+	_flush_tips()
+
+
+## 沒有別的面板開著時，跳出排在最前面的提示。回傳有沒有跳出來。
+func _flush_tips() -> bool:
+	if _tip_queue.is_empty() or _tip_showing:
+		return false
+	if _event_panel.visible or _duel_view.visible or sim.war_ready() or not sim.pending_card.is_empty():
+		return false
+	var id: String = _tip_queue.pop_front()
+	if _tip_seen(id):
+		return _flush_tips()
+	var seen: Array = (Settings.get_value("tips_seen") as Array).duplicate()
+	seen.append(id)
+	Settings.set_value("tips_seen", seen)
+	_tip_showing = true
+	_clear_event_box()
+	var p := {"overlord": sim.overlord_name}
+	_event_box.add_child(_label(t("TIP_%s_T" % id.to_upper(), p), C_JADE, 20))
+	_event_box.add_child(_wrap_label(t("TIP_%s_B" % id.to_upper(), p), C_INK, 15))
+	var ok := _card_button(tr("UI_TIP_OK"), "btn_green", func() -> void:
+		_tip_showing = false
+		_hide_event_panel()
+		_flush_tips())
+	ok.custom_minimum_size = Vector2(0, 42)
+	_event_box.add_child(ok)
+	_place_event_panel()
+	return true

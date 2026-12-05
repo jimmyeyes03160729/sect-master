@@ -52,12 +52,14 @@ func setup(map_data: Dictionary) -> void:
 	# 頂層氛圍節點：飄落花瓣與山嵐邊緣（留在 SectMap 同層級，確保在 HUD 與彈窗之下）
 	_init_petals()
 	if _fx_layer == null:
-		_fx_layer = Node2D.new()
+		var layer := PetalLayer.new()
+		layer.map_node = self
+		_fx_layer = layer
 		_fx_layer.z_index = 0
 		_fx_layer.draw.connect(_draw_atmosphere)
 		add_child(_fx_layer)
 	if is_node_ready():
-		set_process(true)
+		set_process(_animate_fallback_water)
 	# 手繪 2x 高清素材使用含 Mipmaps 的線性濾鏡，縮放不糊也不起鋸齒；無素材時維持像素最近鄰
 	if ArtLibrary.data().has("ppu"):
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -77,13 +79,18 @@ func set_buildings(new_levels: Dictionary, construction_loc: String, new_plot_ty
 
 
 ## 點擊判定用：建築在地圖上佔的範圍（單位：地圖像素），包含往上長的屋頂。
+## 點擊範圍：地基本身，加上建築圖實際畫出來的範圍（跟 _draw_anchored 同一套位置），
+## 圖比地基寬的部分也點得到。
 func building_hit_rect(loc_id: String) -> Rect2:
 	var r := _rect_of(map.locations[loc_id].rect)
-	var art: Variant = ArtLibrary.prop("buildings", _building_key(loc_id))
-	var h: float = r.size.y * T
-	if art != null and not (_building_key(loc_id) in ["plot", "construction"]):
-		h = maxf(h, art.size.y)
-	return Rect2(Vector2(r.position.x * T, r.end.y * T - h), Vector2(r.size.x * T, h))
+	var plot := Rect2(Vector2(r.position) * T, Vector2(r.size) * T)
+	var key := _building_key(loc_id)
+	var art: Variant = ArtLibrary.prop("buildings", key)
+	if art == null or key in ["plot", "construction"]:
+		return plot
+	var size: Vector2 = art.size
+	var pos: Vector2 = Vector2((r.position.x + r.size.x / 2.0) * T - size.x / 2.0, r.end.y * T - size.y) + art.offset
+	return plot.merge(Rect2(pos, size))
 
 
 func _building_key(loc_id: String) -> String:
@@ -103,7 +110,8 @@ func map_size_px() -> Vector2:
 
 
 func _ready() -> void:
-	set_process(true)
+	# 地圖本身只有在沒有手繪池塘、要畫程式水波時才每格更新；花瓣由 _fx_layer 自己更新、只重畫那一層
+	set_process(_animate_fallback_water)
 
 
 func _process(delta: float) -> void:
@@ -113,6 +121,10 @@ func _process(delta: float) -> void:
 			_water_timer = 0.0
 			_water_frame = 1 - _water_frame
 			queue_redraw()
+
+
+## 花瓣飄落（由 PetalLayer 每格呼叫，只重畫氛圍層，不重畫整張地圖）。
+func _tick_petals(delta: float) -> void:
 	if _fx_layer != null and not _petals.is_empty():
 		_petal_timer += delta
 		if _petal_timer >= 0.05:  # 約 20fps 更新花瓣即可，省 Web CPU
@@ -521,3 +533,12 @@ func _draw_gate(r: Rect2i, roof: Color, pillar: Color) -> void:
 	draw_rect(Rect2(p + Vector2(s.x - 6, 4), Vector2(3, s.y - 4)), pillar)
 	draw_rect(Rect2(p + Vector2(0, 1), Vector2(s.x, 4)), roof)
 	draw_rect(Rect2(p + Vector2(-1, 4), Vector2(s.x + 2, 1)), roof.darkened(0.3))
+
+
+## 氛圍層：自己每格更新花瓣，地圖本身可以保持靜止（網頁版省電）。
+class PetalLayer extends Node2D:
+	var map_node: Node2D
+
+	func _process(delta: float) -> void:
+		if map_node != null:
+			map_node._tick_petals(delta)

@@ -14,6 +14,7 @@ func _initialize() -> void:
 	SaveGame.delete()  # 截圖一律從新開局開始
 	_main = load("res://scenes/main.tscn").instantiate()
 	_main.run_founder_setup = false
+	_main.tips_enabled = false
 	root.add_child(_main)
 
 

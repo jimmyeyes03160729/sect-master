@@ -28,10 +28,10 @@ founder_appearance_smoke:sect-founder-ci
 member_rename_smoke:sect-rename-ci
 start_screen_smoke:sect-start-ci
 save_replace_smoke:sect-save-qa-ci
+web_performance_smoke:sect-web-qa-ci
 "
 # 已知會失敗、還沒修好的測試：照跑、印結果，但不擋發佈（修好後搬到上面）
 KNOWN_ISSUES="
-web_performance_smoke:sect-web-qa-ci
 "
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/sect-tests.XXXXXX")"

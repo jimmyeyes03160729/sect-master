@@ -1,5 +1,5 @@
 extends SceneTree
-## 上級宗門畫面截圖（開發檢查用）：議事大廳摘要、上級宗門面板、備戰畫面、戰報。
+## 上級宗門畫面截圖（開發檢查用）：議事大廳摘要與頂端警示、上級宗門面板、備戰畫面、戰報、新手提示卡。
 ## 會建立遊戲主畫面；請在 app 名稱以 sect-shot- 開頭的隔離專案副本執行，避免動到真存檔。
 ## 執行：godot --path <副本> --rendering-driver opengl3 --resolution 360x640 --script res://tests/overlord_screens.gd -- <輸出資料夾>
 
@@ -19,6 +19,7 @@ func _initialize() -> void:
 	SaveGame.delete()
 	_main = load("res://scenes/main.tscn").instantiate()
 	_main.run_founder_setup = false
+	_main.tips_enabled = false
 	root.add_child(_main)
 
 
@@ -49,6 +50,11 @@ func _process(_d: float) -> bool:
 			_main._on_war_fight()
 		26:
 			_save("ov_4_report.png")
+			_main._hide_event_panel()
+			_main.tips_enabled = true
+			_main._tip("overlord")
+		30:
+			_save("ov_5_tip.png")
 			return true
 	return false
 

@@ -100,6 +100,10 @@ TEXTS = {
     "OV_INDEP_CONFIRM": "確定翻臉",
     "OV_INDEP_WARN": "{overlord}會在 {d} 天後派 {n} 名弟子打上門。打贏就獨立；打輸要賠錢、貢金加重。確定嗎？",
     "OV_MASTER_INJURED": "掌門養傷中，還要 {n} 天",
+    # 頂端警示條（點了打開上級宗門面板）
+    "OV_HUD_WAR": "！{overlord}的人馬 {n} 天後殺到",
+    "OV_HUD_ANGRY": "！{overlord}{rel}（{d}／100）",
+    "OV_HUD_WITHHELD": "暫緩納貢中，{overlord}越來越不滿",
     # 備戰畫面
     "OV_WAR_TITLE_PUNISH": "{overlord}兵臨山門",
     "OV_WAR_TITLE_INDEPENDENCE": "獨立決戰",
