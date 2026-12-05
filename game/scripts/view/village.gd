@@ -95,6 +95,9 @@ func _ready() -> void:
 	_sync_chars()
 	_center_on_hall()
 	_refresh_hud()
+	var audio := get_node_or_null("/root/SectAudio")
+	if audio != null:
+		audio.play_music("sect")
 	if sim.stage == 0 and sim.time < 0.01:
 		_queue_modal({"type": "intro"})
 
@@ -207,6 +210,7 @@ func _build_world() -> void:
 	_world = Node2D.new()
 	add_child(_world)
 	_ground = Node2D.new()
+	_ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_ground.draw.connect(_draw_ground)
 	_world.add_child(_ground)
 	_overlay = Node2D.new()
@@ -241,33 +245,32 @@ func _iso_tex(id: String) -> Texture2D:
 
 
 func _draw_ground() -> void:
-	var w := int(sim.cfg.grid.w)
-	var h := int(sim.cfg.grid.h)
+	# 地面是整片連續貼圖（tools/make_ground.py 產生），不用一格一格的等角地塊，免得格線像鱗片
+	var w := float(sim.cfg.grid.w)
+	var h := float(sim.cfg.grid.h)
 	var gate := sim.gate()
 	var hall_door := sim.door_of(sim._of_type("hall")[0]) if not sim._of_type("hall").is_empty() else gate
-	# 先畫遠的（x+y 小），近的蓋在上面，地塊的厚度只會在地圖邊緣露出來
-	for s in range(0, w + h - 1):
-		for x in range(maxi(0, s - h + 1), mini(w, s + 1)):
-			var y := s - x
-			var p := Vector2i(x, y)
-			var inside := sim.in_area(p)
-			var id := "grass"
-			var hsh := (x * 73856093) ^ (y * 19349663)
-			if x == gate.x and y >= hall_door.y:
-				id = "stone" if (hsh % 5) != 0 else "stone_moss"
-			elif not inside:
-				id = "bamboo_ground" if hsh % 7 == 0 else "grass"
-			elif hsh % 9 == 0:
-				id = "grass_flowers"
-			elif hsh % 11 == 0:
-				id = "grass_pebbles"
-			var tex := _iso_tex(id)
-			if tex == null:
-				continue
-			var top := scr(x, y)
-			var sz := Vector2(T, T * tex.get_height() / tex.get_width()) * 1.04
-			var mod := Color(1, 1, 1) if inside or id.begins_with("stone") else Color(0.78, 0.84, 0.74)
-			_ground.draw_texture_rect(tex, Rect2(top - Vector2(sz.x / 2.0, 1.5), sz), false, mod)
+	var grass: Texture2D = _ground_tex("ground_grass")
+	var stone: Texture2D = _ground_tex("ground_path")
+	# 浮島的土層側面（右下、左下兩面）
+	var depth := 56.0
+	var e1 := [scr(w, 0), scr(w, h)]
+	var e2 := [scr(0, h), scr(w, h)]
+	_ground.draw_colored_polygon(PackedVector2Array([e1[0], e1[1], e1[1] + Vector2(0, depth), e1[0] + Vector2(0, depth)]), Color("#8a6446"))
+	_ground.draw_colored_polygon(PackedVector2Array([e2[0], e2[1], e2[1] + Vector2(0, depth), e2[0] + Vector2(0, depth)]), Color("#a47a52"))
+	for k in [0.35, 0.7]:
+		_ground.draw_line(e1[0] + Vector2(0, depth * k), e1[1] + Vector2(0, depth * k), Color(0.35, 0.22, 0.12, 0.35), 3.0)
+		_ground.draw_line(e2[0] + Vector2(0, depth * k), e2[1] + Vector2(0, depth * k), Color(0.35, 0.22, 0.12, 0.35), 3.0)
+	_ground.draw_polyline(PackedVector2Array([e2[0] + Vector2(0, depth), e2[1] + Vector2(0, depth), e1[0] + Vector2(0, depth)]), Color("#4a3322"), 5.0)
+	# 整片草地；地盤外稍微暗一點
+	_tex_poly(_cells_poly(0, 0, w, h), grass, Color(0.82, 0.88, 0.8))
+	var a := sim.area
+	_tex_poly(_cells_poly(a[0], a[1], a[2], a[3]), grass, Color(1, 1, 1))
+	_ground.draw_polyline(_cells_poly(0, 0, w, h, true), Color("#5c7a3c"), 4.0)
+	# 山門大道：從議事大廳門口直直通到地圖邊
+	var road := _cells_poly(gate.x, hall_door.y, 1, h - hall_door.y)
+	_tex_poly(road, stone, Color(1, 1, 1))
+	_ground.draw_polyline(_cells_poly(gate.x, hall_door.y, 1, h - hall_door.y, true), Color(0.42, 0.36, 0.26, 0.5), 3.0)
 	# 山門：大道盡頭兩根燈籠柱
 	var pole := _iso_tex("lantern_pole")
 	if pole != null:
@@ -275,6 +278,31 @@ func _draw_ground() -> void:
 			var b := scr(gate.x + 0.5 + dx, gate.y + 1.0)
 			var ps := Vector2(pole.get_width(), pole.get_height()) * 0.75
 			_ground.draw_texture_rect(pole, Rect2(b - Vector2(ps.x / 2.0, ps.y - 8), ps), false)
+
+
+func _ground_tex(id: String) -> Texture2D:
+	var path := "res://assets/art/hand/iso/%s.png" % id
+	if not _tex.has(path):
+		_tex[path] = load(path) if ResourceLoader.exists(path) else null
+	return _tex[path]
+
+
+## 格子範圍 (x, y, w, h) 在畫面上的菱形四角；closed 時多接回起點（畫框線用）。
+func _cells_poly(x: float, y: float, w: float, h: float, closed := false) -> PackedVector2Array:
+	var pts := PackedVector2Array([scr(x, y), scr(x + w, y), scr(x + w, y + h), scr(x, y + h)])
+	if closed:
+		pts.append(pts[0])
+	return pts
+
+
+func _tex_poly(pts: PackedVector2Array, tex: Texture2D, mod: Color) -> void:
+	if tex == null:
+		_ground.draw_colored_polygon(pts, Color("#a2c072") * mod)
+		return
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append(p / tex.get_size())
+	_ground.draw_colored_polygon(pts, mod, uvs, tex)
 
 
 ## 地盤邊界（虛線框）與擺放中的格子顏色。
@@ -285,6 +313,10 @@ func _draw_overlay() -> void:
 		_overlay.draw_dashed_line(corners[i], corners[(i + 1) % 4], Color(1, 0.97, 0.85, 0.55), 4.0, 16.0)
 	if _placing == "":
 		return
+	for i in range(int(a[2]) + 1):  # 擺放時才淡淡顯示格線
+		_overlay.draw_line(scr(a[0] + i, a[1]), scr(a[0] + i, a[1] + a[3]), Color(1, 1, 1, 0.18), 2.0)
+	for i in range(int(a[3]) + 1):
+		_overlay.draw_line(scr(a[0], a[1] + i), scr(a[0] + a[2], a[1] + i), Color(1, 1, 1, 0.18), 2.0)
 	var n := int(sim.item_cfg(_placing).size)
 	var ok := sim.place_block_reason(_placing, _ghost_cell.x, _ghost_cell.y) == ""
 	for dx in n:
@@ -320,15 +352,25 @@ func _make_object(type: String) -> Node2D:
 	if tex != null:
 		var n := float(sim.item_cfg(type).size)
 		sp.offset = _object_offset(type, tex, n)
+		sp.scale = Vector2.ONE * _object_scale(type, tex, n)
 	node.add_child(sp)
 	return node
 
 
+## 平面類（靈田、煉器坊的圍欄、蓮池）圖的四個角就是佔地四角：縮到剛好等於佔地寬，底角對齊佔地底角。
+## 有屋頂的建築與裝飾：圖底（含地面影子）對齊佔地底角，影子比佔地寬一點沒關係。
+const FLAT_ITEMS := ["field", "training", "pond"]
+
+
+func _object_scale(type: String, tex: Texture2D, n: float) -> float:
+	return n * T / tex.get_width() if type in FLAT_ITEMS else 1.0
+
+
+## Sprite2D 的 offset 是縮放前的座標，所以要除以縮放倍率。
 func _object_offset(type: String, tex: Texture2D, n: float) -> Vector2:
-	var pad := 10.0 if sim.is_decor(type) else 14.0
-	if type == "pond" or type == "field":
-		pad = 26.0
-	return Vector2(-tex.get_width() / 2.0, n * H / 2.0 - tex.get_height() + pad)
+	var k := _object_scale(type, tex, n)
+	var pad := 0.0 if type in FLAT_ITEMS else 4.0
+	return Vector2(-tex.get_width() / 2.0, (n * H / 2.0 + pad) / k - tex.get_height())
 
 
 # ───────────────────────── 角色 ─────────────────────────
@@ -487,7 +529,7 @@ func _building_at_screen(pos: Vector2) -> Dictionary:
 		var sp: Sprite2D = node.get_child(0)
 		if sp.texture == null:
 			continue
-		var r := Rect2(node.position + sp.offset, sp.texture.get_size()).grow(-12)
+		var r := Rect2(node.position + sp.offset * sp.scale, sp.texture.get_size() * sp.scale).grow(-12)
 		if r.has_point(wp) and node.position.y > best_y:
 			best_y = node.position.y
 			best = o
@@ -504,6 +546,7 @@ func _start_placing(type: String) -> void:
 	var n := int(sim.item_cfg(type).size)
 	if tex != null:
 		_ghost.offset = _object_offset(type, tex, n)
+		_ghost.scale = Vector2.ONE * _object_scale(type, tex, n)
 	_ghost.show()
 	# 先找畫面中央附近第一個能蓋的位置
 	var center := _cell_at(get_viewport_rect().size / 2.0)

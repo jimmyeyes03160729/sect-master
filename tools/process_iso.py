@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""第十一批：等角地塊、建築、裝飾（ART_SPEC 第十一批）。
+"""第十一批：等角建築、裝飾（ART_SPEC 第十一批）。地面不用等角地塊（拼起來像鱗片），改用 tools/make_ground.py 產生的整片貼圖。
 輸入 art_src/iso/iso_11a_tiles／11b_buildings1／11b_buildings2／11c_decor_gemini.jpeg（米白底）
 輸出 game/assets/art/hand/iso/<id>.png，並寫 game/data/art.json 的 iso。
 地塊寬一律縮成 TILE_W；建築寬縮成 佔地格數 × TILE_W × 1.04；裝飾寬約 0.9 格（池塘 2 格）。
@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art_src" / "iso"
 TILE_W = 128
 SHEETS = [
-    ("iso_11a_tiles_gemini.jpeg", 4, 3, ["grass", "grass_flowers", "grass_pebbles", "dirt", "stone", "stone_moss", "planks", "water", "cliff", "bamboo_ground", "soil", "jade"], "tile"),
     ("iso_11b_buildings1_gemini.jpeg", 3, 2, ["hall", "inn", "restaurant", "pill_shop", "weapon_shop", "tea_house"], "building"),
     ("iso_11b_buildings2_gemini.jpeg", 3, 2, ["alchemy", "dorm", "meditation", "library", "training", "field"], "building"),
     ("iso_11c_decor_gemini.jpeg", 4, 3, ["lantern", "peach_tree", "pine", "rock", "incense", "bench", "bamboo", "flowerbed", "pond", "signpost", "well", "lantern_pole"], "decor"),

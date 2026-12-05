@@ -1,6 +1,6 @@
 # 摸魚掌門人（sect-master）— AI 協作說明
 
-這是手機豎屏的修仙宗門經營遊戲專案。所有 AI（Claude、Codex/ChatGPT、Gemini、OpenCode）進到這個資料夾，都先讀這份檔案。
+這是手機豎屏的修仙經營遊戲專案（第 2 版「修仙村物語」，照開羅《冒險村物語》的玩法）。所有 AI（Claude、Codex/ChatGPT、Gemini、OpenCode）進到這個資料夾，都先讀這份檔案。
 
 ## 開工前必讀
 
@@ -10,13 +10,13 @@
 
 ## 目前進度
 
-- 階段：**第 1 階段「核心原型」完成（等手機實測）；第 2 版「修仙村物語」第 ② 步第一版完成（標題頁新版試玩入口）**
-- 第 1 階段範圍：宗門地圖與建築、5 名弟子 AI 走動、即時時間與月結算、指派與偷懶
-- 過關條件：弟子自己行動，而且看起來好笑
-- 已完成：宗門地圖（手繪素材）、5 名弟子效用 AI（幹活／摸魚／睡覺／偷練／八卦／下山）、尋路走動、月結與納貢、指派職司、「盯著他」、執法長老（自動巡邏抓偷懶、作風、門規罰法、「抓到了」演出）、宗門建築（開局只有破議事大廳、點地基建造／升級、四級外觀、雜役施工、等級加成、破爛建築出事）、日誌、時間暫停與 1/2/4 倍速、自動存檔（單一存檔，月結／事件／指令／切到背景時覆寫，「設定」頁可「放棄宗門，重開一局」）、弟子腳下名牌（設定頁可關）、事件卡（73 個，跳卡時暫停，部分有插圖）、招收弟子（弟子房等級決定人數；上門拜師／撿孤兒／人牙子事件；議事大廳辦收徒大會）、經營頁（倉庫、兩個城鎮價格、賣給收貨商人或派行商、任務榜的接案與黑道委託、黑道結仇的報復事件、書鋪）、大地圖（拖曳捲動、雙指／滾輪縮放）與 7 種新設施（藏經閣、祖師堂、聚靈陣、演武場、煉器房、靈獸園、符籙堂，四級圖都已套用）、弟子屬性（根骨、五行靈根、技藝熟練度、志向）、掌門（數值、地圖上走動、掌門卡）、功法與藏經閣（15 本功法、書鋪、任務與事件取得）、香火信仰（只給掌門用）、宗門氣運、龍脈、比武（演武場一對一自動戰鬥：點到為止／生死格鬥）、上級宗門（不滿值、來函、欠款、送禮、贖身、翻臉獨立）與守山門之戰（備戰畫面、具名文字戰報、弟子戰死、掌門戰敗緩衝）、頂端警示條與新手提示卡、工務／傳功／外務長老、臥底（上級宗門與黑道）、宗門升星（1 星升 2 星）、開場三頁（健康忠告、摸魚工作室、水墨主標題）
+- 2026-12-05 使用者決定**刪除整個第 1 版**（正面俯視宗門與 SectSim、長老、比武、上級宗門、臥底、升星、功法、事件卡等全部系統、舊資料、舊美術、舊測試）。舊東西都在 git 歷史裡（刪除前最後一版是 commit ff236ba），要參考時用 `git show ff236ba:<路徑>` 看，不要直接搬回來，照第 2 版玩法重新設計。
+- 已完成（第 2 版）：
+  - 開場三頁（健康忠告、摸魚工作室、水墨主標題），「繼續經營」「創立宗門」（已有存檔要按兩次）。
+  - 等角地圖（整片草地與石板路貼圖、浮島邊緣）、拖曳與縮放、建造選單與擺放預覽、拆除、開墾。
+  - 散修上山消費與滿意度、宗門人氣、收散修為弟子、弟子上工產出／摸魚／睡覺、月俸、組合、引導式開放（5 步）、頭上跳字、自動存檔。
 - 網頁試玩版：https://jimmyeyes.com/sect-master-web/ （公開 repo `sect-master-web` 只放匯出結果）
-- 還沒做：手機實機回饋
-- 第 2 階段接下來（第 2 版修仙村物語，見 GDD）：② 自由擺放地圖、建造選單、裝飾、組合 → ③ 散修上山消費、店鋪、宗門人氣 → ④ 橫條冒險任務 → ⑤ 轉職裝備、參悟解鎖、排行榜、妖獸攻山門 → ⑥ 精簡舊系統
+- 接下來（見 GDD 實作順序）：④ 橫條冒險任務 → ⑤ 弟子轉職與裝備、參悟解鎖、小目標、年度排行榜、妖獸攻山門 → ⑥ 依需要重做舊系統（先問使用者要哪些）。
 
 ## 怎麼跑
 
@@ -24,32 +24,30 @@
 - 全部無畫面測試（改了程式或平衡數值一定要跑）：`tools/run_tests.sh <godot 執行檔>`。
   會把 `game/` 複製到暫存資料夾、依各測試要求改專案名稱再跑，不會碰到真正的存檔；每個測試要結束代碼 0 且印出 PASS，超過 300 秒（`TIME_LIMIT`）沒結束算失敗。
   新增測試時，把「測試檔名:專案名稱」加進腳本裡的 `REQUIRED` 清單；已知會失敗、暫時不擋發佈的放 `KNOWN_ISSUES`（目前沒有）。
-  只跑單一模擬測試：`godot --headless --path game --script res://tests/sim_smoke.gd`（第一次先 `--import`）。
-- 更新網頁試玩版：`tools/publish_web.sh <godot 執行檔>`（先跑 `tools/run_tests.sh`，有任何測試沒過就停止；全過才匯出 Web〔無執行緒版，GitHub Pages 可直接跑〕並推到 `sect-master-web`）。
-- 截圖檢查（需要顯示環境，Linux 可用 xvfb-run）：
-  `godot --path game --rendering-driver opengl3 --resolution 360x640 --script res://tests/screenshot.gd -- <輸出資料夾>`
+  只跑模擬測試：`godot --headless --path game --script res://tests/village_smoke.gd`（第一次先 `--import`）。
+- 更新網頁試玩版：`tools/publish_web.sh <godot 執行檔>`（先跑 `tools/run_tests.sh`，有任何測試沒過就停止；全過才匯出 Web〔無執行緒版〕並推到 `sect-master-web`）。
+- 截圖檢查（需要顯示環境，Linux 可用 xvfb-run；要在專案名稱改成 `sect-village-` 開頭的副本跑）：
+  `godot --path <副本> --rendering-driver opengl3 --resolution 360x640 --script res://tests/village_view_smoke.gd -- <輸出前綴>`
 
 ## 程式架構
 
-- `game/scripts/sim/`：模擬層（`SectSim`、`Disciple`、`DuelSim` 比武、`OverlordRules` 上級宗門與守山門之戰），不碰任何畫面節點，只回傳事件與翻譯 key。
-- `game/scripts/view/`：表現層（主畫面分成 `main_base.gd`→`main_hud.gd`→`main_cards.gd`→`main_business.gd`→`main_duel.gd`→`main.gd` 一層接一層繼承，各檔開頭寫了負責哪些畫面；前面的檔要呼叫後面的函式，要在 `main_base.gd` 底部加同簽名空殼。`start_screen.gd` 開場三頁、`SectMap` 地圖與尋路、`DiscipleSprite` 小人、`NineStyle` 手繪 UI 九宮格樣式、`DuelView` 比武畫面、`ArtLibrary` 素材索引、`PixelArt` 佔位像素圖）。
-- `game/scripts/core/game_data.gd`：讀 `game/data/*.json`。`settings.gd`：顯示設定（`user://settings.cfg`，跟存檔分開）。`save_game.gd`：單一存檔（`user://sect_save.dat`，Godot store_var 格式），`SectSim.to_save()／load_save()` 負責內容；新增模擬層欄位要加進 `SAVE_FIELDS`。
-- 平衡數值全部在 `game/data/`：`activities.json`（弟子 AI 打分）、`traits.json`（個性）、`jobs.json`（職司產出）、`economy.json`（價格、月俸、納貢、AI 參數、執法長老）、`buildings.json`（建築造價、施工量、等級加成）、`stories.json`（事件卡，由 `tools/stories_src.py` 產生，改文案請改原稿）、`market.json`（城鎮、價格、行商風險、書鋪）、`missions.json`（任務榜委託）、`talents.json`（五行、技藝、志向）、`techniques.json`（功法，戰鬥類有 `duel` 招式）、`duel.json`（比武）、`overlord.json`（上級宗門、戰爭、戰敗緩衝）、`tips.json`（新手提示卡的 id 與順序）、`war.json`（戰報句型，由 `tools/war_src.py` 產生，連同 `WAR_`／`OV_` 開頭的翻譯一起改原稿）、`events.json`（日誌文案與下山結果）、`map.json`（宗門地圖）。
-- 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key，不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
-- 美術：Gemini 原圖放 `art_src/`，用 `python tools/process_art.py` 去背切圖到 `game/assets/art/hand/`，再登記在 `game/data/art.json`（由 `ArtLibrary` 讀取，沒登記的退回 `PixelArt` 程式佔位圖）。規格見 `docs/ART_SPEC.md`。
-- 字型：`game/assets/fonts/jf-openhuninn-2.1.ttf`（jf open 粉圓，SIL OFL 1.1，可商用，授權見同資料夾）。
+- `game/scripts/sim/village_sim.gd`（`VillageSim`）：模擬層。格子佔用、AStarGrid2D 尋路、散修、弟子、人氣、組合、引導式開放、`to_save()／load_save()`（新增欄位要加進 `SAVE_FIELDS`）。不碰畫面節點，`tick(dt)`（單位：天）回傳事件陣列。
+- `game/scripts/view/`：`main.gd`（入口：開場三頁 → 修仙村）、`start_screen.gd`（開場三頁）、`village.gd`（修仙村主畫面：等角地圖、相機、建造、面板、提示卡、存檔 `user://village_save.dat`）、`village_char.gd`（角色）、`float_text.gd`（頭上跳字）、`nine_style.gd`（手繪 UI 九宮格）。
+- `game/scripts/core/`：`game_data.gd`（讀 `data/names.json`、`data/village.json`）、`sect_audio.gd`（音樂與音效，autoload `SectAudio`）。
+- 平衡數值全部在 `game/data/village.json`（建築、裝飾、組合、引導步驟、散修、人氣、弟子）；`names.json` 姓名；`art.json` 美術索引（`iso` 建築與裝飾、`looks` 角色外觀）。
+- 翻譯表：`game/i18n/strings.csv`（keys, zh_TW, zh_CN, en）。新增文字一定要加 key（第 2 版用 `V_` 開頭），不要把中文寫死在程式碼裡。en 欄位留空會自動退回繁中。
+- 美術：Gemini 原圖放 `art_src/`（`iso/`、`chars_v2/`、`brand/`、`ui/`）；`tools/process_iso.py`（建築與裝飾）、`tools/process_chars_v2.py`（角色）切圖到 `game/assets/art/hand/`；地面貼圖由 `tools/make_ground.py` 產生。規格見 `docs/ART_SPEC.md`。
+- 字型：`game/assets/fonts/jf-openhuninn-2.1.ttf`（jf open 粉圓，SIL OFL 1.1，可商用）；標題毛筆字子集 `sect-title-brush.ttf`。
 
 ## 不可違反的已定決策
 
 - 引擎 Godot 4 + GDScript；手機固定豎屏；單機買斷、無課金。
-- 模擬層與表現層分離：模擬層以「每日 tick」推進、不依賴畫面，要能無畫面高速跑。
-- 事件、功法、法寶、姓名、戰報句型一律放資料檔，不寫死在程式碼。
-- 所有顯示文字走翻譯表：繁體中文為主，預留簡中、英文欄位。
-- 第 2 版是「修仙村物語」：照《冒險村物語》的玩法（散修上山消費、收為弟子、自由擺放地圖與組合、橫條自動冒險任務、一個月約 1 分鐘），見 GDD「第 2 版：開羅式改版」。
-- 美術：軟萌厚線 2D 手繪風；第 2 版地圖改成《冒險村物語》的斜 45 度等角視角（2026-12-05 使用者改定，取代正面 3/4 俯視；ART_SPEC 第十一批），規格見 `docs/ART_SPEC.md`。
-- 掌門死亡 = 遊戲結束；但戰敗先走「戰敗緩衝」事件，不直接死。
-- 所有角色都沒有壽命限制。
-- 有「宗門人氣」（2026-12-05 使用者改定，決定上山散修的多寡與資質）；正魔指數照留（內部 -100~+100，畫面只顯示 偏正／中立／偏魔）。
+- 模擬層與表現層分離：模擬層不依賴畫面，要能無畫面高速跑。
+- 數值、姓名等一律放資料檔，不寫死在程式碼；所有顯示文字走翻譯表（繁中為主，預留簡中、英文）。
+- 第 2 版是「修仙村物語」：照《冒險村物語》的玩法（散修上山消費、收為弟子、自由擺放地圖與組合、橫條自動冒險任務、一個月約 1 分鐘），見 GDD。
+- 美術：軟萌厚線 2D 手繪風、斜 45 度等角視角；地面用整片貼圖，不用一格一格的地塊（使用者覺得像鱗片）。
+- 開局是引導式：一開始只有「建造」「弟子」，完成小目標才逐步開放。
+- 有「宗門人氣」；所有角色都沒有壽命限制。
 - 單一存檔、自動覆寫、不能讀檔重來。
 
 ## 協作規則
@@ -65,17 +63,17 @@
 sect-master/
 ├─ AGENTS.md / CLAUDE.md / GEMINI.md   AI 協作說明（內容相同）
 ├─ docs/GDD.md                          企劃書
+├─ docs/ART_SPEC.md                     美術規格書（給 Gemini）
 └─ game/                                Godot 專案
-   ├─ data/                             平衡數值與事件資料（JSON）
+   ├─ data/                             village.json、names.json、art.json
    ├─ i18n/                             翻譯表
    ├─ scripts/sim|view|core/            模擬層／表現層／共用
-   ├─ scenes/                           場景
-   └─ tests/                            無畫面測試與截圖腳本
+   ├─ scenes/                           main.tscn（入口）、village.tscn
+   └─ tests/                            無畫面測試與截圖
 tools/publish_web.sh                    匯出並發佈網頁試玩版（發佈前先跑 run_tests.sh）
 tools/run_tests.sh                      全部無畫面測試（隔離專案副本、時間上限）
-tools/process_art.py                    Gemini 原圖去背、切圖、縮放
+tools/process_iso.py、process_chars_v2.py、make_ground.py、process_art.py（共用去背切圖）
 art_src/                                Gemini 原圖（底稿）
-docs/ART_SPEC.md                        美術規格書（給 Gemini）
 build/                                  匯出暫存（不進 git）
 ```
 
@@ -124,3 +122,4 @@ build/                                  匯出暫存（不進 git）
 - 2026-12-05 Claude：第十一批 Gemini 圖已收進 `art_src/iso/`（地塊、建築兩張、裝飾、散修 4 種）。使用者定案全部角色改成第十一批散修的新風格：拿掉紙娃娃與職司服裝、每種外觀一張斜向走路圖＋一張動作圖（地圖與比武共用，取代舊 16 套出招姿勢）、散修外觀＝弟子外觀（共 12 種）、掌門開局三選一。GDD「第 2 版」視角一段已補；ART_SPEC 新增第十二批（26 張角色圖的提示詞與清單）。
 - 2026-12-05 Claude：第十二批 26 張新風格角色圖已收進 `art_src/chars_v2/`（散修走路圖從 `art_src/iso/` 複製一份統一命名），`tools/process_chars_v2.py` 切成 15 種外觀（散修／弟子 12 種、掌門 3 種）的 `chars_v2/<外觀>_walk.png`（4 方向 × 3 幀）與 `<外觀>_act.png`（摸魚、睡覺、打坐、幹活、施法、揮砍、被打中、跪地），每格 128 像素、腳底對齊，登記在 `art.json` 的 `looks`，外觀名稱 `LOOK_*`。遊戲還沒改用（下一步等角地圖一起接）。
 - 2026-12-05 Claude：第 2 版第 ② 步第一版「修仙村物語」（GDD「第 2 版」實作順序下補了一段，本地與線上版都改）：新模擬層 `scripts/sim/village_sim.gd`（`VillageSim`，格子佔用、AStarGrid2D 尋路、散修上山消費與滿意度、宗門人氣、收散修為弟子、弟子上工產出與摸魚睡覺、組合、引導式開放、`to_save／load_save`），數值在 `data/village.json`（散修外觀清單也在這，模擬層不讀 art.json）；新主畫面 `scenes/village.tscn`＋`scripts/view/village.gd`（等角地塊、y 排序的建築／裝飾／角色、拖曳與縮放、建造選單＋擺放預覽、建築資訊與拆除、弟子名冊、引導提示卡、拜師卡、頭上跳字，存檔 `user://village_save.dat` 跟舊宗門分開）＋`village_char.gd`（第十二批角色圖）。`tools/process_iso.py` 切第十一批等角素材到 `assets/art/hand/iso/`、`art.json` 的 `iso`。標題頁新增「修仙村物語（新版試玩）」按鈕（`StartScreen.village_requested`），舊的繼續／新的宗門照舊。翻譯 `V_*`。新測試 `village_smoke`（自動策略玩一年、存讀檔一致）、`village_view_smoke`（app 名稱要 sect-village- 開頭，有輸出參數時順便截圖）已加進 `run_tests.sh`。
+- 2026-12-05 Claude：使用者決定「舊的全刪除」：刪掉整個第 1 版（SectSim 與所有舊系統、main_* 主畫面、SectMap、DuelView、ArtLibrary、SaveGame、Settings、舊資料檔 23 個、舊美術〔正面俯視建築、紙娃娃、比武、事件插圖、等角地塊〕、舊原圖、舊工具、舊測試 25 個、舊截圖），刪除前最後一版是 ff236ba。`main.tscn` 改成入口：開場三頁 → 修仙村（「創立宗門」在已有存檔時要按兩次），主標題插圖改用等角議事大廳與新風格角色；`GameData` 只讀 names／village；`art.json` 只留 iso 與 looks；翻譯表 1590 行 → 約 170 行；`run_tests.sh` 只剩 village_smoke、village_view_smoke、start_screen_smoke。地面改成整片連續貼圖（`tools/make_ground.py` 產生草地與石板路，使用者說等角地塊像鱗片），地圖邊緣是浮島土層，格線只在擺放時淡淡出現；靈田、煉器坊、蓮池這類平面建築縮到剛好等於佔地寬、底角對齊（使用者說靈田跟格子不平行），其他建築圖底對齊佔地底角。GDD 改成 v0.2 只描述修仙村物語，ART_SPEC 改成 v0.3 只留第十～十二批。

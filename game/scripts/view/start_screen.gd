@@ -2,14 +2,12 @@ extends Control
 ## 開場三頁，照《摸魚修仙傳》的開場：
 ##   第 1 頁：健康遊戲忠告（玄墨底、淡金框、四句忠告＋隨機摸魚護眼提示＋適齡提示）
 ##   第 2 頁：「摸魚工作室」出品（暖宣紙、水墨遠山、工作室徽記圖 ui/studio_moyu.png）
-##   第 3 頁：主標題（插圖背景：有 art.json 的 ui.title_bg 就用，沒有就程式畫水墨遠山＋宗門＋摸魚的弟子；
-##            置中宣紙卷軸、毛筆標題〔有 ui.title_logo 就用圖〕、毛筆風選單）
+##   第 3 頁：主標題（插圖背景：有 ui/title_bg.png 就用，沒有就程式畫水墨遠山＋等角議事大廳＋摸魚的掌門與弟子；
+##            置中宣紙卷軸、毛筆標題〔有 ui/title_logo.png 就用圖〕、毛筆風選單）
 ## 第 1、2 頁點任一處或按「略過開場」都能跳過。訊號與按鈕文字不變（測試用文字找按鈕）。
 
 signal continue_requested
 signal new_game_requested
-signal gm_duel_requested
-signal village_requested  ## 第 2 版「修仙村物語」試玩入口（新版能完整玩之後會取代舊宗門）
 
 const BRUSH_FILE = preload("res://assets/fonts/sect-title-brush.ttf")  # 只有「摸魚掌門人」幾個字，其他字要退回粉圓
 const BODY_FONT = preload("res://assets/fonts/jf-openhuninn-2.1.ttf")
@@ -63,10 +61,10 @@ func _ready() -> void:
 	for i in 22:
 		_motes.append({"x": rng.randf(), "y": rng.randf(), "vx": rng.randf_range(-0.012, -0.004),
 			"vy": rng.randf_range(0.008, 0.022), "r": rng.randf_range(1.6, 3.8)})
-	var bg: Variant = ArtLibrary.get_art("ui", "title_bg")
-	_title_bg = bg.texture if bg != null else null
-	var logo: Variant = ArtLibrary.get_art("ui", "title_logo")
-	_title_logo = logo.texture if logo != null else null
+	_title_bg = _opt_tex("res://assets/art/hand/ui/title_bg.png")
+	_title_logo = _opt_tex("res://assets/art/hand/ui/title_logo.png")
+	for p in ["iso/hall", "chars_v2/bun_act", "chars_v2/master_old_act", "chars_v2/twinbun_act"]:
+		_opt_tex("res://assets/art/hand/%s.png" % p)
 	_canvas = Control.new()
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -291,26 +289,42 @@ func _draw_title_scene(sz: Vector2) -> void:
 	var base_y := sz.y * 0.63
 	if is_instance_valid(_content) and _content.position.y > 0.0:
 		base_y = minf(base_y, _content.position.y - 26.0)  # 殿前的人不要被選單卷軸擋住
-	var hall: Variant = ArtLibrary.get_art("buildings", "hall_4")
-	if hall != null:
-		var tex: Texture2D = hall.texture
+	var tex := _opt_tex("res://assets/art/hand/iso/hall.png")
+	if tex != null:
 		var aspect := tex.get_height() / maxf(tex.get_width(), 1.0)
 		var room := base_y - sz.y * 0.215  # 不要蓋到標題與副標
 		var w := minf(minf(sz.x * 0.78, 400.0), room / aspect)
 		var h := w * aspect
 		_canvas.draw_texture_rect(tex, Rect2(Vector2(sz.x * 0.5 - w * 0.5, base_y - h), Vector2(w, h)), false)
 	# 殿前：掌門坐在台階上發呆，一個弟子睡覺、一個弟子摸魚
-	_draw_char("disciple_bun", "sleep", Vector2(sz.x * 0.14, base_y + 2.0), 2.0)
-	_draw_char(String(ArtLibrary.data().get("master_skin", "sect_master")), "sit", Vector2(sz.x * 0.50, base_y + 8.0), 2.1)
-	_draw_char("disciple_twinbun", "sit", Vector2(sz.x * 0.87, base_y + 2.0), 2.0)
+	_draw_char("bun", 1, Vector2(sz.x * 0.14, base_y + 2.0), 0.62, false)      # 睡覺
+	_draw_char("master_old", 0, Vector2(sz.x * 0.50, base_y + 8.0), 0.68, false)  # 掌門坐著摸魚
+	_draw_char("twinbun", 0, Vector2(sz.x * 0.87, base_y + 2.0), 0.62, true)     # 摸魚
 
 
-func _draw_char(skin: String, pose: String, feet: Vector2, scale_px: float) -> void:
-	var fr: Variant = ArtLibrary.character_frame(skin, "down", 0, pose)
-	if fr == null:
+var _tex_cache: Dictionary = {}
+
+
+## 圖要在 _ready 先載好：在 _draw 裡才 load 的話，相容模式（網頁版）第一次畫出來會是白色方塊。
+func _opt_tex(path: String) -> Texture2D:
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _tex_cache[path]
+
+
+## 第十二批角色動作圖（chars_v2/<外觀>_act.png，4×2 格、每格 128）第一列的第 col 格。
+func _draw_char(look: String, col: int, feet: Vector2, scale_px: float, flip: bool) -> void:
+	var tex := _opt_tex("res://assets/art/hand/chars_v2/%s_act.png" % look)
+	if tex == null:
 		return
-	var s: Vector2 = fr.size * scale_px
-	_canvas.draw_texture_rect(fr.texture, Rect2(feet - Vector2(s.x * 0.5, s.y), s), false)
+	var cell := 128.0
+	var s := Vector2(cell, cell) * scale_px
+	if flip:  # 動作圖面向左下，往右看就左右翻轉
+		_canvas.draw_set_transform(feet, 0.0, Vector2(-1, 1))
+	else:
+		_canvas.draw_set_transform(feet, 0.0, Vector2.ONE)
+	_canvas.draw_texture_rect_region(tex, Rect2(Vector2(-s.x * 0.5, -s.y), s), Rect2(col * cell, 0, cell, cell))
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_cover(tex: Texture2D, rect: Rect2) -> void:
@@ -406,9 +420,6 @@ func _build_title() -> void:
 	if _settings:
 		_build_settings()
 	else:
-		var village := _button(tr("UI_START_VILLAGE"), func() -> void: _click(); village_requested.emit())
-		village.name = "Village"
-		_content.add_child(village)
 		var resume := _button(tr("UI_START_CONTINUE"), func() -> void: _click(); continue_requested.emit())
 		resume.name = "Continue"
 		resume.disabled = not has_save
@@ -418,9 +429,6 @@ func _build_title() -> void:
 		_content.add_child(new_game)
 		if _audio() != null:
 			_content.add_child(_button(tr("UI_START_AUDIO"), func() -> void: _click(); _settings = true; _show_stage(2)))
-		var gm_btn := _button(tr("UI_GM_DUEL"), func() -> void: _click(); gm_duel_requested.emit(), 15)
-		gm_btn.name = "GMDuel"
-		_content.add_child(gm_btn)
 		_content.add_child(_label(tr("UI_START_EXISTING" if has_save else "UI_START_NO_SAVE"), 11, INK_MUTED))
 	_footer = _label(tr("UI_START_TAP_AUDIO") if OS.has_feature("web") and not _audio_tapped and _audio() != null else tr("UI_START_FOOTER"), 12, INK_MUTED)
 	_layer.add_child(_footer)

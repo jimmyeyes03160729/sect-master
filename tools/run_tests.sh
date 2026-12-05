@@ -15,25 +15,9 @@ TIME_LIMIT="${TIME_LIMIT:-300}"
 
 # 「測試檔名:專案名稱」——專案名稱照各測試要求的開頭取
 REQUIRED="
-sim_smoke:sect-ci-sim
-free_plots_smoke:sect-ci-plots
-plot_type_ids_smoke:sect-ci-plot-types
-overlord_smoke:sect-ci-overlord
-elder_smoke:sect-ci-elder
-spy_smoke:sect-ci-spy
-star_smoke:sect-ci-star
-grievance_smoke:sect-ci-grievance
-tournament_smoke:sect-ci-tournament
-technique_training_smoke:sect-ci-technique
-sect_rivalries_ui_smoke:sect-ci-rivalries
-business_layout_smoke:sect-business-layout-ci
-founder_appearance_smoke:sect-founder-ci
-member_rename_smoke:sect-rename-ci
-start_screen_smoke:sect-start-ci
-save_replace_smoke:sect-save-qa-ci
-web_performance_smoke:sect-web-qa-ci
 village_smoke:sect-ci-village
 village_view_smoke:sect-village-ci
+start_screen_smoke:sect-start-ci
 "
 # 已知會失敗、還沒修好的測試：照跑、印結果，但不擋發佈（修好後搬到上面）
 KNOWN_ISSUES="

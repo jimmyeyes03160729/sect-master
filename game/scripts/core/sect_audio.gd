@@ -4,15 +4,10 @@ extends Node
 const TRACKS := {
 	"title": "res://assets/audio/title.ogg",
 	"sect": "res://assets/audio/sect.ogg",
-	"duel": "res://assets/audio/duel.wav",
 }
 const CUES := {
 	"click": "res://assets/audio/click.wav",
 	"seal": "res://assets/audio/seal.wav",
-	"slash": "res://assets/audio/slash.wav",
-	"hit": "res://assets/audio/hit.wav",
-	"lightning": "res://assets/audio/lightning.wav",
-	"shield": "res://assets/audio/shield.wav",
 }
 const PREFS := "user://sect_audio_settings.cfg"
 var _music_enabled := true
@@ -92,11 +87,11 @@ func _refresh() -> void:
 		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
 	_bgm.stream = stream
 	_current = _want
-	_bgm.volume_db = -24.0 if _current == "duel" else -22.0
+	_bgm.volume_db = -22.0
 	_bgm.play(float(_saved_position.get(_current, 0.0)))
 
 func _remember_position() -> void:
-	if _current != "" and _bgm.playing and _current != "duel":
+	if _current != "" and _bgm.playing:
 		_saved_position[_current] = _bgm.get_playback_position()
 
 func play_sfx(cue: String) -> void:
@@ -112,7 +107,7 @@ func play_sfx(cue: String) -> void:
 	var channel := _fx[_fx_index]
 	_fx_index = (_fx_index + 1) % _fx.size()
 	channel.stream = stream
-	channel.volume_db = -19.0 if cue == "lightning" else -17.0
+	channel.volume_db = -17.0
 	channel.play()
 
 func get_music_enabled() -> bool:

@@ -1,4 +1,0 @@
-{
-  "_說明": "新手提示卡：每張只出現一次（看過的記在 user://settings.cfg，不進存檔），設定頁可關閉或重新顯示。觸發條件寫在 main.gd 的 _check_tips()／_tip()；文字在翻譯表 TIP_<id>_T（標題）與 TIP_<id>_B（內文）。",
-  "order": ["welcome", "free_plot", "jobs", "event_card", "business", "work_slots", "dorm_full", "overlord", "war", "star"]
-}
