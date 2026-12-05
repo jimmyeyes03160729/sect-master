@@ -63,6 +63,15 @@ func _run() -> void:
 	_check(start.stage == 1, "can show separate studio stamp")
 	_press(start, "UI_START_SKIP")
 	_check(start.stage == 2 and not main._gameplay_started, "skip goes to title without starting simulation")
+	# 網頁版沒有系統字型可退：按鈕與文字用的字型要真的有這些字，否則會變成方框亂碼
+	for c: Control in start.find_children("*", "Control", true, false):
+		if not (c is Button or c is Label):
+			continue
+		var font: Font = c.get_theme_font("font")
+		for ch in String(c.text):
+			if ch == " " or ch == "\n":
+				continue
+			_check(_font_has(font, ch), "字型缺字「%s」：%s" % [ch, c.text])
 	var day: int = main.sim.total_days
 	main._process(70.0)
 	main._autosave()
@@ -116,3 +125,22 @@ func _run() -> void:
 	if failures.is_empty():
 		print("PASS — title start/continue/cancel in four viewport sizes, guard preserves real save bytes")
 	quit(0 if failures.is_empty() else 1)
+
+
+func _font_has(font: Font, ch: String) -> bool:
+	if font == null:
+		return false
+	var base: Font = font.base_font if font is FontVariation and font.base_font != null else font
+	if base.has_char(ch.unicode_at(0)):
+		return true
+	for fb: Font in font.fallbacks:
+		if _font_has(fb, ch):
+			return true
+	return base != font and _font_has_fallbacks(base, ch)
+
+
+func _font_has_fallbacks(font: Font, ch: String) -> bool:
+	for fb: Font in font.fallbacks:
+		if _font_has(fb, ch):
+			return true
+	return false

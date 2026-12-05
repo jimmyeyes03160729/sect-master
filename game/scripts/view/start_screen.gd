@@ -10,7 +10,7 @@ signal continue_requested
 signal new_game_requested
 signal gm_duel_requested
 
-const BRUSH = preload("res://assets/fonts/sect-title-brush.ttf")
+const BRUSH_FILE = preload("res://assets/fonts/sect-title-brush.ttf")  # 只有「摸魚掌門人」幾個字，其他字要退回粉圓
 const BODY_FONT = preload("res://assets/fonts/jf-openhuninn-2.1.ttf")
 const STUDIO_LOGO = preload("res://assets/art/hand/ui/studio_moyu.png")
 
@@ -41,12 +41,20 @@ var _motes: Array[Dictionary] = []
 var _title_bg: Texture2D
 var _title_logo: Texture2D
 var _redraw_acc := 0.0
+var BRUSH: FontVariation      ## 毛筆字（標題用），缺字自動退回粉圓
+var _menu_font: FontVariation ## 選單按鈕：粉圓加粗（毛筆字型沒有這些字，網頁版會變方框）
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	BRUSH = FontVariation.new()
+	BRUSH.base_font = BRUSH_FILE
+	BRUSH.fallbacks = [BODY_FONT]
+	_menu_font = FontVariation.new()
+	_menu_font.base_font = BODY_FONT
+	_menu_font.variation_embolden = 0.9
 	var tips := ["UI_START_TIP_1", "UI_START_TIP_2", "UI_START_TIP_3", "UI_START_TIP_4"]
 	_tip_key = tips[randi() % tips.size()]
 	var rng := RandomNumberGenerator.new()
@@ -410,9 +418,7 @@ func _build_title() -> void:
 		gm_btn.name = "GMDuel"
 		_content.add_child(gm_btn)
 		_content.add_child(_label(tr("UI_START_EXISTING" if has_save else "UI_START_NO_SAVE"), 11, INK_MUTED))
-	_footer = _label(tr("UI_START_TAP_AUDIO") if OS.has_feature("web") and not _audio_tapped and _audio() != null else tr("UI_START_FOOTER"), 12, Color(0.98, 0.95, 0.88, 0.9))
-	_footer.add_theme_constant_override("outline_size", 4)
-	_footer.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.06, 0.6))
+	_footer = _label(tr("UI_START_TAP_AUDIO") if OS.has_feature("web") and not _audio_tapped and _audio() != null else tr("UI_START_FOOTER"), 12, INK_MUTED)
 	_layer.add_child(_footer)
 	_footer.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_footer.offset_left = 16
@@ -480,13 +486,13 @@ func _label(value: String, font_size: int, color: Color) -> Label:
 
 
 ## 毛筆風選單按鈕：平常只有墨字，按下或滑過時墨色斜底、字變白（同《摸魚修仙傳》）。
-func _button(value: String, callback: Callable, font_size: int = 24) -> Button:
+func _button(value: String, callback: Callable, font_size: int = 22) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(0, 40 if font_size >= 22 else 32)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_override("font", BRUSH)
+	button.add_theme_font_override("font", _menu_font)
 	button.add_theme_font_size_override("font_size", font_size)
 	var clear := StyleBoxFlat.new()
 	clear.bg_color = Color(0, 0, 0, 0)
