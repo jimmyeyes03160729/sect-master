@@ -160,3 +160,5 @@ Isometric 2:1 dimetric buildings for a cozy xianxia village builder, 45-degree v
 (same first paragraph as 14-A, but with these footprints)
 2 columns x 2 rows: spirit-gathering array — a flat glowing jade formation circle on the ground with small stone pillars (2x2, mostly flat); treasure vault — a sturdy stone storehouse with a big bronze door and gold trim (2x2); grand mountain gate archway — a tall red-and-gold Chinese paifang gate (spans 3 tiles wide, 1 tile deep); a big stone lantern pair for the gate (1x1 each).
 ```
+
+> 2026-12-05：第十三批（怪物 10 張）與第十四批（建築 14a／14b／14c）已交圖並套用：`tools/process_monsters.py`、`tools/process_iso.py`。

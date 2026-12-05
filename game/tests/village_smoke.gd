@@ -82,6 +82,7 @@ func _init() -> void:
 	_mission_checks()
 	_v5_checks()
 	_v6_checks()
+	_b14_checks()
 
 	if failures.is_empty():
 		print("PASS village_smoke")
@@ -358,7 +359,87 @@ func _v6_checks() -> void:
 
 ## 自動策略：照開放順序蓋，每種蓋一座，蓋在議事大廳附近的空位；裝飾放在店旁邊。
 const ORDER := ["field", "restaurant", "inn", "alchemy", "pill_shop", "tea_house", "flowerbed", "bench", "lantern",
-	"dorm", "peach_tree", "training", "weapon_shop", "meditation", "library", "pond"]
+	"dorm", "general_store", "tea_garden", "bathhouse", "peach_tree", "training", "weapon_shop", "dojo", "clinic",
+	"meditation", "library", "storyteller", "tavern", "pond"]
+
+
+## 第十四批建築：圖、翻譯、開放來源，以及每種新用途真的有作用。
+func _b14_checks() -> void:
+	var base := VillageSim.new(7)
+	var art := _art()
+	var unlock_from := {}
+	for st in base.cfg.stages:
+		for u in st.unlock:
+			unlock_from[String(u)] = true
+	for it in base.cfg.insights.list:
+		_check(_csv_has(String(it.name_key)) and _csv_has(String(it.name_key) + "_D"), "參悟缺翻譯 %s" % it.id)
+		var ul = it.effect.get("unlock", [])
+		for u in (ul if ul is Array else [ul]):
+			unlock_from[String(u)] = true
+	for t in base.cfg.buildings.keys() + base.cfg.decor.keys():
+		_check(art.iso.items.has(t), "%s 沒有圖" % t)
+		_check(_csv_has(String(base.item_cfg(t).name_key)), "%s 缺名稱翻譯" % t)
+		_check(t == "hall" or base.is_unlocked(t) or unlock_from.has(t), "%s 沒有任何開放方式" % t)
+	for c in base.cfg.combos:
+		_check(_csv_has(String(c.name_key)), "組合缺翻譯 %s" % c.id)
+		for n in c.needs:
+			_check(base.item_cfg(String(n)).size() > 0, "組合 %s 的 %s 不存在" % [c.id, n])
+	for m in base.cfg.monsters:
+		_check(art.get("monsters", {}).has(m), "怪物 %s 沒有圖" % m)
+
+	var w := VillageSim.new(8)
+	w.stones = 5000
+	w.unlocked.append("insight")
+	w.insight = 100
+	_check(w.learn_insight("talisman_art") and w.is_unlocked("talisman_stall"), "符籙之道要開放符籙坊與符籙攤")
+	for t in ["tea_garden", "general_store", "talisman_workshop", "talisman_stall", "beast_pen", "pet_shop", "bathhouse",
+			"storyteller", "arena", "dojo", "clinic", "spirit_array", "vault", "tavern", "gate_arch", "stone_lantern"]:
+		if not w.is_unlocked(t):
+			w.unlocked.append(t)
+	_check(not w._has_service("bath"), "還沒蓋澡堂")
+	var bath := _find_spot(w, "bathhouse")
+	_check(w.place("bathhouse", bath.x, bath.y), "蓋澡堂")
+	_check(w._has_service("bath"), "蓋了澡堂就有泡澡服務")
+	var dojo := _find_spot(w, "dojo")
+	_check(w.place("dojo", dojo.x, dojo.y), "蓋練功房")
+	var field := _find_spot(w, "field")
+	w.place("field", field.x, field.y)
+	var fb: Dictionary = w._of_type("field")[0]
+	_check(w._aura_at(fb) == 0.0, "沒有聚靈陣時沒有光環")
+	var placed := false
+	for dy in range(-3, 4):
+		for dx in range(-3, 4):
+			if not placed and w.place("spirit_array", int(fb.x) + dx, int(fb.y) + dy):
+				placed = true
+	_check(placed and w._aura_at(fb) > 0.0, "靈田旁邊的聚靈陣要加產量")
+	var cl := _find_spot(w, "clinic")
+	w.place("clinic", cl.x, cl.y)
+	_check(w.building_effect("regen") > 0.0, "醫館加回血")
+	var va := _find_spot(w, "vault")
+	_check(w.place("vault", va.x, va.y), "蓋寶庫")
+	# 練功房：弟子上工長經驗
+	var d := w._add_disciple("sword", "練功")
+	var db: Dictionary = w._of_type("dojo")[0]
+	var lv0 := int(d.get("lv", 1))
+	var exp0 := int(d.get("exp", 0))
+	for i in 30:
+		d.state = "work"
+		d.target = int(db.id)
+		w._produce(d, 0.5)
+	_check(int(d.get("lv", 1)) > lv0 or int(d.get("exp", 0)) > exp0, "練功房要長經驗")
+	# 寶庫：月底利息
+	w.stones = 1000
+	var got := 0
+	for i in 70:
+		for e in w.tick(0.5):
+			if String(e.type) == "interest":
+				got += int(e.n)
+	_check(got > 0, "寶庫月底要有利息")
+	print("第十四批：利息 %d、練功後 Lv%d" % [got, int(d.get("lv", 1))])
+	# 新建築也能存讀檔
+	var w2 := VillageSim.new(9)
+	w2.load_save(w.to_save())
+	_check(w2.buildings.size() == w.buildings.size() and w2.is_unlocked("talisman_stall"), "新建築存讀檔")
 
 
 func _auto_build(v: VillageSim) -> void:

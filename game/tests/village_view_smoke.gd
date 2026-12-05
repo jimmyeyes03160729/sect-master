@@ -258,7 +258,11 @@ func _run() -> void:
 		v._sync_chars()
 		await _frames(5)
 		await _shot("25_strike")
-	# 事件卡
+	# 事件卡（先清掉前面排隊的拜師卡之類，免得按到別張卡的按鈕）
+	v._modal_queue.clear()
+	v._next_modal()
+	v.sim.pending_recruit = {}
+	v.sim.pending_event = {}
 	_check(v.sim.trigger_event("old_master"), "觸發事件卡")
 	for e in v.sim.tick(0.0):
 		v._on_event(e)
@@ -316,6 +320,29 @@ func _run() -> void:
 	_check(v._zoom < z, "可以縮小地圖")
 	await _frames()
 	await _shot("7_zoom_out")
+	# 第十四批新建築
+	v.sim.stones = 99999
+	for k in 3:
+		v.sim.expand()
+	var placed := 0
+	for t in ["tea_garden", "tavern", "general_store", "talisman_workshop", "talisman_stall", "beast_pen", "pet_shop", "bathhouse",
+			"storyteller", "arena", "dojo", "clinic", "spirit_array", "vault", "gate_arch", "stone_lantern"]:
+		if not v.sim.is_unlocked(t):
+			v.sim.unlocked.append(t)
+		var done := false
+		for y in range(int(v.sim.area[1]), int(v.sim.area[1]) + int(v.sim.area[3])):
+			for x in range(int(v.sim.area[0]), int(v.sim.area[0]) + int(v.sim.area[2])):
+				if not done and v.sim.place(t, x, y):
+					done = true
+		if done:
+			placed += 1
+	_check(placed >= 6, "新建築大多擺得下：%d" % placed)
+	v._rebuild_objects()
+	v._ground.queue_redraw()
+	v._zoom = 0.3
+	v._center_on_hall()
+	await _frames(3)
+	await _shot("26_b14")
 
 	if failures.is_empty():
 		print("PASS village_view_smoke")

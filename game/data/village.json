@@ -157,6 +157,153 @@
    "workers": 2,
    "appeal": 3,
    "name_key": "V_B_TRAINING"
+  },
+  "tea_garden": {
+   "size": 2,
+   "cost": 90,
+   "kind": "produce",
+   "product": "tea",
+   "rate": 0.5,
+   "workers": 2,
+   "appeal": 2,
+   "name_key": "V_B_TEA_GARDEN"
+  },
+  "tavern": {
+   "size": 2,
+   "cost": 160,
+   "kind": "shop",
+   "service": "eat",
+   "price": 9,
+   "uses": "tea",
+   "appeal": 4,
+   "staff": 1,
+   "name_key": "V_B_TAVERN"
+  },
+  "general_store": {
+   "size": 2,
+   "cost": 60,
+   "kind": "shop",
+   "service": "buy",
+   "stock": "herb",
+   "price": 3,
+   "appeal": 2,
+   "staff": 1,
+   "name_key": "V_B_GENERAL_STORE"
+  },
+  "talisman_workshop": {
+   "size": 2,
+   "cost": 140,
+   "kind": "produce",
+   "product": "talisman",
+   "rate": 0.3,
+   "workers": 2,
+   "appeal": 2,
+   "name_key": "V_B_TALISMAN_WORKSHOP"
+  },
+  "talisman_stall": {
+   "size": 2,
+   "cost": 120,
+   "kind": "shop",
+   "service": "buy",
+   "stock": "talisman",
+   "price": 20,
+   "appeal": 3,
+   "staff": 1,
+   "name_key": "V_B_TALISMAN_STALL"
+  },
+  "beast_pen": {
+   "size": 2,
+   "cost": 200,
+   "kind": "produce",
+   "product": "pet",
+   "rate": 0.15,
+   "workers": 2,
+   "appeal": 4,
+   "name_key": "V_B_BEAST_PEN"
+  },
+  "pet_shop": {
+   "size": 2,
+   "cost": 180,
+   "kind": "shop",
+   "service": "buy",
+   "stock": "pet",
+   "price": 45,
+   "appeal": 5,
+   "staff": 1,
+   "name_key": "V_B_PET_SHOP"
+  },
+  "bathhouse": {
+   "size": 2,
+   "cost": 150,
+   "kind": "shop",
+   "service": "bath",
+   "price": 8,
+   "appeal": 4,
+   "staff": 1,
+   "name_key": "V_B_BATHHOUSE"
+  },
+  "storyteller": {
+   "size": 2,
+   "cost": 130,
+   "kind": "shop",
+   "service": "fun",
+   "price": 6,
+   "appeal": 5,
+   "staff": 1,
+   "name_key": "V_B_STORYTELLER"
+  },
+  "arena": {
+   "size": 2,
+   "cost": 220,
+   "kind": "shop",
+   "service": "fun",
+   "price": 10,
+   "appeal": 5,
+   "staff": 2,
+   "staff_exp": 10,
+   "name_key": "V_B_ARENA"
+  },
+  "dojo": {
+   "size": 2,
+   "cost": 160,
+   "kind": "produce",
+   "product": "exp",
+   "rate": 6,
+   "workers": 3,
+   "appeal": 2,
+   "name_key": "V_B_DOJO"
+  },
+  "clinic": {
+   "size": 2,
+   "cost": 170,
+   "kind": "func",
+   "effect": {
+    "regen": 0.6
+   },
+   "appeal": 3,
+   "name_key": "V_B_CLINIC"
+  },
+  "spirit_array": {
+   "size": 2,
+   "cost": 250,
+   "kind": "func",
+   "effect": {
+    "aura_produce": 0.2,
+    "range": 2
+   },
+   "appeal": 3,
+   "name_key": "V_B_SPIRIT_ARRAY"
+  },
+  "vault": {
+   "size": 2,
+   "cost": 300,
+   "kind": "func",
+   "effect": {
+    "interest": 0.02,
+    "interest_cap": 300
+   },
+   "appeal": 2,
+   "name_key": "V_B_VAULT"
   }
  },
  "decor": {
@@ -231,6 +378,21 @@
    "cost": 8,
    "appeal": 1,
    "name_key": "V_D_SIGNPOST"
+  },
+  "gate_arch": {
+   "size": 2,
+   "cost": 120,
+   "appeal": 10,
+   "effect": {
+    "visitors": 0.1
+   },
+   "name_key": "V_D_GATE_ARCH"
+  },
+  "stone_lantern": {
+   "size": 1,
+   "cost": 25,
+   "appeal": 3,
+   "name_key": "V_D_STONE_LANTERN"
   }
  },
  "combos": [
@@ -299,6 +461,149 @@
    "effect": {
     "appeal": 3
    }
+  },
+  {
+   "id": "tea_fresh",
+   "name_key": "V_C_TEA_FRESH",
+   "needs": [
+    "tea_garden",
+    "tea_house"
+   ],
+   "effect": {
+    "price": 0.1
+   }
+  },
+  {
+   "id": "feast_inn",
+   "name_key": "V_C_FEAST_INN",
+   "needs": [
+    "tavern",
+    "inn"
+   ],
+   "effect": {
+    "price": 0.1
+   }
+  },
+  {
+   "id": "farm_stall",
+   "name_key": "V_C_FARM_STALL",
+   "needs": [
+    "general_store",
+    "field"
+   ],
+   "effect": {
+    "produce": 0.1
+   }
+  },
+  {
+   "id": "talisman_lore",
+   "name_key": "V_C_TALISMAN_LORE",
+   "needs": [
+    "talisman_workshop",
+    "library"
+   ],
+   "effect": {
+    "produce": 0.15
+   }
+  },
+  {
+   "id": "arms_fair",
+   "name_key": "V_C_ARMS_FAIR",
+   "needs": [
+    "talisman_stall",
+    "weapon_shop"
+   ],
+   "effect": {
+    "price": 0.1
+   }
+  },
+  {
+   "id": "beast_pond",
+   "name_key": "V_C_BEAST_POND",
+   "needs": [
+    "beast_pen",
+    "pond"
+   ],
+   "effect": {
+    "produce": 0.15
+   }
+  },
+  {
+   "id": "pet_market",
+   "name_key": "V_C_PET_MARKET",
+   "needs": [
+    "pet_shop",
+    "beast_pen"
+   ],
+   "effect": {
+    "price": 0.15
+   }
+  },
+  {
+   "id": "hot_spring_inn",
+   "name_key": "V_C_HOT_SPRING_INN",
+   "needs": [
+    "bathhouse",
+    "inn"
+   ],
+   "effect": {
+    "appeal": 8
+   }
+  },
+  {
+   "id": "story_tea",
+   "name_key": "V_C_STORY_TEA",
+   "needs": [
+    "storyteller",
+    "tea_house"
+   ],
+   "effect": {
+    "appeal": 8
+   }
+  },
+  {
+   "id": "martial_spirit",
+   "name_key": "V_C_MARTIAL_SPIRIT",
+   "needs": [
+    "arena",
+    "dojo"
+   ],
+   "effect": {
+    "train": 0.3
+   }
+  },
+  {
+   "id": "healing_hands",
+   "name_key": "V_C_HEALING_HANDS",
+   "needs": [
+    "clinic",
+    "alchemy"
+   ],
+   "effect": {
+    "produce": 0.1
+   }
+  },
+  {
+   "id": "grand_gate",
+   "name_key": "V_C_GRAND_GATE",
+   "needs": [
+    "gate_arch",
+    "stone_lantern"
+   ],
+   "effect": {
+    "appeal": 10
+   }
+  },
+  {
+   "id": "dojo_med",
+   "name_key": "V_C_DOJO_MED",
+   "needs": [
+    "dojo",
+    "meditation"
+   ],
+   "effect": {
+    "train": 0.2
+   }
   }
  ],
  "combo_range": 1,
@@ -323,7 +628,8 @@
     "pill_shop",
     "flowerbed",
     "bench",
-    "lantern"
+    "lantern",
+    "general_store"
    ],
    "tip": "V_TIP_2"
   },
@@ -335,7 +641,9 @@
     "dorm",
     "peach_tree",
     "pine",
-    "signpost"
+    "signpost",
+    "tea_garden",
+    "bathhouse"
    ],
    "tip": "V_TIP_3"
   },
@@ -348,7 +656,10 @@
     "training",
     "weapon_shop",
     "rock",
-    "bamboo"
+    "bamboo",
+    "dojo",
+    "clinic",
+    "stone_lantern"
    ],
    "tip": "V_TIP_4"
   },
@@ -360,7 +671,9 @@
     "meditation",
     "library",
     "insight",
-    "expand"
+    "expand",
+    "storyteller",
+    "tavern"
    ],
    "tip": "V_TIP_5"
   }
@@ -384,7 +697,9 @@
    "eat",
    "buy",
    "rest",
-   "lodge"
+   "lodge",
+   "bath",
+   "fun"
   ],
   "want_chance": 0.7,
   "recruit_sat": 70,
@@ -590,9 +905,7 @@
   },
   "bandit": {
    "name_key": "V_M_BANDIT",
-   "shape": "human",
-   "look": "chubby",
-   "tint": "#c88a7a",
+   "shape": "bandit",
    "hp": 60,
    "atk": 10,
    "cd": 1.3,
@@ -602,9 +915,7 @@
   },
   "bandit_chief": {
    "name_key": "V_M_BANDIT_CHIEF",
-   "shape": "human",
-   "look": "body",
-   "tint": "#e07060",
+   "shape": "bandit_chief",
    "hp": 340,
    "atk": 18,
    "cd": 1.4,
@@ -935,6 +1246,72 @@
     "need": "disciple_atk",
     "effect": {
      "mission": "snake_cave"
+    }
+   },
+   {
+    "id": "talisman_art",
+    "name_key": "V_IN_TALISMAN",
+    "cost": 30,
+    "effect": {
+     "unlock": [
+      "talisman_workshop",
+      "talisman_stall"
+     ]
+    }
+   },
+   {
+    "id": "beast_taming",
+    "name_key": "V_IN_BEAST",
+    "cost": 45,
+    "need": "talisman_art",
+    "effect": {
+     "unlock": [
+      "beast_pen",
+      "pet_shop"
+     ]
+    }
+   },
+   {
+    "id": "arena_rules",
+    "name_key": "V_IN_ARENA",
+    "cost": 35,
+    "effect": {
+     "unlock": [
+      "arena"
+     ]
+    }
+   },
+   {
+    "id": "spirit_formation",
+    "name_key": "V_IN_SPIRIT_ARRAY",
+    "cost": 50,
+    "need": "field_boost",
+    "effect": {
+     "unlock": [
+      "spirit_array"
+     ]
+    }
+   },
+   {
+    "id": "treasury",
+    "name_key": "V_IN_VAULT",
+    "cost": 40,
+    "need": "shop_price",
+    "effect": {
+     "unlock": [
+      "vault"
+     ]
+    }
+   },
+   {
+    "id": "grand_gate",
+    "name_key": "V_IN_GATE_ARCH",
+    "cost": 60,
+    "need": "visitors",
+    "effect": {
+     "unlock": [
+      "gate_arch"
+     ]
     }
    }
   ],

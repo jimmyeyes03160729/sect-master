@@ -1,7 +1,7 @@
 class_name MonsterSprite
 extends Node2D
-## 競技場裡的怪物（程式畫的替代圖，軟萌厚線風；Gemini 交圖後改用圖片，見 ART_SPEC 第十三批）。
-## 原點在腳底；shape：slime 史萊姆、boar 野豬、wolf 狼、fox 狐妖、snake 蛇。
+## 競技場裡的怪物。有第十三批圖（art.json 的 monsters）就畫圖：一張 4 格（站、移動、攻擊、被打中），
+## 原圖面向左下；沒有圖時退回程式畫的替代圖。原點在腳底；shape：slime、boar、wolf、fox、snake。
 
 const LINE := Color("#3b2a20")
 
@@ -13,8 +13,13 @@ var flip := false
 var hp_ratio := 1.0
 var act := ""
 var ko := false
+var moving := false
+var sheet: Texture2D = null   ## 有圖就用圖
+var cell := 192
+var top_px := 120.0  ## 圖裡最高那格的高度
 var _t := 0.0
 var _fade := 1.0
+var _hit_t := 0.0
 
 
 func _process(delta: float) -> void:
@@ -28,6 +33,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if sheet != null:
+		_draw_sheet()
+		return
 	var k := radius / 12.0 * 2.2  # 跟角色差不多大；頭目比較大
 	# 影子
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
@@ -150,3 +158,34 @@ func _snake() -> void:
 	draw_line(head + Vector2(7, 1), head + Vector2(11, 2), Color("#e0503a"), 1.4)
 	if boss:
 		_outline_poly(PackedVector2Array([head + Vector2(-5, -4), head + Vector2(-3, -10), head + Vector2(0, -5), head + Vector2(3, -10), head + Vector2(4, -4)]), Color("#ffd45a"))
+
+
+func _draw_sheet() -> void:
+	var sc := 0.62  # 192 格縮成跟弟子差不多大（頭目圖本身就比較大）
+	var half := cell * sc / 2.0
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, half * (0.55 if boss else 0.4), Color(0.1, 0.07, 0.04, 0.25))
+	var frame := 0
+	if act == "hit" or ko:
+		frame = 3
+	elif act != "":
+		frame = 2
+	elif moving:
+		frame = 1 if int(_t * 5.0) % 2 == 0 else 0
+	var bob := 0.0 if frame != 0 else sin(_t * 4.0) * 1.5
+	var lunge := (10.0 if flip else -10.0) if frame == 2 else 0.0
+	var squash := 0.55 if ko else 1.0
+	draw_set_transform(Vector2(lunge, bob), 0.0, Vector2(-1.0 if flip else 1.0, squash))
+	draw_texture_rect_region(sheet, Rect2(-half, -cell * sc, cell * sc, cell * sc), Rect2(frame * cell, 0, cell, cell),
+		Color(1, 0.7, 0.7) if act == "hit" else Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not ko:
+		var bw := 52.0 * (1.4 if boss else 1.0)
+		var by := -_top() - 10.0
+		draw_rect(Rect2(-bw / 2.0 - 1, by - 1, bw + 2, 8), Color(0.15, 0.1, 0.06, 0.85))
+		draw_rect(Rect2(-bw / 2.0, by, bw * clampf(hp_ratio, 0.0, 1.0), 6), Color("#e0503a") if not boss else Color("#d040a0"))
+
+
+## 圖中怪物頭頂的高度（血條放在上面；art.json 的 top）。
+func _top() -> float:
+	return top_px * 0.62

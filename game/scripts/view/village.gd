@@ -25,6 +25,7 @@ var run_autosave := true          ## 測試可關掉
 var _font: Font
 var _iso: Dictionary = {}
 var _looks: Dictionary = {}
+var _monster_art: Dictionary = {}  ## 第十三批怪物圖（battle_view 用）
 var _tex: Dictionary = {}
 
 # 地圖
@@ -86,6 +87,7 @@ func _ready() -> void:
 		art = JSON.parse_string(FileAccess.get_file_as_string("res://data/art.json"))
 	_iso = art.iso
 	_looks = art.looks
+	_monster_art = art.get("monsters", {})
 	theme = _make_theme()
 	_load_styles()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -202,6 +204,10 @@ func _on_event(e: Dictionary) -> void:
 			_save_game()
 		"month":
 			_show_toast(tr("V_MONTH").format({"n": e.salary}))
+		"interest":
+			_show_toast(tr("V_INTEREST").format({"n": e.n}))
+		"lvup":
+			_show_toast(tr("V_TRAIN_LVUP").format({"name": e.name, "lv": e.lv}))
 		"built", "expand":
 			_rebuild_objects()
 		"road":
@@ -1124,8 +1130,15 @@ func _short_info(id: String) -> String:
 	var c := sim.item_cfg(id)
 	match String(c.get("kind", "")):
 		"shop":
+			match String(c.get("service", "")):
+				"bath":
+					return tr("V_INFO_BATH").format({"n": int(c.price)})
+				"fun":
+					return tr("V_INFO_FUN").format({"n": int(c.price)})
 			return tr("V_INFO_SHOP").format({"n": int(c.price)})
 		"produce":
+			if String(c.product) == "exp":
+				return tr("V_INFO_EXP")
 			return tr("V_INFO_PRODUCE").format({"item": tr("V_ITEM_" + String(c.product).to_upper())})
 		"dorm":
 			return tr("V_INFO_BEDS").format({"n": int(c.beds)})
@@ -1133,7 +1146,21 @@ func _short_info(id: String) -> String:
 			return tr("V_INFO_TRAIN")
 		"core":
 			return tr("V_INFO_CORE")
+		"func":
+			var e: Dictionary = c.effect
+			if e.has("regen"):
+				return tr("V_INFO_REGEN").format({"n": int(float(e.regen) * 100)})
+			if e.has("aura_produce"):
+				return tr("V_INFO_AURA").format({"r": int(e.range), "n": int(float(e.aura_produce) * 100)})
+			if e.has("interest"):
+				return tr("V_INFO_INTEREST").format({"n": int(float(e.interest) * 100), "cap": int(e.interest_cap)})
+	if c.get("effect", {}).has("visitors"):
+		return tr("V_INFO_VISITORS").format({"n": int(float(c.effect.visitors) * 100)})
 	return tr("V_INFO_APPEAL").format({"n": int(c.get("appeal", 0))})
+
+
+func item_has_staff_exp(c: Dictionary) -> bool:
+	return c.has("staff_exp")
 
 
 func _do_expand() -> void:
@@ -1155,6 +1182,8 @@ func _show_building(b: Dictionary) -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	v.add_child(_label(_short_info(String(b.type)), 14, C_JADE))
+	if item_has_staff_exp(c):
+		v.add_child(_label(tr("V_INFO_STAFF_EXP"), 12, C_MUTED))
 	if String(c.get("kind", "")) == "shop":
 		v.add_child(_label(tr("V_INFO_STAFF"), 12, C_JADE if sim.shop_staffed(b) else C_RED))
 	if c.has("uses"):
@@ -1168,7 +1197,9 @@ func _show_building(b: Dictionary) -> void:
 			var cl := _label("✦ " + tr(String(combo.name_key)), 12, Color("#a0522d"))
 			cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(cl)
-	var stock := _label(tr("V_INFO_STOCK").format({"herb": int(sim.stock.herb), "pill": int(sim.stock.pill), "weapon": int(sim.stock.weapon)}), 12, C_MUTED)
+	var stock := _label(tr("V_INFO_STOCK").format({"herb": int(sim.stock.herb), "pill": int(sim.stock.pill), "weapon": int(sim.stock.weapon),
+		"tea": int(sim.stock.get("tea", 0)), "talisman": int(sim.stock.get("talisman", 0)), "pet": int(sim.stock.get("pet", 0))}), 12, C_MUTED)
+	stock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sheet_box.add_child(stock)
 	if String(b.cat) != "decor":
 		var lv := sim.building_lv(b)

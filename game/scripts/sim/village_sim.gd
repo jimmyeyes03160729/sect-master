@@ -23,7 +23,7 @@ var unlocked: Array = []        ## 已開放的建築／裝飾 id（"expand" 代
 var area: Array = []            ## 可蓋房的範圍 [x, y, w, h]
 var buildings: Array = []       ## [{id, type, x, y, size, cat("building"/"decor")}]
 var next_id := 1
-var stock: Dictionary = {"herb": 0.0, "pill": 0.0, "weapon": 0.0}
+var stock: Dictionary = {"herb": 0.0, "pill": 0.0, "weapon": 0.0, "tea": 0.0, "talisman": 0.0, "pet": 0.0}
 var visitors: Array = []        ## [{id, name, look, pos:[x,y], path:[[x,y]...], wants:[], budget, spent, sat, state, timer, target}]
 var disciples: Array = []       ## [{id, name, look, pos, path, state, timer, target, job}]
 var master_look := "master_old"
@@ -106,14 +106,14 @@ func tick(dt: float) -> Array[Dictionary]:
 
 func _new_day() -> void:
 	var v: Dictionary = cfg.visitors
-	var expect := (float(v.per_day_base) + float(v.per_day_per_level) * popularity_level() + total_appeal() * float(v.per_appeal)) * (1.0 + float(insight_bonus("visitors"))) * buff_mult("visitors")
+	var expect := (float(v.per_day_base) + float(v.per_day_per_level) * popularity_level() + total_appeal() * float(v.per_appeal)) * (1.0 + float(insight_bonus("visitors"))) * buff_mult("visitors") * (1.0 + building_effect("visitors"))
 	var n := int(floor(expect)) + (1 if rng.randf() < expect - floor(expect) else 0)
 	for i in n:
 		if visitors.size() < int(v.max_on_map):
 			_spawn_visitor()
 	for d in disciples:  # 受傷的弟子每天回血
 		if not is_away(d):
-			d.hp = minf(float(d.get("hp", max_hp(d))) + max_hp(d) * float(cfg.combat.regen_per_day), max_hp(d))
+			d.hp = minf(float(d.get("hp", max_hp(d))) + max_hp(d) * float(cfg.combat.regen_per_day) * (1.0 + building_effect("regen")), max_hp(d))
 	_check_raid()
 	_check_overlord()
 	_maybe_event()
@@ -124,6 +124,14 @@ func _new_day() -> void:
 		var pay := disciples.size() * int(cfg.disciples.salary)
 		stones -= pay
 		_events.append({"type": "month", "salary": pay})
+		var interest := 0
+		for b in buildings:  # 寶庫利息
+			var e: Dictionary = item_cfg(String(b.type)).get("effect", {})
+			if e.has("interest"):
+				interest += mini(int(maxi(stones, 0) * float(e.interest)), int(e.interest_cap))
+		if interest > 0:
+			stones += interest
+			_events.append({"type": "interest", "n": interest})
 		_overlord_month()
 
 
@@ -469,6 +477,8 @@ func _spawn_visitor() -> void:
 	var v: Dictionary = cfg.visitors
 	var wants: Array = []
 	for w in v.wants:
+		if String(w) in ["bath", "fun"] and not _has_service(String(w)):  # 新需求：要有這種店才會想
+			continue
 		if rng.randf() < float(v.want_chance):
 			wants.append(String(w))
 	if wants.is_empty():
@@ -496,6 +506,13 @@ func _next_visitor_goal(vis: Dictionary) -> void:
 	vis.target = -2  # 回山門
 	_walk_to(vis, gate())
 	vis.state = "leave"
+
+
+func _has_service(service: String) -> bool:
+	for b in buildings:
+		if String(item_cfg(String(b.type)).get("service", "")) == service:
+			return true
+	return false
 
 
 func _find_shop(service: String, vis: Dictionary) -> Dictionary:
@@ -570,7 +587,7 @@ func _visitor_arrives(vis: Dictionary) -> void:
 	_add_popularity(price * float(cfg.popularity.per_coin))
 	_events.append({"type": "fx", "fx": "pay", "who": "visitor", "id": int(vis.id), "n": price})
 	vis.state = "inside"
-	vis.timer = 0.4 if String(c.service) == "lodge" else 0.12
+	vis.timer = {"lodge": 0.4, "bath": 0.25, "fun": 0.2}.get(String(c.service), 0.12)
 
 
 func _visitor_leaves(vis: Dictionary) -> void:
@@ -647,6 +664,9 @@ func _tick_disciples(dt: float) -> void:
 				_events.append({"type": "strike", "id": int(d.id)})
 				continue
 			_produce(d, dt)
+			var sb := get_building(int(d.target))
+			if not sb.is_empty() and item_cfg(String(sb.type)).has("staff_exp"):
+				_train(d, float(item_cfg(String(sb.type)).staff_exp) * dt)
 		if float(d.timer) > 0.0:
 			continue
 		var h := hour()
@@ -722,6 +742,43 @@ func work_spot(b: Dictionary, i: int) -> Vector2i:
 	return spots[i % spots.size()]
 
 
+## 所有建築與裝飾的同名效果加總（regen、visitors…）。
+func building_effect(key: String) -> float:
+	var t := 0.0
+	for b in buildings:
+		t += float(item_cfg(String(b.type)).get("effect", {}).get(key, 0.0))
+	return t
+
+
+## 聚靈陣光環：這棟建築周圍有聚靈陣就加產量。
+func _aura_at(b: Dictionary) -> float:
+	var t := 0.0
+	for o in buildings:
+		var e: Dictionary = item_cfg(String(o.type)).get("effect", {})
+		if not e.has("aura_produce"):
+			continue
+		var r := int(e.range)
+		if int(b.x) < int(o.x) + int(o.size) + r and int(b.x) + int(b.size) > int(o.x) - r and int(b.y) < int(o.y) + int(o.size) + r and int(b.y) + int(b.size) > int(o.y) - r:
+			t += float(e.aura_produce)
+	return t
+
+
+## 練功、顧擂台：直接給經驗（零頭累積，滿 1 點才加）。
+func _train(d: Dictionary, amount: float) -> void:
+	var key := "%d:exp" % int(d.id)
+	var acc := float(_acc.get(key, 0.0)) + amount * (1.0 + master_bonus("exp"))
+	var whole := int(acc)
+	_acc[key] = acc - whole
+	if whole <= 0:
+		return
+	var res := {"lvups": [], "exp": 0}
+	_give_exp(d, whole, res)
+	if int(fmod(acc, 5.0)) == 0 or not res.lvups.is_empty():
+		_events.append({"type": "fx", "fx": "gain", "who": "disciple", "id": int(d.id), "item": "exp", "n": whole})
+	for l in res.lvups:
+		_events.append({"type": "lvup", "name": l.name, "lv": l.lv})
+
+
 func shop_staffed(b: Dictionary) -> bool:
 	for d in disciples:
 		if int(d.target) == int(b.id) and d.state == "work":
@@ -737,7 +794,7 @@ func _produce(d: Dictionary, dt: float) -> void:
 	if String(c.get("kind", "")) != "produce":
 		return  # 顧店的人不生產，只讓散修能消費
 	var amount := float(c.rate) * dt * (1.0 + combo_bonus("produce") + float((insight_bonus("produce") as Dictionary).get(String(b.type), 0.0)) + lv_bonus(b, "produce") + master_bonus("produce"))
-	amount *= buff_mult("produce")
+	amount *= buff_mult("produce") * (1.0 + _aura_at(b))
 	if String(c.product) == "insight":
 		amount *= 1.0 + combo_bonus("train")  # 靜心問道：靜室＋藏經閣
 	if c.has("uses"):
@@ -746,6 +803,9 @@ func _produce(d: Dictionary, dt: float) -> void:
 			return
 		stock[c.uses] = float(stock[c.uses]) - need
 	var p := String(c.product)
+	if p == "exp":  # 練功房：不產東西，弟子自己長經驗
+		_train(d, amount * (1.0 + combo_bonus("train")))
+		return
 	if p == "insight":
 		insight += amount
 	else:
@@ -892,8 +952,11 @@ func learn_insight(iid: String) -> bool:
 	var it := insight_cfg(iid)
 	insight -= float(it.cost)
 	insights_done.append(iid)
-	if it.effect.has("unlock") and String(it.effect.unlock) not in unlocked:
-		unlocked.append(String(it.effect.unlock))
+	if it.effect.has("unlock"):
+		var ul: Array = it.effect.unlock if it.effect.unlock is Array else [it.effect.unlock]
+		for u in ul:
+			if String(u) not in unlocked:
+				unlocked.append(String(u))
 	for d in disciples:  # 血量加成要馬上反映
 		d.hp = minf(float(d.get("hp", 0)), max_hp(d))
 	_events.append({"type": "insight", "id": iid})

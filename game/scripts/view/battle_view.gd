@@ -201,6 +201,11 @@ func _sync_units() -> void:
 			ms.color = Color(String(u.color))
 			ms.radius = float(u.r)
 			ms.boss = bool(u.boss)
+			var mart: Dictionary = village._monster_art.get(String(u.kind), {})
+			if not mart.is_empty() and ResourceLoader.exists(String(mart.sheet)):
+				ms.sheet = load(String(mart.sheet))
+				ms.cell = int(mart.cell)
+				ms.top_px = float(mart.get("top", 120))
 			n = ms
 		_units.add_child(n)
 		_nodes.append(n)
@@ -239,6 +244,7 @@ func _sync_units() -> void:
 			ms.flip = face.ends_with("right")
 			ms.hp_ratio = float(u.hp) / float(u.max_hp)
 			ms.act = String(u.act)
+			ms.moving = mv.length() > 0.3
 			ms.ko = bool(u.ko)
 		if _team_bars.has(i):
 			var bar: ProgressBar = _team_bars[i]

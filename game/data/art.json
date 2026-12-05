@@ -76,6 +76,102 @@
         "w": 266,
         "h": 192
       },
+      "tea_garden": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/tea_garden.png",
+        "w": 266,
+        "h": 235
+      },
+      "tavern": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/tavern.png",
+        "w": 266,
+        "h": 244
+      },
+      "general_store": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/general_store.png",
+        "w": 266,
+        "h": 270
+      },
+      "talisman_workshop": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/talisman_workshop.png",
+        "w": 266,
+        "h": 291
+      },
+      "talisman_stall": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/talisman_stall.png",
+        "w": 266,
+        "h": 343
+      },
+      "beast_pen": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/beast_pen.png",
+        "w": 266,
+        "h": 247
+      },
+      "pet_shop": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/pet_shop.png",
+        "w": 266,
+        "h": 254
+      },
+      "bathhouse": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/bathhouse.png",
+        "w": 266,
+        "h": 277
+      },
+      "storyteller": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/storyteller.png",
+        "w": 266,
+        "h": 270
+      },
+      "arena": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/arena.png",
+        "w": 266,
+        "h": 222
+      },
+      "dojo": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/dojo.png",
+        "w": 266,
+        "h": 252
+      },
+      "clinic": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/clinic.png",
+        "w": 266,
+        "h": 298
+      },
+      "spirit_array": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/spirit_array.png",
+        "w": 266,
+        "h": 202
+      },
+      "vault": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/vault.png",
+        "w": 266,
+        "h": 285
+      },
+      "gate_arch": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/gate_arch.png",
+        "w": 294,
+        "h": 331
+      },
+      "stone_lantern": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/stone_lantern.png",
+        "w": 115,
+        "h": 193
+      },
       "lantern": {
         "kind": "decor",
         "sheet": "res://assets/art/hand/iso/lantern.png",
@@ -930,6 +1026,128 @@
           1
         ]
       }
+    }
+  },
+  "monsters": {
+    "bandit_chief": {
+      "sheet": "res://assets/art/hand/battle/monsters/bandit_chief.png",
+      "cell": 192,
+      "top": 152,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "bandit": {
+      "sheet": "res://assets/art/hand/battle/monsters/bandit.png",
+      "cell": 192,
+      "top": 102,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "boar": {
+      "sheet": "res://assets/art/hand/battle/monsters/boar.png",
+      "cell": 192,
+      "top": 102,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "boar_king": {
+      "sheet": "res://assets/art/hand/battle/monsters/boar_king.png",
+      "cell": 192,
+      "top": 152,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "fox": {
+      "sheet": "res://assets/art/hand/battle/monsters/fox.png",
+      "cell": 192,
+      "top": 102,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "fox_queen": {
+      "sheet": "res://assets/art/hand/battle/monsters/fox_queen.png",
+      "cell": 192,
+      "top": 147,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "python_king": {
+      "sheet": "res://assets/art/hand/battle/monsters/python_king.png",
+      "cell": 192,
+      "top": 152,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "slime": {
+      "sheet": "res://assets/art/hand/battle/monsters/slime.png",
+      "cell": 192,
+      "top": 72,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "snake": {
+      "sheet": "res://assets/art/hand/battle/monsters/snake.png",
+      "cell": 192,
+      "top": 82,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
+    },
+    "wolf": {
+      "sheet": "res://assets/art/hand/battle/monsters/wolf.png",
+      "cell": 192,
+      "top": 102,
+      "frames": [
+        "idle",
+        "move",
+        "attack",
+        "hit"
+      ],
+      "faces": "left"
     }
   }
 }
