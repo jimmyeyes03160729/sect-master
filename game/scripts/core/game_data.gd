@@ -28,6 +28,7 @@ const DATA_FILES := {
 	"weapons": "res://data/weapons.json",
 	"tournament": "res://data/tournament.json",
 	"appearances": "res://data/appearances.json",
+	"village": "res://data/village.json",
 }
 
 static var _cache: Dictionary = {}

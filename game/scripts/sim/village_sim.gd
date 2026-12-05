@@ -1,0 +1,649 @@
+class_name VillageSim
+extends RefCounted
+## 第 2 版「修仙村物語」的模擬層（GDD「第 2 版：開羅式改版」）。
+## 不碰畫面節點：tick(dt) 推進時間（單位：天），回傳事件陣列；畫面依 buildings／visitors／disciples 的位置畫圖。
+## 數值全部在 data/village.json；存檔用 to_save()／load_save()（VillageSave 寫進 user://village_save.dat）。
+##
+## 座標：格子 (x, y)，等角畫面上 +x 往右下、+y 往左下；角色位置是浮點格座標。
+
+const SAVE_FIELDS := ["time", "stones", "popularity", "stage", "unlocked", "area", "buildings", "next_id",
+	"stock", "visitors", "disciples", "master_look", "stats", "active_combos", "pending_recruit", "rng_state", "names_used"]
+
+var data: Dictionary
+var cfg: Dictionary
+var rng := RandomNumberGenerator.new()
+
+var time := 0.0                 ## 經過幾天（浮點）；整數部分是第幾天
+var stones := 0
+var popularity := 0.0
+var stage := 0                  ## 引導式開局進行到第幾步（cfg.stages 的索引）
+var unlocked: Array = []        ## 已開放的建築／裝飾 id（"expand" 代表可以開墾）
+var area: Array = []            ## 可蓋房的範圍 [x, y, w, h]
+var buildings: Array = []       ## [{id, type, x, y, size, cat("building"/"decor")}]
+var next_id := 1
+var stock: Dictionary = {"herb": 0.0, "pill": 0.0, "weapon": 0.0}
+var visitors: Array = []        ## [{id, name, look, pos:[x,y], path:[[x,y]...], wants:[], budget, spent, sat, state, timer, target}]
+var disciples: Array = []       ## [{id, name, look, pos, path, state, timer, target, job}]
+var master_look := "master_old"
+var stats: Dictionary = {"visitors_paid": 0, "stones_earned": 0, "recruits": 0, "visitors_total": 0}
+var active_combos: Array = []
+var pending_recruit: Dictionary = {}   ## 想拜師的散修（等玩家決定）
+var rng_state := 0
+var names_used: Array = []
+
+var _astar := AStarGrid2D.new()
+var _occupied: Dictionary = {}  ## Vector2i -> building id
+var _events: Array[Dictionary] = []
+var _acc: Dictionary = {}       ## 零頭產出（跳字用）
+
+
+func _init(seed_value: int = 0) -> void:
+	data = GameData.get_all()
+	cfg = data.village
+	rng.seed = seed_value if seed_value != 0 else int(Time.get_unix_time_from_system())
+	stones = int(cfg.start.stones)
+	area = cfg.grid.start_area.duplicate()
+	unlocked = cfg.start_unlocked.duplicate()
+	master_look = String(cfg.start.master_look)
+	var h: Array = cfg.start.hall
+	_add_building("hall", int(h[0]), int(h[1]))
+	for i in int(cfg.start.disciples):
+		_add_disciple(_random_look(), _new_name())
+	_rebuild_grid()
+
+
+# ───────────────────────── 時間 ─────────────────────────
+
+func day() -> int:
+	return int(floor(time))
+
+
+func hour() -> float:
+	return time - floor(time)  ## 0～1，一天裡的時刻
+
+
+## 推進 dt 天。回傳這段時間發生的事件（跳字、組合、開放新東西、拜師……）。
+func tick(dt: float) -> Array[Dictionary]:
+	var before := day()
+	time += dt
+	if day() != before:
+		_new_day()
+	_tick_visitors(dt)
+	_tick_disciples(dt)
+	_check_stage()
+	rng_state = rng.state
+	var out := _events.duplicate()
+	_events.clear()
+	return out
+
+
+func _new_day() -> void:
+	var v: Dictionary = cfg.visitors
+	var expect := float(v.per_day_base) + float(v.per_day_per_level) * popularity_level() + total_appeal() * float(v.per_appeal)
+	var n := int(floor(expect)) + (1 if rng.randf() < expect - floor(expect) else 0)
+	for i in n:
+		if visitors.size() < int(v.max_on_map):
+			_spawn_visitor()
+	if day() % 30 == 0:
+		var pay := disciples.size() * int(cfg.disciples.salary)
+		stones -= pay
+		_events.append({"type": "month", "salary": pay})
+
+
+# ───────────────────────── 建造 ─────────────────────────
+
+func item_cfg(type: String) -> Dictionary:
+	if cfg.buildings.has(type):
+		return cfg.buildings[type]
+	return cfg.decor.get(type, {})
+
+
+func is_decor(type: String) -> bool:
+	return cfg.decor.has(type)
+
+
+func is_unlocked(type: String) -> bool:
+	return type in unlocked
+
+
+## 能不能在 (x, y) 放 type：回傳 "" 或原因的翻譯 key。
+func place_block_reason(type: String, x: int, y: int) -> String:
+	var c := item_cfg(type)
+	if c.is_empty() or not is_unlocked(type):
+		return "V_ERR_LOCKED"
+	if stones < int(c.cost):
+		return "V_ERR_STONES"
+	var s := int(c.size)
+	for dx in s:
+		for dy in s:
+			var p := Vector2i(x + dx, y + dy)
+			if not in_area(p):
+				return "V_ERR_AREA"
+			if _occupied.has(p):
+				return "V_ERR_OCCUPIED"
+	return ""
+
+
+func in_area(p: Vector2i) -> bool:
+	return p.x >= int(area[0]) and p.y >= int(area[1]) and p.x < int(area[0]) + int(area[2]) and p.y < int(area[1]) + int(area[3])
+
+
+func place(type: String, x: int, y: int) -> bool:
+	if place_block_reason(type, x, y) != "":
+		return false
+	stones -= int(item_cfg(type).cost)
+	var b := _add_building(type, x, y)
+	_rebuild_grid()
+	_events.append({"type": "built", "id": b.id, "btype": type})
+	_update_combos()
+	return true
+
+
+func remove(id: int) -> bool:
+	for i in buildings.size():
+		if int(buildings[i].id) == id and String(buildings[i].type) != "hall":
+			var b: Dictionary = buildings[i]
+			stones += int(int(item_cfg(String(b.type)).cost) * 0.5)  # 拆除退一半
+			buildings.remove_at(i)
+			_rebuild_grid()
+			_update_combos()
+			return true
+	return false
+
+
+func building_at(p: Vector2i) -> Dictionary:
+	if not _occupied.has(p):
+		return {}
+	return get_building(int(_occupied[p]))
+
+
+func get_building(id: int) -> Dictionary:
+	for b in buildings:
+		if int(b.id) == id:
+			return b
+	return {}
+
+
+func _add_building(type: String, x: int, y: int) -> Dictionary:
+	var b := {"id": next_id, "type": type, "x": x, "y": y, "size": int(item_cfg(type).size), "cat": "decor" if is_decor(type) else "building"}
+	next_id += 1
+	buildings.append(b)
+	return b
+
+
+func expand_cost() -> int:
+	var costs: Array = cfg.expand.costs
+	var times := int((int(area[2]) - int(cfg.grid.start_area[2])) / (2 * int(cfg.expand.step)))
+	return int(costs[times]) if times < costs.size() else -1
+
+
+## 開墾：可蓋範圍往四周各擴 step 格。
+func expand() -> bool:
+	var c := expand_cost()
+	if c < 0 or stones < c or not is_unlocked("expand"):
+		return false
+	stones -= c
+	var s := int(cfg.expand.step)
+	area = [maxi(int(area[0]) - s, 0), maxi(int(area[1]) - s, 0),
+		mini(int(area[2]) + 2 * s, int(cfg.grid.w)), mini(int(area[3]) + 2 * s, int(cfg.grid.h))]
+	_events.append({"type": "expand"})
+	return true
+
+
+## 建築門口：佔地左下邊（+y 方向）正中間外面那一格；被擋住就找旁邊空的。
+func door_of(b: Dictionary) -> Vector2i:
+	var s := int(b.size)
+	var cands := [Vector2i(int(b.x) + s / 2, int(b.y) + s), Vector2i(int(b.x) + s, int(b.y) + s / 2),
+		Vector2i(int(b.x) - 1, int(b.y) + s / 2), Vector2i(int(b.x) + s / 2, int(b.y) - 1)]
+	for p in cands:
+		if _walkable(p):
+			return p
+	return cands[0]
+
+
+func _walkable(p: Vector2i) -> bool:
+	return p.x >= 0 and p.y >= 0 and p.x < int(cfg.grid.w) and p.y < int(cfg.grid.h) and not _occupied.has(p)
+
+
+func _rebuild_grid() -> void:
+	_occupied.clear()
+	for b in buildings:
+		for dx in int(b.size):
+			for dy in int(b.size):
+				_occupied[Vector2i(int(b.x) + dx, int(b.y) + dy)] = int(b.id)
+	_astar.region = Rect2i(0, 0, int(cfg.grid.w), int(cfg.grid.h))
+	_astar.cell_size = Vector2(1, 1)
+	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	_astar.update()
+	for p in _occupied:
+		_astar.set_point_solid(p, true)
+
+
+func find_path(from: Vector2i, to: Vector2i) -> Array:
+	if not _walkable(to) or not _walkable(from):
+		return []
+	var pts := _astar.get_id_path(from, to)
+	var out: Array = []
+	for p in pts:
+		out.append([p.x, p.y])
+	return out
+
+
+# ───────────────────────── 吸引力與組合 ─────────────────────────
+
+func total_appeal() -> float:
+	var a := 0.0
+	for b in buildings:
+		a += float(item_cfg(String(b.type)).get("appeal", 0))
+	for cid in active_combos:
+		a += float(_combo(cid).get("effect", {}).get("appeal", 0))
+	return a
+
+
+func combo_bonus(key: String) -> float:
+	var v := 0.0
+	for cid in active_combos:
+		v += float(_combo(cid).get("effect", {}).get(key, 0))
+	return v
+
+
+func _combo(cid: String) -> Dictionary:
+	for c in cfg.combos:
+		if String(c.id) == cid:
+			return c
+	return {}
+
+
+## 檢查哪些組合成立：組合要的每一種都在場，且彼此相鄰（佔地往外 combo_range 格內有碰到）。
+func _update_combos() -> void:
+	var now: Array = []
+	for c in cfg.combos:
+		var needs: Array = c.needs
+		var first: Array = _of_type(String(needs[0]))
+		var ok := false
+		for a in first:
+			var all := true
+			for k in range(1, needs.size()):
+				var near := false
+				for b in _of_type(String(needs[k])):
+					if _adjacent(a, b):
+						near = true
+						break
+				if not near:
+					all = false
+					break
+			if all:
+				ok = true
+				break
+		if ok:
+			now.append(String(c.id))
+	for cid in now:
+		if cid not in active_combos:
+			_events.append({"type": "combo", "id": cid, "name_key": _combo(cid).name_key})
+	active_combos = now
+
+
+func _of_type(type: String) -> Array:
+	var out: Array = []
+	for b in buildings:
+		if String(b.type) == type:
+			out.append(b)
+	return out
+
+
+func _adjacent(a: Dictionary, b: Dictionary) -> bool:
+	var r := int(cfg.combo_range)
+	var ax0 := int(a.x) - r
+	var ay0 := int(a.y) - r
+	var ax1 := int(a.x) + int(a.size) + r
+	var ay1 := int(a.y) + int(a.size) + r
+	return int(b.x) < ax1 and int(b.x) + int(b.size) > ax0 and int(b.y) < ay1 and int(b.y) + int(b.size) > ay0
+
+
+# ───────────────────────── 人氣 ─────────────────────────
+
+func popularity_level() -> int:
+	var levels: Array = cfg.popularity.levels
+	var lv := 0
+	for i in levels.size():
+		if popularity >= float(levels[i]):
+			lv = i
+	return lv + 1
+
+
+func popularity_progress() -> float:
+	var levels: Array = cfg.popularity.levels
+	var i := popularity_level() - 1
+	if i + 1 >= levels.size():
+		return 1.0
+	return clampf((popularity - float(levels[i])) / (float(levels[i + 1]) - float(levels[i])), 0.0, 1.0)
+
+
+func _add_popularity(v: float) -> void:
+	var before := popularity_level()
+	popularity += v
+	if popularity_level() > before:
+		_events.append({"type": "popularity_up", "level": popularity_level()})
+
+
+# ───────────────────────── 散修 ─────────────────────────
+
+func gate() -> Vector2i:
+	return Vector2i(int(cfg.grid.gate[0]), int(cfg.grid.gate[1]))
+
+
+func _spawn_visitor() -> void:
+	var v: Dictionary = cfg.visitors
+	var wants: Array = []
+	for w in v.wants:
+		if rng.randf() < float(v.want_chance):
+			wants.append(String(w))
+	if wants.is_empty():
+		wants.append("eat")
+	var budget := rng.randi_range(int(v.budget[0]), int(v.budget[1])) + int(v.budget_per_level) * (popularity_level() - 1)
+	var vis := {"id": next_id, "name": _new_name(), "look": _random_look(), "pos": [float(gate().x), float(gate().y)],
+		"path": [], "wants": wants, "budget": budget, "spent": 0, "sat": 50.0, "state": "walk", "timer": 0.0, "target": -1}
+	next_id += 1
+	visitors.append(vis)
+	stats.visitors_total = int(stats.visitors_total) + 1
+	_next_visitor_goal(vis)
+
+
+## 散修決定下一站：還有想做的事就找提供那項服務的店，都沒有就回山門離開。
+func _next_visitor_goal(vis: Dictionary) -> void:
+	while not vis.wants.is_empty():
+		var want: String = vis.wants.pop_front()
+		var shop := _find_shop(want, vis)
+		if not shop.is_empty():
+			vis.target = int(shop.id)
+			_walk_to(vis, door_of(shop))
+			vis.state = "walk"
+			return
+		vis.sat = float(vis.sat) - 6.0  # 想做的事沒得做，有點失望
+	vis.target = -2  # 回山門
+	_walk_to(vis, gate())
+	vis.state = "leave"
+
+
+func _find_shop(service: String, vis: Dictionary) -> Dictionary:
+	var best := {}
+	var best_d := INF
+	var here := _cell(vis.pos)
+	for b in buildings:
+		var c := item_cfg(String(b.type))
+		if String(c.get("kind", "")) != "shop" or String(c.get("service", "")) != service:
+			continue
+		if int(c.price) > int(vis.budget) - int(vis.spent):
+			continue
+		if c.has("stock") and float(stock.get(String(c.stock), 0.0)) < 1.0:
+			continue
+		var d := here.distance_squared_to(door_of(b))
+		if d < best_d:
+			best_d = d
+			best = b
+	return best
+
+
+func _tick_visitors(dt: float) -> void:
+	var speed := float(cfg.visitors.speed)
+	for vis in visitors.duplicate():
+		if vis.state == "inside":
+			vis.timer = float(vis.timer) - dt
+			if float(vis.timer) <= 0.0:
+				_next_visitor_goal(vis)
+			continue
+		if _move_along(vis, speed * dt):
+			if vis.state == "leave":
+				_visitor_leaves(vis)
+			else:
+				_visitor_arrives(vis)
+
+
+func _visitor_arrives(vis: Dictionary) -> void:
+	var b := get_building(int(vis.target))
+	if b.is_empty():
+		_next_visitor_goal(vis)
+		return
+	var c := item_cfg(String(b.type))
+	var price := int(round(int(c.price) * (1.0 + combo_bonus("price"))))
+	if c.has("stock"):
+		if float(stock.get(String(c.stock), 0.0)) < 1.0:
+			_next_visitor_goal(vis)
+			return
+		stock[c.stock] = float(stock[c.stock]) - 1.0
+	if c.has("uses") and float(stock.get(String(c.uses), 0.0)) >= 0.5:
+		stock[c.uses] = float(stock[c.uses]) - 0.5
+		vis.sat = float(vis.sat) + 4.0  # 用了自家靈草，特別好吃
+	stones += price
+	vis.spent = int(vis.spent) + price
+	vis.sat = minf(float(vis.sat) + float(c.get("appeal", 0)) * 2.0 + _decor_near(b) * 1.5, 100.0)
+	stats.visitors_paid = int(stats.visitors_paid) + 1
+	stats.stones_earned = int(stats.stones_earned) + price
+	_add_popularity(price * float(cfg.popularity.per_coin))
+	_events.append({"type": "fx", "fx": "pay", "who": "visitor", "id": int(vis.id), "n": price})
+	vis.state = "inside"
+	vis.timer = 0.4 if String(c.service) == "lodge" else 0.12
+
+
+func _visitor_leaves(vis: Dictionary) -> void:
+	visitors.erase(vis)
+	_add_popularity(float(vis.sat) * float(cfg.popularity.per_sat))
+	var v: Dictionary = cfg.visitors
+	if float(vis.sat) >= float(v.recruit_sat) and pending_recruit.is_empty() and free_beds() > 0 and rng.randf() < float(v.recruit_chance):
+		pending_recruit = {"name": vis.name, "look": vis.look, "sat": vis.sat}
+		_events.append({"type": "recruit", "name": vis.name})
+
+
+## 附近（佔地往外 2 格內）的裝飾吸引力總和。
+func _decor_near(b: Dictionary) -> float:
+	var s := 0.0
+	for d in buildings:
+		if String(d.cat) == "decor" and absi(int(d.x) - int(b.x)) <= int(b.size) + 2 and absi(int(d.y) - int(b.y)) <= int(b.size) + 2:
+			s += float(item_cfg(String(d.type)).appeal)
+	return s
+
+
+func free_beds() -> int:
+	var beds := 2  # 議事大廳擠得下兩個
+	for b in buildings:
+		beds += int(item_cfg(String(b.type)).get("beds", 0))
+	return beds - disciples.size()
+
+
+func accept_recruit(yes: bool) -> void:
+	if pending_recruit.is_empty():
+		return
+	if yes and free_beds() > 0:
+		_add_disciple(String(pending_recruit.look), String(pending_recruit.name))
+		stats.recruits = int(stats.recruits) + 1
+		_events.append({"type": "joined", "name": pending_recruit.name})
+	pending_recruit = {}
+
+
+# ───────────────────────── 弟子 ─────────────────────────
+
+func _add_disciple(look: String, name: String) -> Dictionary:
+	var h := door_of(_of_type("hall")[0]) if not _of_type("hall").is_empty() else gate()
+	var d := {"id": next_id, "name": name, "look": look, "pos": [float(h.x), float(h.y)], "path": [], "state": "idle", "timer": 0.0, "target": -1}
+	next_id += 1
+	disciples.append(d)
+	return d
+
+
+## 弟子每過一陣子重新決定：晚上睡覺、有時摸魚、其他時間去生產建築上工（每座有工位上限）。
+func _tick_disciples(dt: float) -> void:
+	var c: Dictionary = cfg.disciples
+	for d in disciples:
+		if d.state in ["walk_work", "walk_idle"]:
+			if _move_along(d, float(c.speed) * dt):
+				d.state = "work" if d.state == "walk_work" else "slack"
+				d.timer = 0.2 + rng.randf() * 0.15
+			continue
+		d.timer = float(d.timer) - dt
+		if d.state == "work":
+			_produce(d, dt)
+		if float(d.timer) > 0.0:
+			continue
+		var h := hour()
+		if h >= float(c.sleep_hours[0]):
+			d.state = "sleep"
+			d.timer = 1.0 - h + 0.02
+			continue
+		if rng.randf() < float(c.slack_chance):
+			var p := _random_free_near(_cell(d.pos), 3)
+			_walk_to(d, p)
+			d.state = "walk_idle"
+			continue
+		var job := _pick_job(d)
+		if job.is_empty():
+			d.state = "slack"
+			d.timer = 0.2
+			continue
+		d.target = int(job.id)
+		_walk_to(d, door_of(job))
+		d.state = "walk_work"
+
+
+func _pick_job(d: Dictionary) -> Dictionary:
+	var counts: Dictionary = {}
+	for o in disciples:
+		if o != d and o.state in ["work", "walk_work"]:
+			counts[int(o.target)] = int(counts.get(int(o.target), 0)) + 1
+	var best := {}
+	for b in buildings:
+		var bc := item_cfg(String(b.type))
+		if String(bc.get("kind", "")) != "produce":
+			continue
+		if int(counts.get(int(b.id), 0)) >= int(bc.get("workers", 2)):
+			continue
+		if int(d.target) == int(b.id):
+			return b  # 原本的工作還有位子就繼續
+		if best.is_empty():
+			best = b
+	return best
+
+
+func _produce(d: Dictionary, dt: float) -> void:
+	var b := get_building(int(d.target))
+	if b.is_empty():
+		return
+	var c := item_cfg(String(b.type))
+	var amount := float(c.rate) * dt * (1.0 + combo_bonus("produce"))
+	if c.has("uses"):
+		var need := amount * 0.5
+		if float(stock.get(String(c.uses), 0.0)) < need:
+			return
+		stock[c.uses] = float(stock[c.uses]) - need
+	var p := String(c.product)
+	stock[p] = float(stock.get(p, 0.0)) + amount
+	var key := "%d:%s" % [int(d.id), p]
+	var acc := float(_acc.get(key, 0.0)) + amount
+	if acc >= 1.0:
+		acc -= 1.0
+		_events.append({"type": "fx", "fx": "gain", "who": "disciple", "id": int(d.id), "item": p, "n": 1})
+	_acc[key] = acc
+
+
+# ───────────────────────── 走路 ─────────────────────────
+
+func _cell(pos: Array) -> Vector2i:
+	return Vector2i(int(round(float(pos[0]))), int(round(float(pos[1]))))
+
+
+func _walk_to(who: Dictionary, to: Vector2i) -> void:
+	var path := find_path(_cell(who.pos), to)
+	if path.size() > 0:
+		path.pop_front()
+	who.path = path
+
+
+## 沿路徑前進 dist 格；走到終點回傳 true。
+func _move_along(who: Dictionary, dist: float) -> bool:
+	var path: Array = who.path
+	while dist > 0.0 and not path.is_empty():
+		var tgt := Vector2(float(path[0][0]), float(path[0][1]))
+		var cur := Vector2(float(who.pos[0]), float(who.pos[1]))
+		var d := cur.distance_to(tgt)
+		if d <= dist:
+			who.pos = [tgt.x, tgt.y]
+			dist -= d
+			path.pop_front()
+		else:
+			var n := cur + (tgt - cur) / d * dist
+			who.pos = [n.x, n.y]
+			dist = 0.0
+	return path.is_empty()
+
+
+func _random_free_near(c: Vector2i, r: int) -> Vector2i:
+	for i in 12:
+		var p := c + Vector2i(rng.randi_range(-r, r), rng.randi_range(-r, r))
+		if _walkable(p) and in_area(p):
+			return p
+	return c
+
+
+# ───────────────────────── 引導式開局 ─────────────────────────
+
+func _check_stage() -> void:
+	var stages: Array = cfg.stages
+	if stage >= stages.size():
+		return
+	var g: Dictionary = stages[stage].goal
+	var done := false
+	if g.has("build"):
+		done = not _of_type(String(g.build)).is_empty()
+	elif g.has("visitors_paid"):
+		done = int(stats.visitors_paid) >= int(g.visitors_paid)
+	elif g.has("stones_earned"):
+		done = int(stats.stones_earned) >= int(g.stones_earned)
+	elif g.has("recruits"):
+		done = int(stats.recruits) >= int(g.recruits)
+	elif g.has("popularity_level"):
+		done = popularity_level() >= int(g.popularity_level)
+	if done:
+		for u in stages[stage].unlock:
+			if u not in unlocked:
+				unlocked.append(u)
+		_events.append({"type": "stage", "index": stage, "tip": stages[stage].tip, "unlock": stages[stage].unlock})
+		stage += 1
+
+
+func current_goal_key() -> Dictionary:
+	var stages: Array = cfg.stages
+	if stage >= stages.size():
+		return {}
+	return stages[stage].goal
+
+
+# ───────────────────────── 雜項 ─────────────────────────
+
+func _random_look() -> String:
+	var pool: Array = cfg.visitors.looks
+	return String(pool[rng.randi() % pool.size()]) if not pool.is_empty() else "sword"
+
+
+func _new_name() -> String:
+	for i in 20:
+		var n := String(data.names.surnames[rng.randi() % data.names.surnames.size()]) + String(data.names.given[rng.randi() % data.names.given.size()])
+		if n not in names_used:
+			names_used.append(n)
+			return n
+	return String(data.names.surnames[0]) + str(next_id)
+
+
+func to_save() -> Dictionary:
+	var out := {}
+	for f in SAVE_FIELDS:
+		out[f] = get(f)
+	return out
+
+
+func load_save(d: Dictionary) -> void:
+	for f in SAVE_FIELDS:
+		if d.has(f):
+			set(f, d[f])
+	rng.state = rng_state
+	_rebuild_grid()
+	_update_combos()
+	_events.clear()

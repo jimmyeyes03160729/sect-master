@@ -1,0 +1,61 @@
+{
+  "_說明": "第 2 版「修仙村物語」（GDD「第 2 版：開羅式改版」）。grid：地圖格數；start_area：一開始能蓋的範圍 [x, y, 寬, 高]；expand：每次開墾往四周各擴 step 格的花費。buildings／decor：佔地 size、造價 cost、種類 kind（core 議事大廳／produce 生產／shop 店鋪／dorm 弟子房／train 修煉）、appeal 吸引力（散修滿意度與人氣）。shop 的 service：eat 吃飯、lodge 住宿、rest 喝茶、buy 買東西（stock 指定賣哪種貨，沒貨就做不了生意）；price 是散修付的錢。stages：引導式開局，完成 goal 就開放 unlock 裡的東西（GDD 引導式開局一段）。",
+  "grid": {"w": 18, "h": 18, "start_area": [5, 5, 8, 8], "gate": [9, 17]},
+  "expand": {"step": 2, "costs": [150, 300, 600]},
+  "start": {"stones": 300, "hall": [8, 6], "disciples": 2, "master_look": "master_old"},
+  "day_seconds": 2.0,
+  "buildings": {
+    "hall":        {"size": 3, "cost": 0,   "kind": "core", "beds": 1, "appeal": 5,  "name_key": "V_B_HALL"},
+    "field":       {"size": 2, "cost": 40,  "kind": "produce", "product": "herb", "rate": 0.6, "workers": 2, "appeal": 1, "name_key": "V_B_FIELD"},
+    "restaurant":  {"size": 2, "cost": 70,  "kind": "shop", "service": "eat",   "price": 4,  "uses": "herb", "appeal": 3, "name_key": "V_B_RESTAURANT"},
+    "inn":         {"size": 2, "cost": 90,  "kind": "shop", "service": "lodge", "price": 10, "appeal": 3, "name_key": "V_B_INN"},
+    "tea_house":   {"size": 2, "cost": 80,  "kind": "shop", "service": "rest",  "price": 3,  "appeal": 6, "name_key": "V_B_TEA_HOUSE"},
+    "alchemy":     {"size": 2, "cost": 120, "kind": "produce", "product": "pill", "rate": 0.35, "workers": 2, "uses": "herb", "appeal": 2, "name_key": "V_B_ALCHEMY"},
+    "pill_shop":   {"size": 2, "cost": 110, "kind": "shop", "service": "buy", "stock": "pill", "price": 18, "appeal": 4, "name_key": "V_B_PILL_SHOP"},
+    "weapon_shop": {"size": 2, "cost": 130, "kind": "shop", "service": "buy", "stock": "weapon", "price": 25, "appeal": 4, "name_key": "V_B_WEAPON_SHOP"},
+    "dorm":        {"size": 2, "cost": 100, "kind": "dorm", "beds": 4, "appeal": 1, "name_key": "V_B_DORM"},
+    "meditation":  {"size": 2, "cost": 150, "kind": "train", "appeal": 4, "name_key": "V_B_MEDITATION"},
+    "library":     {"size": 2, "cost": 200, "kind": "train", "appeal": 5, "name_key": "V_B_LIBRARY"},
+    "training":    {"size": 2, "cost": 140, "kind": "produce", "product": "weapon", "rate": 0.25, "workers": 2, "appeal": 3, "name_key": "V_B_TRAINING"}
+  },
+  "decor": {
+    "lantern":      {"size": 1, "cost": 12, "appeal": 2, "name_key": "V_D_LANTERN"},
+    "peach_tree":   {"size": 1, "cost": 20, "appeal": 3, "name_key": "V_D_PEACH_TREE"},
+    "pine":         {"size": 1, "cost": 15, "appeal": 2, "name_key": "V_D_PINE"},
+    "rock":         {"size": 1, "cost": 18, "appeal": 2, "name_key": "V_D_ROCK"},
+    "incense":      {"size": 1, "cost": 25, "appeal": 3, "name_key": "V_D_INCENSE"},
+    "bench":        {"size": 1, "cost": 10, "appeal": 2, "name_key": "V_D_BENCH"},
+    "bamboo":       {"size": 1, "cost": 12, "appeal": 2, "name_key": "V_D_BAMBOO"},
+    "flowerbed":    {"size": 1, "cost": 10, "appeal": 2, "name_key": "V_D_FLOWERBED"},
+    "pond":         {"size": 2, "cost": 60, "appeal": 6, "name_key": "V_D_POND"},
+    "well":         {"size": 1, "cost": 30, "appeal": 3, "name_key": "V_D_WELL"},
+    "lantern_pole": {"size": 1, "cost": 15, "appeal": 2, "name_key": "V_D_LANTERN_POLE"},
+    "signpost":     {"size": 1, "cost": 8,  "appeal": 1, "name_key": "V_D_SIGNPOST"}
+  },
+  "combos": [
+    {"id": "dan_tian",   "name_key": "V_C_DAN_TIAN",   "needs": ["field", "alchemy"],        "effect": {"produce": 0.3}},
+    {"id": "food_lodge", "name_key": "V_C_FOOD_LODGE", "needs": ["restaurant", "inn"],       "effect": {"price": 0.2}},
+    {"id": "tea_garden", "name_key": "V_C_TEA_GARDEN", "needs": ["tea_house", "peach_tree"], "effect": {"appeal": 6}},
+    {"id": "pill_forge", "name_key": "V_C_PILL_FORGE", "needs": ["pill_shop", "weapon_shop"], "effect": {"price": 0.15}},
+    {"id": "quiet_mind", "name_key": "V_C_QUIET_MIND", "needs": ["meditation", "library"],   "effect": {"train": 0.4}},
+    {"id": "lamp_night", "name_key": "V_C_LAMP_NIGHT", "needs": ["lantern", "bench"],        "effect": {"appeal": 3}}
+  ],
+  "combo_range": 1,
+  "stages": [
+    {"goal": {"build": "field"},       "unlock": ["restaurant", "inn"],                                   "tip": "V_TIP_1"},
+    {"goal": {"visitors_paid": 1},     "unlock": ["tea_house", "alchemy", "pill_shop", "flowerbed", "bench", "lantern"], "tip": "V_TIP_2"},
+    {"goal": {"stones_earned": 300},   "unlock": ["dorm", "peach_tree", "pine", "signpost"],              "tip": "V_TIP_3"},
+    {"goal": {"recruits": 1},          "unlock": ["training", "weapon_shop", "rock", "bamboo", "well"],   "tip": "V_TIP_4"},
+    {"goal": {"popularity_level": 3},  "unlock": ["meditation", "library", "incense", "pond", "lantern_pole", "expand"], "tip": "V_TIP_5"}
+  ],
+  "start_unlocked": ["field"],
+  "visitors": {
+    "per_day_base": 0.6, "per_day_per_level": 0.5, "per_appeal": 0.01, "max_on_map": 14,
+    "budget": [20, 60], "budget_per_level": 10, "speed": 3.0,
+    "wants": ["eat", "buy", "rest", "lodge"], "want_chance": 0.7,
+    "recruit_sat": 70, "recruit_chance": 0.35,
+    "looks": ["sword", "hat", "herbgirl", "body", "bun", "twinbun", "chubby", "ponytail", "lavender", "scholar", "bob", "headband"]
+  },
+  "popularity": {"levels": [0, 40, 120, 280, 520, 900, 1400], "per_coin": 0.04, "per_sat": 0.02},
+  "disciples": {"speed": 2.2, "salary": 3, "slack_chance": 0.25, "sleep_hours": [0.85, 1.0]}
+}

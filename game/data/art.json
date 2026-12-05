@@ -3203,5 +3203,227 @@
         ]
       }
     }
+  },
+  "iso": {
+    "tile_w": 128,
+    "tile_h": 64,
+    "items": {
+      "grass": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/grass.png",
+        "w": 128,
+        "h": 102
+      },
+      "grass_flowers": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/grass_flowers.png",
+        "w": 128,
+        "h": 102
+      },
+      "grass_pebbles": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/grass_pebbles.png",
+        "w": 128,
+        "h": 102
+      },
+      "dirt": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/dirt.png",
+        "w": 128,
+        "h": 102
+      },
+      "stone": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/stone.png",
+        "w": 128,
+        "h": 102
+      },
+      "stone_moss": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/stone_moss.png",
+        "w": 128,
+        "h": 102
+      },
+      "planks": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/planks.png",
+        "w": 128,
+        "h": 102
+      },
+      "water": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/water.png",
+        "w": 128,
+        "h": 102
+      },
+      "cliff": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/cliff.png",
+        "w": 128,
+        "h": 116
+      },
+      "bamboo_ground": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/bamboo_ground.png",
+        "w": 128,
+        "h": 103
+      },
+      "soil": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/soil.png",
+        "w": 128,
+        "h": 103
+      },
+      "jade": {
+        "kind": "tile",
+        "sheet": "res://assets/art/hand/iso/jade.png",
+        "w": 128,
+        "h": 103
+      },
+      "hall": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/hall.png",
+        "w": 399,
+        "h": 346
+      },
+      "inn": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/inn.png",
+        "w": 266,
+        "h": 238
+      },
+      "restaurant": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/restaurant.png",
+        "w": 266,
+        "h": 226
+      },
+      "pill_shop": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/pill_shop.png",
+        "w": 266,
+        "h": 235
+      },
+      "weapon_shop": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/weapon_shop.png",
+        "w": 266,
+        "h": 231
+      },
+      "tea_house": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/tea_house.png",
+        "w": 266,
+        "h": 296
+      },
+      "alchemy": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/alchemy.png",
+        "w": 266,
+        "h": 289
+      },
+      "dorm": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/dorm.png",
+        "w": 266,
+        "h": 258
+      },
+      "meditation": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/meditation.png",
+        "w": 266,
+        "h": 260
+      },
+      "library": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/library.png",
+        "w": 266,
+        "h": 318
+      },
+      "training": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/training.png",
+        "w": 266,
+        "h": 184
+      },
+      "field": {
+        "kind": "building",
+        "sheet": "res://assets/art/hand/iso/field.png",
+        "w": 266,
+        "h": 192
+      },
+      "lantern": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/lantern.png",
+        "w": 115,
+        "h": 193
+      },
+      "peach_tree": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/peach_tree.png",
+        "w": 141,
+        "h": 140
+      },
+      "pine": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/pine.png",
+        "w": 141,
+        "h": 149
+      },
+      "rock": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/rock.png",
+        "w": 115,
+        "h": 173
+      },
+      "incense": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/incense.png",
+        "w": 115,
+        "h": 183
+      },
+      "bench": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/bench.png",
+        "w": 115,
+        "h": 93
+      },
+      "bamboo": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/bamboo.png",
+        "w": 128,
+        "h": 155
+      },
+      "flowerbed": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/flowerbed.png",
+        "w": 115,
+        "h": 88
+      },
+      "pond": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/pond.png",
+        "w": 256,
+        "h": 175
+      },
+      "signpost": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/signpost.png",
+        "w": 115,
+        "h": 174
+      },
+      "well": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/well.png",
+        "w": 115,
+        "h": 164
+      },
+      "lantern_pole": {
+        "kind": "decor",
+        "sheet": "res://assets/art/hand/iso/lantern_pole.png",
+        "w": 115,
+        "h": 281
+      }
+    }
   }
 }

@@ -1,0 +1,1097 @@
+extends Control
+## 第 2 版「修仙村物語」主畫面（GDD「第 2 版：開羅式改版」第 ② 步）。
+## 斜 45 度等角地圖（第十一批素材）、自由擺放建築與裝飾、散修與弟子走動（第十二批角色）、
+## 引導式開局（一開始只有「建造」「弟子」兩顆按鈕，完成小目標才開放新東西）。
+## 模擬層是 VillageSim；這裡只負責畫面、輸入與存檔（user://village_save.dat，跟舊宗門存檔分開）。
+
+const SAVE_PATH := "user://village_save.dat"
+const DAY_SECONDS := 2.0          ## 1 倍速一天幾秒（一個月約 1 分鐘）
+const T := 128.0                  ## 等角格子寬
+const H := 64.0                   ## 等角格子高
+const ZOOM_MIN := 0.22
+const ZOOM_MAX := 1.0
+const UI_DIR := "res://assets/art/hand/ui/"
+const C_INK := Color("#3b2a20")
+const C_PAPER := Color("#f3e6c8")
+const C_RED := Color("#b8432f")
+const C_JADE := Color("#3f7d6b")
+const C_MUTED := Color("#8a7458")
+const C_GOLD := Color("#ffd45a")
+const SPEEDS := [1, 2, 4, 0]
+
+var sim: VillageSim
+var speed := 1
+var run_autosave := true          ## 測試可關掉
+var _font: Font
+var _iso: Dictionary = {}
+var _looks: Dictionary = {}
+var _tex: Dictionary = {}
+
+# 地圖
+var _world: Node2D
+var _ground: Node2D
+var _overlay: Node2D
+var _objs: Node2D
+var _fx: Node2D
+var _obj_nodes: Dictionary = {}   ## 建築 id -> Node2D
+var _chars: Dictionary = {}       ## "v12"／"d3" -> VillageChar
+var _zoom := 0.42
+var _pan := Vector2.ZERO
+var _origin := Vector2.ZERO
+var _press_pos := Vector2.ZERO
+var _dragging := false
+var _pressed := false
+var _touches: Dictionary = {}
+var _pinch_dist := 0.0
+
+# 擺放
+var _placing := ""
+var _ghost_cell := Vector2i.ZERO
+var _ghost: Sprite2D
+
+# 介面
+var _styles: Dictionary = {}
+var _stones_lbl: Label
+var _pop_lbl: Label
+var _pop_bar: ProgressBar
+var _date_lbl: Label
+var _speed_btn: Button
+var _goal_lbl: Label
+var _dock: HBoxContainer
+var _place_bar: PanelContainer
+var _place_name: Label
+var _place_reason: Label
+var _place_ok: Button
+var _sheet: PanelContainer        ## 下方拉出的面板（建造、弟子、建築資訊）
+var _sheet_box: VBoxContainer
+var _modal: Control               ## 置中卡片（提示、拜師）
+var _modal_box: VBoxContainer
+var _toast: Label
+var _toast_time := 0.0
+var _modal_queue: Array = []
+var _build_tab := "building"
+var _restart_armed := false
+var _month_seen := 0
+
+
+func _ready() -> void:
+	TranslationServer.set_locale("zh_TW")
+	_font = load("res://assets/fonts/jf-openhuninn-2.1.ttf")
+	FloatText.font = _font
+	VillageChar.font = _font
+	var art: Dictionary = GameData.get_all().get("art", {})
+	if art.is_empty():
+		art = JSON.parse_string(FileAccess.get_file_as_string("res://data/art.json"))
+	_iso = art.iso
+	_looks = art.looks
+	theme = _make_theme()
+	_load_styles()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	sim = VillageSim.new()
+	_load_game()
+	_build_world()
+	_build_ui()
+	_rebuild_objects()
+	_sync_chars()
+	_center_on_hall()
+	_refresh_hud()
+	if sim.stage == 0 and sim.time < 0.01:
+		_queue_modal({"type": "intro"})
+
+
+# ───────────────────────── 存檔 ─────────────────────────
+
+func _load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var d = f.get_var()
+	if d is Dictionary:
+		sim.load_save(d)
+
+
+func _save_game() -> void:
+	if not run_autosave:
+		return
+	var tmp := SAVE_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_var(sim.to_save())
+	f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(SAVE_PATH))
+
+
+static func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+static func delete_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+
+func _notification(what: int) -> void:
+	if sim != null and what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+		_save_game()
+
+
+# ───────────────────────── 時間 ─────────────────────────
+
+func _process(delta: float) -> void:
+	if _toast_time > 0.0:
+		_toast_time -= delta
+		_toast.modulate.a = clampf(_toast_time / 0.4, 0.0, 1.0)
+		if _toast_time <= 0.0:
+			_toast.hide()
+	if speed == 0 or _modal.visible:
+		return
+	var dt := minf(delta, 0.1) / DAY_SECONDS * speed
+	for e in sim.tick(dt):
+		_on_event(e)
+	_sync_chars()
+	_refresh_hud()
+	var month := sim.day() / 30
+	if month != _month_seen:
+		_month_seen = month
+		_save_game()
+
+
+func _on_event(e: Dictionary) -> void:
+	match String(e.type):
+		"fx":
+			var key := ("v%d" if e.who == "visitor" else "d%d") % int(e.id)
+			if not _chars.has(key):
+				return
+			var at: Vector2 = _chars[key].position + Vector2(0, -90)
+			if e.fx == "pay":
+				_spawn_float("+%d" % int(e.n), at, C_GOLD, 36)
+			else:
+				_spawn_float("+%d %s" % [int(e.n), tr("V_ITEM_" + String(e.item).to_upper())], at, Color("#b7f0a0"), 30)
+		"combo":
+			_show_toast(tr("V_COMBO_MADE").format({"name": tr(String(e.name_key))}))
+			_save_game()
+		"popularity_up":
+			_show_toast(tr("V_POP_UP").format({"n": e.level}))
+		"stage":
+			_queue_modal({"type": "tip", "tip": e.tip, "unlock": e.unlock})
+			_save_game()
+		"recruit":
+			_queue_modal({"type": "recruit"})
+		"joined":
+			_show_toast(tr("V_JOINED").format({"name": e.name}))
+			_save_game()
+		"month":
+			_show_toast(tr("V_MONTH").format({"n": e.salary}))
+		"built", "expand":
+			_rebuild_objects()
+
+
+# ───────────────────────── 地圖 ─────────────────────────
+
+func scr(x: float, y: float) -> Vector2:
+	return _origin + Vector2((x - y) * T / 2.0, (x + y) * H / 2.0)
+
+
+func _cell_at(screen_pos: Vector2) -> Vector2i:
+	var p := (screen_pos - _pan) / _zoom - _origin
+	var gx := p.x / T + p.y / H
+	var gy := p.y / H - p.x / T
+	return Vector2i(int(floor(gx)), int(floor(gy)))
+
+
+func _build_world() -> void:
+	_origin = Vector2(float(sim.cfg.grid.h) * T / 2.0 + T, H * 2.0)
+	_world = Node2D.new()
+	add_child(_world)
+	_ground = Node2D.new()
+	_ground.draw.connect(_draw_ground)
+	_world.add_child(_ground)
+	_overlay = Node2D.new()
+	_overlay.draw.connect(_draw_overlay)
+	_world.add_child(_overlay)
+	_objs = Node2D.new()
+	_objs.y_sort_enabled = true
+	_world.add_child(_objs)
+	_fx = Node2D.new()
+	_fx.z_index = 20
+	_world.add_child(_fx)
+	_ghost = Sprite2D.new()
+	_ghost.centered = false
+	_ghost.modulate = Color(1, 1, 1, 0.72)
+	_ghost.z_index = 10
+	_ghost.hide()
+	_world.add_child(_ghost)
+	var catcher := Control.new()
+	catcher.set_anchors_preset(Control.PRESET_FULL_RECT)
+	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	catcher.gui_input.connect(_on_map_input)
+	add_child(catcher)
+
+
+func _iso_tex(id: String) -> Texture2D:
+	if _tex.has(id):
+		return _tex[id]
+	var it: Dictionary = _iso.items.get(id, {})
+	var t: Texture2D = load(String(it.sheet)) if not it.is_empty() else null
+	_tex[id] = t
+	return t
+
+
+func _draw_ground() -> void:
+	var w := int(sim.cfg.grid.w)
+	var h := int(sim.cfg.grid.h)
+	var gate := sim.gate()
+	var hall_door := sim.door_of(sim._of_type("hall")[0]) if not sim._of_type("hall").is_empty() else gate
+	# 先畫遠的（x+y 小），近的蓋在上面，地塊的厚度只會在地圖邊緣露出來
+	for s in range(0, w + h - 1):
+		for x in range(maxi(0, s - h + 1), mini(w, s + 1)):
+			var y := s - x
+			var p := Vector2i(x, y)
+			var inside := sim.in_area(p)
+			var id := "grass"
+			var hsh := (x * 73856093) ^ (y * 19349663)
+			if x == gate.x and y >= hall_door.y:
+				id = "stone" if (hsh % 5) != 0 else "stone_moss"
+			elif not inside:
+				id = "bamboo_ground" if hsh % 7 == 0 else "grass"
+			elif hsh % 9 == 0:
+				id = "grass_flowers"
+			elif hsh % 11 == 0:
+				id = "grass_pebbles"
+			var tex := _iso_tex(id)
+			if tex == null:
+				continue
+			var top := scr(x, y)
+			var sz := Vector2(T, T * tex.get_height() / tex.get_width()) * 1.04
+			var mod := Color(1, 1, 1) if inside or id.begins_with("stone") else Color(0.78, 0.84, 0.74)
+			_ground.draw_texture_rect(tex, Rect2(top - Vector2(sz.x / 2.0, 1.5), sz), false, mod)
+	# 山門：大道盡頭兩根燈籠柱
+	var pole := _iso_tex("lantern_pole")
+	if pole != null:
+		for dx in [-0.6, 0.6]:
+			var b := scr(gate.x + 0.5 + dx, gate.y + 1.0)
+			var ps := Vector2(pole.get_width(), pole.get_height()) * 0.75
+			_ground.draw_texture_rect(pole, Rect2(b - Vector2(ps.x / 2.0, ps.y - 8), ps), false)
+
+
+## 地盤邊界（虛線框）與擺放中的格子顏色。
+func _draw_overlay() -> void:
+	var a := sim.area
+	var corners := [scr(a[0], a[1]), scr(a[0] + a[2], a[1]), scr(a[0] + a[2], a[1] + a[3]), scr(a[0], a[1] + a[3])]
+	for i in 4:
+		_overlay.draw_dashed_line(corners[i], corners[(i + 1) % 4], Color(1, 0.97, 0.85, 0.55), 4.0, 16.0)
+	if _placing == "":
+		return
+	var n := int(sim.item_cfg(_placing).size)
+	var ok := sim.place_block_reason(_placing, _ghost_cell.x, _ghost_cell.y) == ""
+	for dx in n:
+		for dy in n:
+			var c := Vector2i(_ghost_cell.x + dx, _ghost_cell.y + dy)
+			var bad := not sim.in_area(c) or sim._occupied.has(c)
+			var col := Color(0.95, 0.3, 0.25, 0.45) if bad or not ok else Color(0.4, 0.95, 0.55, 0.45)
+			var t := scr(c.x, c.y)
+			_overlay.draw_colored_polygon(PackedVector2Array([t, t + Vector2(T / 2, H / 2), t + Vector2(0, H), t + Vector2(-T / 2, H / 2)]), col)
+
+
+func _rebuild_objects() -> void:
+	for n in _obj_nodes.values():
+		n.queue_free()
+	_obj_nodes.clear()
+	for b in sim.buildings:
+		var node := _make_object(String(b.type))
+		var sz := float(b.size)
+		node.position = scr(float(b.x) + sz / 2.0, float(b.y) + sz / 2.0)
+		_objs.add_child(node)
+		_obj_nodes[int(b.id)] = node
+	_ground.queue_redraw()
+	_overlay.queue_redraw()
+
+
+## 建築／裝飾節點：原點在佔地中心（y 排序用），圖的底部中央對齊佔地最下面的角。
+func _make_object(type: String) -> Node2D:
+	var node := Node2D.new()
+	var sp := Sprite2D.new()
+	sp.centered = false
+	var tex := _iso_tex(type)
+	sp.texture = tex
+	if tex != null:
+		var n := float(sim.item_cfg(type).size)
+		sp.offset = _object_offset(type, tex, n)
+	node.add_child(sp)
+	return node
+
+
+func _object_offset(type: String, tex: Texture2D, n: float) -> Vector2:
+	var pad := 10.0 if sim.is_decor(type) else 14.0
+	if type == "pond" or type == "field":
+		pad = 26.0
+	return Vector2(-tex.get_width() / 2.0, n * H / 2.0 - tex.get_height() + pad)
+
+
+# ───────────────────────── 角色 ─────────────────────────
+
+func _sync_chars() -> void:
+	var alive := {}
+	for v in sim.visitors:
+		_sync_one("v%d" % int(v.id), v, true)
+		alive["v%d" % int(v.id)] = true
+	for d in sim.disciples:
+		_sync_one("d%d" % int(d.id), d, false)
+		alive["d%d" % int(d.id)] = true
+	for k in _chars.keys():
+		if not alive.has(k):
+			_chars[k].queue_free()
+			_chars.erase(k)
+
+
+func _sync_one(key: String, who: Dictionary, visitor: bool) -> void:
+	var ch: VillageChar = _chars.get(key)
+	if ch == null:
+		ch = VillageChar.new()
+		ch.setup(String(who.look), _looks)
+		ch.label = String(who.name)
+		ch.label_color = Color(1, 0.95, 0.8) if visitor else Color(0.75, 1, 0.9)
+		ch.show_label = not visitor
+		_objs.add_child(ch)
+		_chars[key] = ch
+	var np := scr(float(who.pos[0]) + 0.5, float(who.pos[1]) + 0.5)
+	var mv := np - ch.position
+	if mv.length() > 0.5 and ch.position != Vector2.ZERO:
+		if mv.x >= 0:
+			ch.dir = "down_right" if mv.y >= 0 else "up_right"
+		else:
+			ch.dir = "down_left" if mv.y >= 0 else "up_left"
+	ch.position = np
+	var st := String(who.state)
+	ch.visible = st != "inside"
+	match st:
+		"walk", "leave", "walk_work", "walk_idle":
+			ch.state = "walk" if not who.path.is_empty() else "stand"
+		"work":
+			ch.state = "work"
+			ch.dir = "up_right"
+		"slack":
+			ch.state = "slack"
+		"sleep":
+			ch.state = "sleep"
+		_:
+			ch.state = "stand"
+
+
+func _spawn_float(text: String, at: Vector2, color: Color, size: int) -> void:
+	var ft := FloatText.new()
+	ft.text = text
+	ft.color = color
+	ft.size_px = size
+	ft.rise = 46.0
+	ft.position = at
+	_fx.add_child(ft)
+
+
+# ───────────────────────── 相機與點擊 ─────────────────────────
+
+func _center_on_hall() -> void:
+	var halls := sim._of_type("hall")
+	var c := scr(9, 9)
+	if not halls.is_empty():
+		var b: Dictionary = halls[0]
+		c = scr(float(b.x) + 1.5, float(b.y) + 2.5)
+	var vs := get_viewport_rect().size
+	_pan = vs / 2.0 - c * _zoom
+	_apply_camera()
+
+
+func _apply_camera() -> void:
+	_world.position = _pan
+	_world.scale = Vector2(_zoom, _zoom)
+
+
+func _zoom_at(pivot: Vector2, factor: float) -> void:
+	var nz := clampf(_zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	_pan = pivot - (pivot - _pan) * (nz / _zoom)
+	_zoom = nz
+	_apply_camera()
+
+
+func _on_map_input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			_touches[ev.index] = ev.position
+		else:
+			_touches.erase(ev.index)
+		_pinch_dist = 0.0
+		return
+	if ev is InputEventScreenDrag:
+		_touches[ev.index] = ev.position
+		if _touches.size() >= 2:
+			var pts: Array = _touches.values()
+			var d: float = (pts[0] as Vector2).distance_to(pts[1])
+			if _pinch_dist > 0.0:
+				_zoom_at(((pts[0] as Vector2) + pts[1]) / 2.0, d / _pinch_dist)
+			_pinch_dist = d
+			_dragging = true
+		return
+	if ev is InputEventMagnifyGesture:
+		_zoom_at(ev.position, ev.factor)
+		return
+	if ev is InputEventMouseButton:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed:
+			_zoom_at(ev.position, 1.1)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed:
+			_zoom_at(ev.position, 1.0 / 1.1)
+		elif ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed:
+				_pressed = true
+				_dragging = false
+				_press_pos = ev.position
+			else:
+				if _pressed and not _dragging and _touches.size() <= 1:
+					_on_tap(ev.position)
+				_pressed = false
+				_dragging = false
+	elif ev is InputEventMouseMotion and _pressed and _touches.size() <= 1:
+		if _dragging or ev.position.distance_to(_press_pos) > 10.0:
+			_dragging = true
+			_pan += ev.relative
+			_apply_camera()
+
+
+func _on_tap(pos: Vector2) -> void:
+	var c := _cell_at(pos)
+	if _placing != "":
+		var n := int(sim.item_cfg(_placing).size)
+		_set_ghost(c - Vector2i(n / 2, n / 2))
+		return
+	var b := _building_at_screen(pos)
+	if not b.is_empty():
+		_show_building(b)
+	elif _sheet.visible:
+		_close_sheet()
+
+
+## 點到哪一棟：先看格子，再看建築圖實際畫出的範圍（從近到遠找）。
+func _building_at_screen(pos: Vector2) -> Dictionary:
+	var b := sim.building_at(_cell_at(pos))
+	if not b.is_empty():
+		return b
+	var wp := (pos - _pan) / _zoom
+	var best := {}
+	var best_y := -INF
+	for o in sim.buildings:
+		var node: Node2D = _obj_nodes.get(int(o.id))
+		if node == null:
+			continue
+		var sp: Sprite2D = node.get_child(0)
+		if sp.texture == null:
+			continue
+		var r := Rect2(node.position + sp.offset, sp.texture.get_size()).grow(-12)
+		if r.has_point(wp) and node.position.y > best_y:
+			best_y = node.position.y
+			best = o
+	return best
+
+
+# ───────────────────────── 擺放 ─────────────────────────
+
+func _start_placing(type: String) -> void:
+	_close_sheet()
+	_placing = type
+	var tex := _iso_tex(type)
+	_ghost.texture = tex
+	var n := int(sim.item_cfg(type).size)
+	if tex != null:
+		_ghost.offset = _object_offset(type, tex, n)
+	_ghost.show()
+	# 先找畫面中央附近第一個能蓋的位置
+	var center := _cell_at(get_viewport_rect().size / 2.0)
+	var best := center
+	var best_d := INF
+	for y in range(int(sim.area[1]), int(sim.area[1]) + int(sim.area[3])):
+		for x in range(int(sim.area[0]), int(sim.area[0]) + int(sim.area[2])):
+			if sim.place_block_reason(type, x, y) in ["", "V_ERR_STONES"]:
+				var d := Vector2(x, y).distance_squared_to(Vector2(center))
+				if d < best_d:
+					best_d = d
+					best = Vector2i(x, y)
+	_set_ghost(best)
+	_place_name.text = "%s・%s" % [tr(String(sim.item_cfg(type).name_key)), tr("V_INFO_COST").format({"n": int(sim.item_cfg(type).cost)})]
+	_place_bar.show()
+	_dock.hide()
+
+
+func _set_ghost(c: Vector2i) -> void:
+	_ghost_cell = c
+	var n := float(sim.item_cfg(_placing).size)
+	_ghost.position = scr(c.x + n / 2.0, c.y + n / 2.0)
+	var reason := sim.place_block_reason(_placing, c.x, c.y)
+	_place_ok.disabled = reason != ""
+	_place_reason.text = tr(reason) if reason != "" else tr("V_UI_DRAG_HINT")
+	_place_reason.add_theme_color_override("font_color", C_RED if reason != "" else C_MUTED)
+	_ghost.modulate = Color(1, 1, 1, 0.75) if reason == "" else Color(1, 0.6, 0.55, 0.6)
+	_overlay.queue_redraw()
+
+
+func _confirm_place() -> void:
+	if sim.place(_placing, _ghost_cell.x, _ghost_cell.y):
+		for e in sim.tick(0.0):
+			_on_event(e)
+		_rebuild_objects()
+		_spawn_float("-%d" % int(sim.item_cfg(_placing).cost), _ghost.position + Vector2(0, -60), Color("#ffb0a0"), 24)
+		_save_game()
+	_stop_placing()
+	_refresh_hud()
+
+
+func _stop_placing() -> void:
+	_placing = ""
+	_ghost.hide()
+	_place_bar.hide()
+	_dock.show()
+	_overlay.queue_redraw()
+
+
+# ───────────────────────── 介面 ─────────────────────────
+
+func _make_theme() -> Theme:
+	var th := Theme.new()
+	th.default_font = _font
+	th.default_font_size = 15
+	th.set_color("font_color", "Label", C_INK)
+	th.set_color("font_color", "Button", C_INK)
+	th.set_color("font_hover_color", "Button", C_INK)
+	th.set_color("font_pressed_color", "Button", C_INK)
+	th.set_color("font_disabled_color", "Button", C_MUTED)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.35, 0.25, 0.15, 0.3)
+	bg.set_corner_radius_all(5)
+	th.set_stylebox("background", "ProgressBar", bg)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#e98a3a")
+	fill.set_corner_radius_all(5)
+	th.set_stylebox("fill", "ProgressBar", fill)
+	return th
+
+
+func _load_styles() -> void:
+	var tex := func(n: String) -> Texture2D:
+		var p := UI_DIR + n + ".png"
+		return load(p) if ResourceLoader.exists(p) else null
+	var scroll: Texture2D = tex.call("panel_scroll")
+	var pill: Texture2D = tex.call("bar_pill")
+	_styles.scroll = NineStyle.make(scroll, Vector4(30, 30, 30, 30), 0.55, Vector4(10, 8, 10, 8)) if scroll else _flat(C_PAPER, 10)
+	_styles.pill = NineStyle.make(pill, Vector4(28, 26, 28, 26), 0.5, Vector4(4, -2, 4, -2)) if pill else _flat(C_PAPER, 16)
+	for n in ["btn_red", "btn_yellow", "btn_green"]:
+		var b: Texture2D = tex.call(n)
+		_styles[n] = NineStyle.make(b, Vector4(26, 22, 26, 26), 0.5, Vector4(4, -2, 4, -2)) if b else _flat(C_PAPER, 12)
+	_styles.card = _flat(Color(1, 0.98, 0.9, 0.55), 10)
+	_styles.card_hover = _flat(Color(1, 1, 1, 0.8), 10)
+
+
+func _flat(c: Color, radius: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(radius)
+	sb.set_content_margin_all(6)
+	return sb
+
+
+func _label(text: String, size := 15, color := C_INK) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _button(text: String, cb: Callable, style := "btn_yellow", size := 16) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", size)
+	for s in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(s, _styles[style])
+	b.pressed.connect(cb)
+	b.custom_minimum_size = Vector2(0, 42)
+	return b
+
+
+func _icon(path: String, px: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(path) if ResourceLoader.exists(path) else null
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(px, px)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+func _build_ui() -> void:
+	# 上方資源列
+	var top := PanelContainer.new()
+	top.add_theme_stylebox_override("panel", _styles.pill)
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 6
+	top.offset_right = -6
+	top.offset_top = 6
+	add_child(top)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	top.add_child(row)
+	row.add_child(_icon("res://assets/art/hand/icons/res_stone.png", 24))
+	_stones_lbl = _label("", 16)
+	_stones_lbl.custom_minimum_size = Vector2(46, 0)
+	row.add_child(_stones_lbl)
+	row.add_child(_icon("res://assets/art/hand/icons/res_fortune.png", 22))
+	var pop := VBoxContainer.new()
+	pop.add_theme_constant_override("separation", 0)
+	_pop_lbl = _label("", 12)
+	pop.add_child(_pop_lbl)
+	_pop_bar = ProgressBar.new()
+	_pop_bar.show_percentage = false
+	_pop_bar.max_value = 1.0
+	_pop_bar.custom_minimum_size = Vector2(50, 7)
+	pop.add_child(_pop_bar)
+	row.add_child(pop)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sp)
+	_date_lbl = _label("", 11, C_MUTED)
+	row.add_child(_date_lbl)
+	_speed_btn = _button("", _cycle_speed, "btn_green", 14)
+	_speed_btn.custom_minimum_size = Vector2(40, 32)
+	row.add_child(_speed_btn)
+	var menu_btn := _button("☰", _show_menu, "btn_yellow", 14)
+	menu_btn.custom_minimum_size = Vector2(32, 32)
+	row.add_child(menu_btn)
+
+	# 目標條
+	var goal := PanelContainer.new()
+	goal.add_theme_stylebox_override("panel", _flat(Color(0.18, 0.11, 0.06, 0.62), 12))
+	goal.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	goal.offset_left = 14
+	goal.offset_right = -14
+	goal.offset_top = 58
+	goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(goal)
+	_goal_lbl = _label("", 13, Color(1, 0.94, 0.78))
+	_goal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	goal.add_child(_goal_lbl)
+
+	# 提示字（組合成立、人氣升級……）
+	_toast = _label("", 17, Color(1, 0.95, 0.7))
+	_toast.add_theme_color_override("font_outline_color", Color(0.18, 0.11, 0.06))
+	_toast.add_theme_constant_override("outline_size", 8)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_toast.offset_top = 96
+	_toast.offset_left = 20
+	_toast.offset_right = -20
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.hide()
+	add_child(_toast)
+
+	# 下方按鈕（引導式：先只有建造、弟子）
+	_dock = HBoxContainer.new()
+	_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_dock.offset_left = 10
+	_dock.offset_right = -10
+	_dock.offset_top = -70
+	_dock.offset_bottom = -10
+	_dock.add_theme_constant_override("separation", 10)
+	add_child(_dock)
+	_dock.add_child(_dock_button(tr("V_UI_BUILD"), "res://assets/art/hand/icons/res_wood.png", _show_build_menu))
+	_dock.add_child(_dock_button(tr("V_UI_DISCIPLES"), "res://assets/art/hand/icons/dock_disciples.png", _show_disciples))
+
+	# 擺放中的下方列
+	_place_bar = PanelContainer.new()
+	_place_bar.add_theme_stylebox_override("panel", _styles.scroll)
+	_place_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_place_bar.offset_left = 6
+	_place_bar.offset_right = -6
+	_place_bar.offset_top = -122
+	_place_bar.offset_bottom = -6
+	_place_bar.hide()
+	add_child(_place_bar)
+	var pv := VBoxContainer.new()
+	_place_bar.add_child(pv)
+	_place_name = _label("", 16)
+	_place_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(_place_name)
+	_place_reason = _label("", 12, C_MUTED)
+	_place_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(_place_reason)
+	var pb := HBoxContainer.new()
+	pb.add_theme_constant_override("separation", 10)
+	pv.add_child(pb)
+	var cancel := _button(tr("V_UI_CANCEL"), _stop_placing, "btn_red")
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.add_child(cancel)
+	_place_ok = _button(tr("V_UI_PLACE"), _confirm_place, "btn_green")
+	_place_ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.add_child(_place_ok)
+
+	# 下方拉出的面板
+	_sheet = PanelContainer.new()
+	_sheet.add_theme_stylebox_override("panel", _styles.scroll)
+	_sheet.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_sheet.offset_left = 4
+	_sheet.offset_right = -4
+	_sheet.offset_top = -380
+	_sheet.offset_bottom = -4
+	_sheet.hide()
+	add_child(_sheet)
+	_sheet_box = VBoxContainer.new()
+	_sheet_box.add_theme_constant_override("separation", 6)
+	_sheet.add_child(_sheet_box)
+
+	# 置中卡片
+	_modal = ColorRect.new()
+	(_modal as ColorRect).color = Color(0.08, 0.05, 0.03, 0.5)
+	_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modal.hide()
+	add_child(_modal)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_modal.add_child(center)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _styles.scroll)
+	card.custom_minimum_size = Vector2(300, 0)
+	center.add_child(card)
+	_modal_box = VBoxContainer.new()
+	_modal_box.add_theme_constant_override("separation", 10)
+	card.add_child(_modal_box)
+
+
+func _dock_button(text: String, icon: String, cb: Callable) -> Button:
+	var b := _button("", cb, "btn_yellow", 17)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 58)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(_icon(icon, 34))
+	h.add_child(_label(text, 18))
+	b.add_child(h)
+	return b
+
+
+func _refresh_hud() -> void:
+	_stones_lbl.text = str(sim.stones)
+	_stones_lbl.add_theme_color_override("font_color", C_RED if sim.stones < 0 else C_INK)
+	_pop_lbl.text = tr("V_UI_POP").format({"n": int(sim.popularity_level())})
+	_pop_bar.value = sim.popularity_progress()
+	var d := sim.day()
+	_date_lbl.text = tr("V_UI_DATE").format({"y": d / 360 + 1, "m": (d % 360) / 30 + 1, "d": d % 30 + 1})
+	_speed_btn.text = "Ⅱ" if speed == 0 else "%dx" % speed
+	_goal_lbl.text = _goal_text()
+
+
+func _goal_text() -> String:
+	var g := sim.current_goal_key()
+	if g.is_empty():
+		return tr("V_UI_GOAL_DONE")
+	var s := ""
+	if g.has("build"):
+		s = tr("V_GOAL_BUILD").format({"name": tr(String(sim.item_cfg(String(g.build)).name_key))})
+	elif g.has("visitors_paid"):
+		s = tr("V_GOAL_VISITORS").format({"n": int(g.visitors_paid)}) + "（%d/%d）" % [int(sim.stats.visitors_paid), int(g.visitors_paid)]
+	elif g.has("stones_earned"):
+		s = tr("V_GOAL_STONES").format({"n": int(g.stones_earned)}) + "（%d/%d）" % [int(sim.stats.stones_earned), int(g.stones_earned)]
+	elif g.has("recruits"):
+		s = tr("V_GOAL_RECRUITS").format({"n": int(g.recruits)})
+	elif g.has("popularity_level"):
+		s = tr("V_GOAL_POP").format({"n": int(g.popularity_level)})
+	return tr("V_UI_GOAL").format({"goal": s})
+
+
+func _cycle_speed() -> void:
+	speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
+	_refresh_hud()
+
+
+func _show_toast(text: String) -> void:
+	_toast.text = text
+	_toast.show()
+	_toast.modulate.a = 1.0
+	_toast_time = 2.6
+
+
+# ───────────────────────── 下方面板 ─────────────────────────
+
+func _open_sheet(title: String, height := 380) -> void:
+	_sheet.offset_top = -height
+	for c in _sheet_box.get_children():
+		c.queue_free()
+	var head := HBoxContainer.new()
+	var t := _label(title, 18)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var close := _button("✕", _close_sheet, "btn_red", 14)
+	close.custom_minimum_size = Vector2(40, 34)
+	head.add_child(close)
+	_sheet_box.add_child(head)
+	_sheet.show()
+	_dock.hide()
+
+
+func _close_sheet() -> void:
+	_sheet.hide()
+	if _placing == "":
+		_dock.show()
+
+
+func _show_build_menu() -> void:
+	_open_sheet(tr("V_UI_BUILD"))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	for tab in ["building", "decor"]:
+		var b := _button(tr("V_UI_TAB_BUILD" if tab == "building" else "V_UI_TAB_DECOR"),
+			func() -> void: _build_tab = tab; _show_build_menu(), "btn_green" if _build_tab == tab else "btn_yellow", 15)
+		b.custom_minimum_size = Vector2(90, 36)
+		tabs.add_child(b)
+	if sim.is_unlocked("expand") and sim.expand_cost() > 0:
+		var ex := _button(tr("V_UI_EXPAND").format({"n": sim.expand_cost()}), _do_expand, "btn_yellow", 13)
+		ex.custom_minimum_size = Vector2(0, 36)
+		ex.disabled = sim.stones < sim.expand_cost()
+		tabs.add_child(ex)
+	_sheet_box.add_child(tabs)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sheet_box.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	scroll.add_child(grid)
+	var table: Dictionary = sim.cfg.buildings if _build_tab == "building" else sim.cfg.decor
+	for id in table:
+		if id == "hall" or not sim.is_unlocked(id):
+			continue  # 引導式：還沒開放的不顯示
+		grid.add_child(_build_card(id))
+
+
+func _build_card(id: String) -> Control:
+	var c := sim.item_cfg(id)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(104, 128)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_stylebox_override("normal", _styles.card)
+	b.add_theme_stylebox_override("hover", _styles.card_hover)
+	b.add_theme_stylebox_override("pressed", _styles.card_hover)
+	b.add_theme_stylebox_override("disabled", _styles.card)
+	b.pressed.connect(func() -> void: _start_placing(id))
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 0)
+	b.add_child(v)
+	var it: Dictionary = _iso.items.get(id, {})
+	var ic := _icon(String(it.get("sheet", "")), 68)
+	v.add_child(ic)
+	var name := _label(tr(String(c.name_key)), 14)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(name)
+	var price := _label(tr("V_INFO_COST").format({"n": int(c.cost)}), 12, C_RED if sim.stones < int(c.cost) else C_MUTED)
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(price)
+	var info := _label(_short_info(id), 11, C_JADE)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(info)
+	return b
+
+
+func _short_info(id: String) -> String:
+	var c := sim.item_cfg(id)
+	match String(c.get("kind", "")):
+		"shop":
+			return tr("V_INFO_SHOP").format({"n": int(c.price)})
+		"produce":
+			return tr("V_INFO_PRODUCE").format({"item": tr("V_ITEM_" + String(c.product).to_upper())})
+		"dorm":
+			return tr("V_INFO_BEDS").format({"n": int(c.beds)})
+		"train":
+			return tr("V_INFO_TRAIN")
+		"core":
+			return tr("V_INFO_CORE")
+	return tr("V_INFO_APPEAL").format({"n": int(c.get("appeal", 0))})
+
+
+func _do_expand() -> void:
+	if sim.expand():
+		_rebuild_objects()
+		_save_game()
+	_show_build_menu()
+	_refresh_hud()
+
+
+func _show_building(b: Dictionary) -> void:
+	var c := sim.item_cfg(String(b.type))
+	_open_sheet(tr(String(c.name_key)), 270)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	_sheet_box.add_child(h)
+	h.add_child(_icon(String(_iso.items.get(String(b.type), {}).get("sheet", "")), 96))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	v.add_child(_label(_short_info(String(b.type)), 14, C_JADE))
+	if c.has("uses"):
+		v.add_child(_label(tr("V_INFO_NEEDS").format({"item": tr("V_ITEM_" + String(c.uses).to_upper())}), 13, C_MUTED))
+	if c.has("stock"):
+		v.add_child(_label(tr("V_INFO_NEEDS").format({"item": tr("V_ITEM_" + String(c.stock).to_upper())}), 13, C_MUTED))
+	v.add_child(_label(tr("V_INFO_APPEAL").format({"n": int(c.get("appeal", 0))}), 13, C_MUTED))
+	for cid in sim.active_combos:
+		var combo := sim._combo(cid)
+		if String(b.type) in combo.needs:
+			var cl := _label("✦ " + tr(String(combo.name_key)), 12, Color("#a0522d"))
+			cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(cl)
+	var stock := _label(tr("V_INFO_STOCK").format({"herb": int(sim.stock.herb), "pill": int(sim.stock.pill), "weapon": int(sim.stock.weapon)}), 12, C_MUTED)
+	_sheet_box.add_child(stock)
+	if String(b.type) != "hall":
+		var rm := _button(tr("V_UI_REMOVE").format({"n": int(c.cost) / 2}), func() -> void:
+			sim.remove(int(b.id))
+			_rebuild_objects()
+			_save_game()
+			_close_sheet()
+			_refresh_hud(), "btn_red", 14)
+		_sheet_box.add_child(rm)
+
+
+func _show_disciples() -> void:
+	_open_sheet(tr("V_UI_DISC_LIST").format({"n": sim.disciples.size(), "beds": maxi(sim.free_beds(), 0)}), 340)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sheet_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for d in sim.disciples:
+		var r := PanelContainer.new()
+		r.add_theme_stylebox_override("panel", _styles.card)
+		list.add_child(r)
+		var h := HBoxContainer.new()
+		r.add_child(h)
+		h.add_child(_portrait(String(d.look), 46))
+		var nm := _label(String(d.name), 16)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(nm)
+		var st := String(d.state)
+		var key: String = {"work": "V_ST_WORK", "slack": "V_ST_SLACK", "sleep": "V_ST_SLEEP", "walk_work": "V_ST_WALK", "walk_idle": "V_ST_WALK"}.get(st, "V_ST_IDLE")
+		var where := ""
+		if st in ["work", "walk_work"]:
+			var b := sim.get_building(int(d.target))
+			if not b.is_empty():
+				where = "・" + tr(String(sim.item_cfg(String(b.type)).name_key))
+		h.add_child(_label(tr(key) + where, 13, C_MUTED))
+	list.add_child(_label(tr("V_UI_VISITORS").format({"n": int(sim.visitors.size())}), 13, C_MUTED))
+
+
+## 角色頭像：取走路圖「站著、面向左下」那一格的上半身。
+func _portrait(look: String, px: float) -> TextureRect:
+	var t := TextureRect.new()
+	var cfg: Dictionary = _looks.get(look, {})
+	if not cfg.is_empty():
+		var at := AtlasTexture.new()
+		at.atlas = load(String(cfg.walk))
+		var cell := float(cfg.cell)
+		at.region = Rect2(int(cfg.walk_dirs.down_left) * cell + cell * 0.2, int(cfg.walk_rows.stand) * cell + cell * 0.05, cell * 0.6, cell * 0.6)
+		t.texture = at
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(px, px)
+	return t
+
+
+func _show_menu() -> void:
+	_open_sheet(tr("V_UI_MENU"), 200)
+	_sheet_box.add_child(_button(tr("V_UI_BACK_TITLE"), func() -> void:
+		_save_game()
+		get_tree().change_scene_to_file("res://scenes/main.tscn"), "btn_yellow"))
+	_restart_armed = false
+	var rs := _button(tr("V_UI_RESTART"), Callable(), "btn_red")
+	rs.pressed.connect(func() -> void:
+		if not _restart_armed:
+			_restart_armed = true
+			rs.text = tr("V_UI_RESTART_CONFIRM")
+			return
+		delete_save()
+		get_tree().reload_current_scene())
+	_sheet_box.add_child(rs)
+
+
+# ───────────────────────── 置中卡片 ─────────────────────────
+
+func _queue_modal(m: Dictionary) -> void:
+	_modal_queue.append(m)
+	if not _modal.visible:
+		_next_modal()
+
+
+func _next_modal() -> void:
+	for c in _modal_box.get_children():
+		c.queue_free()
+	if _modal_queue.is_empty():
+		_modal.hide()
+		return
+	var m: Dictionary = _modal_queue.pop_front()
+	_modal.show()
+	match String(m.type):
+		"intro":
+			_modal_card(tr("V_INTRO_T"), tr("V_INTRO_B"), "")
+			_modal_box.add_child(_button(tr("V_UI_OK"), _next_modal, "btn_green"))
+		"tip":
+			var names: Array = []
+			for u in m.unlock:
+				if u == "expand":
+					names.append(tr("V_UI_EXPAND").format({"n": sim.expand_cost()}))
+				else:
+					names.append(tr(String(sim.item_cfg(String(u)).name_key)))
+			_modal_card(tr(String(m.tip) + "_T"), tr(String(m.tip) + "_B"), tr("V_UNLOCK").format({"list": "、".join(names)}))
+			_modal_box.add_child(_button(tr("V_UI_OK"), _next_modal, "btn_green"))
+		"recruit":
+			if sim.pending_recruit.is_empty():
+				_next_modal()
+				return
+			var r := sim.pending_recruit
+			_modal_card(tr("V_RECRUIT_T").format({"name": r.name}), tr("V_RECRUIT_B"), "")
+			var p := _portrait(String(r.look), 96)
+			p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_modal_box.add_child(p)
+			_modal_box.move_child(p, 1)
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 10)
+			var no := _button(tr("V_RECRUIT_NO"), func() -> void: sim.accept_recruit(false); _next_modal(), "btn_red")
+			no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(no)
+			var yes := _button(tr("V_RECRUIT_YES"), func() -> void:
+				sim.accept_recruit(true)
+				for e in sim.tick(0.0):
+					_on_event(e)
+				_sync_chars()
+				_next_modal(), "btn_green")
+			yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(yes)
+			_modal_box.add_child(h)
+
+
+func _modal_card(title: String, body: String, extra: String) -> void:
+	var t := _label(title, 20)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_modal_box.add_child(t)
+	var b := _label(body, 15)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size = Vector2(270, 0)
+	_modal_box.add_child(b)
+	if extra != "":
+		var e := _label(extra, 14, C_JADE)
+		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		e.custom_minimum_size = Vector2(270, 0)
+		_modal_box.add_child(e)

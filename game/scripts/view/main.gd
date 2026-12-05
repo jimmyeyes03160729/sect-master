@@ -86,6 +86,7 @@ func _open_start_screen() -> void:
 	_start_screen.continue_requested.connect(_enter_sect)
 	_start_screen.new_game_requested.connect(_begin_from_title)
 	_start_screen.gm_duel_requested.connect(_open_gm_duel_from_title)
+	_start_screen.village_requested.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/village.tscn"))
 	add_child(_start_screen)
 
 

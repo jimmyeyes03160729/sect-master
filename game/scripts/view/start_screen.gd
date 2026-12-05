@@ -9,6 +9,7 @@ extends Control
 signal continue_requested
 signal new_game_requested
 signal gm_duel_requested
+signal village_requested  ## 第 2 版「修仙村物語」試玩入口（新版能完整玩之後會取代舊宗門）
 
 const BRUSH_FILE = preload("res://assets/fonts/sect-title-brush.ttf")  # 只有「摸魚掌門人」幾個字，其他字要退回粉圓
 const BODY_FONT = preload("res://assets/fonts/jf-openhuninn-2.1.ttf")
@@ -405,6 +406,9 @@ func _build_title() -> void:
 	if _settings:
 		_build_settings()
 	else:
+		var village := _button(tr("UI_START_VILLAGE"), func() -> void: _click(); village_requested.emit())
+		village.name = "Village"
+		_content.add_child(village)
 		var resume := _button(tr("UI_START_CONTINUE"), func() -> void: _click(); continue_requested.emit())
 		resume.name = "Continue"
 		resume.disabled = not has_save
